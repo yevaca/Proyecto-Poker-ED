@@ -1,14 +1,13 @@
 class_name SelectorPersonaje
 extends HBoxContainer
-## Control pequeno para elegir el personaje de un jugador: una vista previa y un
-## boton que abre una ventana con los 9 personajes. Los personajes no se
+## Control pequeno para elegir el personaje de un jugador: un boton «Personaje»
+## que abre una ventana (opaca, por encima de todo) con los 9 personajes. Los personajes no se
 ## pueden repetir: un `Grupo` coordina a todos los selectores de la pantalla.
 
 signal cambiado(indice: int)
 
 var indice: int = 0
 var grupo: Array = []          # todos los selectores que no pueden repetirse (incluye a este)
-var vista: AvatarUI            # vista previa del personaje actual
 var boton: Button              # abre la ventana con los 9 personajes
 var ventana: PopupPanel
 
@@ -17,9 +16,6 @@ static func crear(indice_inicial: int, color: Color = Color(0.9, 0.72, 0.2)) -> 
 	var s := SelectorPersonaje.new()
 	s.indice = indice_inicial
 	s.add_theme_constant_override("separation", 6)
-	s.vista = AvatarUI.crear("", color, 46)
-	s.vista.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s.add_child(s.vista)
 	s.boton = Button.new()
 	s.boton.text = "Personaje ▾"
 	s.boton.focus_mode = Control.FOCUS_NONE
@@ -45,6 +41,7 @@ func abrir() -> void:
 	fondo.set_content_margin_all(12)
 	ventana.add_theme_stylebox_override("panel", fondo)
 	ventana.transparent_bg = false
+	ventana.transparent = false
 	var caja := VBoxContainer.new()
 	caja.add_theme_constant_override("separation", 8)
 	ventana.add_child(caja)
@@ -100,7 +97,7 @@ func _casilla(i: int, ocupado: bool) -> Button:
 	v.add_child(l)
 	if ocupado:
 		b.tooltip_text = "Ya lo tiene otro jugador"
-		v.modulate = Color(1, 1, 1, 0.35)
+		v.modulate = Color(0.45, 0.45, 0.45, 1.0) # apagado pero opaco
 	if i == indice:
 		b.modulate = Color(1, 0.9, 0.4)
 	b.pressed.connect(func():
@@ -138,7 +135,6 @@ func cambiar(dir: int) -> void:
 
 
 func _mostrar() -> void:
-	vista.aplicar_aspecto(AvatarUI.PERSONAJES[indice])
 	boton.tooltip_text = "Personaje actual: %s (clic para cambiarlo)" % String(AvatarUI.PERSONAJES[indice]["nombre"])
 
 
