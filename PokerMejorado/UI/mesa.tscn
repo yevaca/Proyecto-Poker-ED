@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://dd8qmoj2csdd2"]
 
+[ext_resource type="Script" path="res://UI/contador.gd" id="99_cnt"]
 [ext_resource type="Script" uid="uid://bxu223s487rxr" path="res://UI/mesa.gd" id="1_l04p8"]
 
 [node name="Mesa" type="Control" unique_id=1263743566]
@@ -92,7 +93,8 @@ text = "Retirarse"
 [node name="BtnIgualar" type="Button" parent="VBoxContainer/Centro/ColCentro/HBoxContainer" unique_id=197515857]
 layout_mode = 2
 
-[node name="SpinSubir" type="SpinBox" parent="VBoxContainer/Centro/ColCentro/HBoxContainer" unique_id=1875629791]
+[node name="SpinSubir" type="HBoxContainer" parent="VBoxContainer/Centro/ColCentro/HBoxContainer" unique_id=1875629791]
+script = ExtResource("99_cnt")
 layout_mode = 2
 
 [node name="BtnSubir" type="Button" parent="VBoxContainer/Centro/ColCentro/HBoxContainer" unique_id=1209821681]

@@ -27,12 +27,14 @@ func _run() -> void:
 	root.add_child(m)
 	await process_frame
 	check(m.lista.item_count == 3, "la lista muestra los 3 predefinidos")
-	# Predefinido: no editable, se puede duplicar pero no eliminar
+	# Predefinido: no editable, ni eliminable, ni duplicable, y sus valores no se ven
 	m._on_item(0)
-	check(not m.btn_guardar.disabled == false and m.btn_eliminar.disabled and not m.btn_duplicar.disabled, "predefinido: solo duplicar")
+	check(m.btn_guardar.disabled and m.btn_eliminar.disabled and m.btn_duplicar.disabled, "predefinido: sin guardar, eliminar ni duplicar")
+	check(not m.caja_stats.visible and m.lbl_reservado.visible, "predefinido: las estadisticas quedan ocultas")
 	check(not (m.sliders["agresividad"] as HSlider).editable, "sliders bloqueados en predefinido")
 	# Vista previa en vivo cambia con el slider
 	m._nuevo()
+	check(m.caja_stats.visible and not m.lbl_reservado.visible, "estilo nuevo: las estadisticas se ven")
 	var antes: float = (m.cajas_prev[1][2] as ProgressBar).value
 	(m.sliders["agresividad"] as HSlider).value = 2.0
 	var despues: float = (m.cajas_prev[1][2] as ProgressBar).value
@@ -47,16 +49,17 @@ func _run() -> void:
 	m.campo_nombre.text = "mi estilo"
 	m._on_guardar()
 	check(m.lbl_msg.text.contains("Ya existe") and m.lista.item_count == 4, "nombre repetido rechazado con mensaje")
-	# Duplicar y editar un predefinido
-	m._on_item(0)
+	# Duplicar y editar un estilo propio
+	m._on_item(3)
+	check(m.caja_stats.visible and not m.btn_duplicar.disabled, "estilo propio: estadisticas visibles y se puede duplicar")
 	m._on_duplicar()
-	check(m.gestor.existe("agresivo (copia)") and not m.btn_guardar.disabled, "duplicar deja una copia editable")
+	check(m.gestor.existe("mi estilo (copia)") and not m.btn_guardar.disabled, "duplicar deja una copia editable")
 	(m.sliders["cautela"] as HSlider).value = 1.2
 	m._on_guardar()
-	check(is_equal_approx(float(m.gestor.obtener("agresivo (copia)")["cautela"]), 1.2), "se editan los parametros de la copia")
+	check(is_equal_approx(float(m.gestor.obtener("mi estilo (copia)")["cautela"]), 1.2), "se editan los parametros de la copia")
 	# Eliminar
 	m._on_eliminar()
-	check(not m.gestor.existe("agresivo (copia)"), "se elimina el estilo")
+	check(not m.gestor.existe("mi estilo (copia)"), "se elimina el estilo")
 	# Limite de 10
 	for i in range(10):
 		m._nuevo()

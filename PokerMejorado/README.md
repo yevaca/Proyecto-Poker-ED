@@ -25,9 +25,10 @@ Necesitas Godot 4.7, que es gratis y no se instala: se descarga en <https://godo
 
 Antes de empezar se configura la partida:
 
-- **Jugadores:** de 2 a 9.
-- **Nombre de cada jugador:** deben tener nombre y no pueden repetirse.
-- **Fichas iniciales:** de 100 a 100000.
+- **Jugadores humanos y bots:** de 2 a 9 en total.
+- **Nombre de cada jugador:** deben tener nombre, máximo 12 caracteres, y no pueden repetirse.
+- **Fichas iniciales:** de 100 a 10000, de 100 en 100.
+- **Personaje:** a cada jugador (humano o bot) se le asigna uno al azar; con las flechas ◀ ▶ junto a su nombre se puede cambiar. No se pueden repetir. En el modo clasificatorio se elige en una pantalla previa a jugar.
 
 Luego se pulsa **JUGAR**.
 
@@ -42,13 +43,13 @@ Luego se pulsa **JUGAR**.
 El juego se hace en un solo computador, así que las cartas de cada jugador están ocultas hasta que le toca.
 
 1. Quien tenga el turno pulsa **Ver mis cartas**, y los demás no deben mirar.
-2. Elige una acción:
+2. Elige una acción (al empezar cada mano se reparten las cartas con una animación y hasta que termina nadie puede actuar; los bots también esperan un momento antes de jugar para poder seguir las jugadas):
 
 | Botón | Qué hace |
 |---|---|
 | Retirarse | Abandona la mano. |
 | Pasar (check) o Igualar | Pasa si nadie ha subido, o iguala la apuesta (el botón muestra cuánto cuesta). |
-| Subir | Sube la apuesta al monto escrito en el campo de al lado. |
+| Subir | Sube la apuesta al monto del selector de al lado. Solo se sube de a decenas (10, 20, 30…) y nunca más de lo que se tiene; para apostar todo está ALL-IN. |
 | ALL-IN | Apuesta todas sus fichas. |
 
 3. El turno pasa al siguiente jugador, que debe pulsar **Ver mis cartas**.
@@ -123,7 +124,7 @@ La lógica del juego tiene pruebas automáticas que se ejecutan sin abrir el edi
 godot --headless --path . --script res://tests/test_comportamiento.gd
 ```
 
-Para la segunda entrega hay más suites (`test_bots`, `test_estilos`, `test_salon_fama`, `test_ui_estilos`, `test_ui_modos`, `test_avatar`, `test_layout_mesa`, `test_fondo`, `test_camara`), que se ejecutan igual cambiando el nombre del archivo.
+Para la segunda entrega hay más suites (`test_bots`, `test_estilos`, `test_salon_fama`, `test_ui_estilos`, `test_ui_modos`, `test_avatar`, `test_layout_mesa`, `test_fondo`, `test_camara`, `test_mejoras`), que se ejecutan igual cambiando el nombre del archivo.
 
 Si todo está bien, al final aparece `fallos: 0`. Si `godot` no funciona como comando, usa la ruta completa al ejecutable.
 
@@ -153,8 +154,19 @@ El escenario (lo que hay detrás de la mesa verde) se dibuja por código en `UI/
 - **Columna izquierda:** una fila por jugador (cartas, nombre, fichas, D/SB/BB y apuesta en rojo). Las cartas van boca abajo hasta el final de la mano; las propias se ven si eres el único humano, o cuando te toca y pulsas «Ver mis cartas». Los retirados se atenúan y los eliminados desaparecen. La fila se compacta sola de 2 a 9 jugadores.
 - **Escenario con cámara:** el jugador en turno se ve grande y al centro, con sus vecinos (en el orden fijo de la mesa) a los lados, más pequeños y atenuados. Al cambiar el turno la cámara se desliza sin saltos (`mesa.gd`: `_lugar`, `_apuntar_camara`). Los demás jugadores siguen en la columna.
 - **HUD:** acciones abajo a la izquierda, cartas de la mesa abajo a la derecha, bote arriba a la derecha.
-- Pruebas: `tests/test_camara.gd` (82) y `tests/test_layout_mesa.gd` (450).
+- Pruebas: `tests/test_camara.gd` (82) y `tests/test_layout_mesa.gd` (500).
 
 ### Aspecto de los personajes
 
 Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una chica de pelo largo, un hombre con afro corto, una señora, un abuelo con bigote, un hombre moreno calvo, una chica con afro, una chica con trenzas y un hombre elegante. A cada jugador le toca uno distinto (como máximo juegan 9), al azar y sin relación con el estilo del bot. El color al azar del jugador es solo el de su ropa. Se dibujan por código con cuerpo estrecho, chaqueta con solapas, camisa, cuello, orejas, nariz, ojos con iris, cejas y labios.
+
+
+### Mejoras tras probar el juego
+
+- **Selector numérico fijo** (`UI/contador.gd`): reemplaza al SpinBox, cuyas flechas aparecían al pasar el mouse y cambiaban el ancho de la interfaz. Ahora tiene botones − y + de tamaño fijo, se puede escribir el número, y siempre queda dentro del rango y en múltiplos del paso.
+- **Apuestas en decenas** (`Partida.PASO_APUESTA = 10`): `accion_subir` rechaza montos que no sean decena (salvo el all-in) y los bots redondean sus subidas (`DecisionBot.monto_subida`). El selector de la mesa nunca supera las fichas del jugador.
+- **Turno del humano:** corregido el caso en que el humano abría la mano y no aparecían sus opciones (el panel del resultado anterior seguía visible durante la primera actualización).
+- **Ritmo de juego:** al empezar cada mano hay un reparto animado (`mesa.retardo_reparto`) y los bots esperan 1,8 s antes de actuar (`retardo_bot`).
+- **Estilos predefinidos:** sus valores no se muestran ni se pueden duplicar; solo los estilos propios son visibles y editables.
+- **Personajes por jugador:** `UI/selector_personaje.gd` y `Config.personajes` (nombre → índice en `AvatarUI.PERSONAJES`).
+- Pruebas: `tests/test_mejoras.gd` (38).

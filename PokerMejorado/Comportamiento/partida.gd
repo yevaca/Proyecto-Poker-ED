@@ -29,6 +29,8 @@ enum TipoAccion { FOLD, IGUALAR, SUBIR, ALL_IN }
 enum Fase { PREFLOP, FLOP, TURN, RIVER, SHOWDOWN, FIN_MANO }
 
 const MAX_JUGADORES := 9
+## Las subidas se hacen en decenas (no de a una ficha), salvo el all-in.
+const PASO_APUESTA := 10
 
 var jugadores: Array = []       # todos los jugadores (para mostrarlos en la UI)
 var turnos: ColaCircular
@@ -223,14 +225,16 @@ func accion_igualar() -> bool:
 
 
 ## Sube la apuesta de la ronda a `total` (apuesta total del jugador en esta
-## ronda, no lo que agrega). Debe ser al menos subida_minima(), salvo que sea
-## todas sus fichas.
+## ronda, no lo que agrega). Debe ser al menos subida_minima() y multiplo de
+## PASO_APUESTA, salvo que sea todas sus fichas.
 func accion_subir(total: int) -> bool:
 	var j := jugador_actual()
 	if j == null:
 		return false
 	var maximo := j.apuesta_actual + j.fichas
 	if total > maximo or total <= bote.apuesta_actual:
+		return false
+	if total % PASO_APUESTA != 0 and total != maximo:
 		return false
 	if total < subida_minima() and total != maximo:
 		return false

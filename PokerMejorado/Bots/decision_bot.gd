@@ -108,7 +108,11 @@ static func monto_subida(tamano: int, ctx: ContextoBot, nivel: int, rng: RandomN
 			objetivo = maximo
 	if minimo > maximo or objetivo >= maximo:
 		return maximo
-	return clampi(objetivo, minimo, maximo)
+	var total := clampi(objetivo, minimo, maximo)
+	# Las subidas son en decenas: se redondea hacia arriba (sin pasar del maximo).
+	var paso := Partida.PASO_APUESTA
+	var redondeado := ((total + paso - 1) / paso) * paso
+	return mini(redondeado, maximo)
 
 
 ## Los bots intermedio y dificil varian el tamano de la apuesta (+-20 %) para

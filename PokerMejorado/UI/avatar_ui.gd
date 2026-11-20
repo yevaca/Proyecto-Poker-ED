@@ -146,6 +146,31 @@ static func personajes_aleatorios(n: int, rng: RandomNumberGenerator = null) -> 
 	return lista.slice(0, mini(n, lista.size()))
 
 
+## `n` indices distintos (de PERSONAJES) al azar.
+static func indices_aleatorios(n: int, rng: RandomNumberGenerator = null) -> Array:
+	var lista: Array = range(PERSONAJES.size())
+	if rng == null:
+		lista.shuffle()
+	else:
+		for i in range(lista.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var t = lista[i]
+			lista[i] = lista[j]
+			lista[j] = t
+	return lista.slice(0, mini(n, lista.size()))
+
+
+## Siguiente personaje en la direccion `dir` (+1 / -1) que no este en `usados`.
+## Si todos estan usados devuelve `actual`.
+static func siguiente_libre(actual: int, dir: int, usados: Array) -> int:
+	var n: int = PERSONAJES.size()
+	for paso in range(1, n + 1):
+		var c: int = posmod(actual + dir * paso, n)
+		if not usados.has(c):
+			return c
+	return actual
+
+
 func aplicar_aspecto(d: Dictionary) -> void:
 	complexion = clampi(int(d.get("complexion", 0)), 0, 2)
 	peinado = int(d.get("peinado", 0))

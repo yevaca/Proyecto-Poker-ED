@@ -57,7 +57,10 @@ var _aspecto_de := {}              # nombre -> personaje (uno de los 9 fijos, si
 var _color_de := {}                # nombre del jugador -> color de su silueta (al azar)
 var _arcade_mostrado := false
 var _anim_inicio := {}             # Jugador -> {"tipo", "t0"}: animacion de su ultima accion
-var retardo_bot := 0.9            # segundos que "piensa" un bot (0 en pruebas)
+var retardo_bot := 1.8            # segundos que "piensa" un bot (0 en pruebas)
+var retardo_reparto := 2.4        # duracion de la animacion de reparto al inicio de cada mano (0 en pruebas)
+var _repartiendo := false         # true mientras se reparten las cartas: nadie puede actuar todavia
+var _id_reparto := 0              # identifica el reparto en curso (por si empieza otra mano)
 
 @onready var lbl_fase: Label = $VBoxContainer/BarraSuperior/LblFase
 @onready var btn_menu: Button = $VBoxContainer/BarraSuperior/BtnMenu
@@ -72,7 +75,7 @@ var retardo_bot := 0.9            # segundos que "piensa" un bot (0 en pruebas)
 @onready var fila_botones: HBoxContainer = $VBoxContainer/Centro/ColCentro/HBoxContainer
 @onready var btn_fold: Button = $VBoxContainer/Centro/ColCentro/HBoxContainer/BtnFold
 @onready var btn_igualar: Button = $VBoxContainer/Centro/ColCentro/HBoxContainer/BtnIgualar
-@onready var spin_subir: SpinBox = $VBoxContainer/Centro/ColCentro/HBoxContainer/SpinSubir
+@onready var spin_subir: Contador = $VBoxContainer/Centro/ColCentro/HBoxContainer/SpinSubir
 @onready var btn_subir: Button = $VBoxContainer/Centro/ColCentro/HBoxContainer/BtnSubir
 @onready var btn_all_in: Button = $VBoxContainer/Centro/ColCentro/HBoxContainer/BtnAllIn
 @onready var dialogo_salir: ConfirmationDialog = $DialogoSalir
@@ -94,10 +97,10 @@ func _ready() -> void:
 	_humanos = nombres.size()
 	# Colores al azar y distintos para cada jugador (no dependen del estilo).
 	var colores: Array = AvatarUI.colores_aleatorios(partida.jugadores.size())
-	var personajes: Array = AvatarUI.personajes_aleatorios(partida.jugadores.size())
+	var elegidos: Dictionary = _personajes_asignados()
 	for i in range(partida.jugadores.size()):
 		_color_de[partida.jugadores[i].nombre] = colores[i]
-		_aspecto_de[partida.jugadores[i].nombre] = personajes[i]
+		_aspecto_de[partida.jugadores[i].nombre] = AvatarUI.PERSONAJES[int(elegidos[partida.jugadores[i].nombre])]
 	_preparar_bots()
 	if Config.modo == Config.Modo.CLASIFICATORIO:
 		salon = SalonFama.new(Config.ruta_perfiles)
@@ -117,6 +120,27 @@ func _ready() -> void:
 	dialogo_salir.confirmed.connect(_volver_al_menu)
 
 	_nueva_mano()
+
+
+## Personaje de cada jugador (nombre -> indice en AvatarUI.PERSONAJES). Respeta
+## lo elegido en el menu (Config.personajes) mientras sea valido y no se repita;
+## a los demas les toca uno libre al azar.
+func _personajes_asignados() -> Dictionary:
+	var res := {}
+	var usados: Array = []
+	for j in partida.jugadores:
+		var elegido: int = int(Config.personajes.get(j.nombre, -1))
+		if elegido >= 0 and elegido < AvatarUI.PERSONAJES.size() and not usados.has(elegido):
+			res[j.nombre] = elegido
+			usados.append(elegido)
+	var libres: Array = []
+	for i in AvatarUI.indices_aleatorios(AvatarUI.PERSONAJES.size()):
+		if not usados.has(i):
+			libres.append(i)
+	for j in partida.jugadores:
+		if not res.has(j.nombre):
+			res[j.nombre] = libres.pop_back()
+	return res
 
 
 ## Crea el cerebro de cada bot segun lo elegido en el menu.
@@ -240,12 +264,36 @@ func _nueva_mano() -> void:
 	if _partida_terminada():
 		_mostrar_resultado("")
 		_actualizar()
-	elif partida.iniciar_mano():
-		panel_resultado.visible = false
-		_repartir_animacion()
 	else:
+		_iniciar_mano_con_reparto()
+
+
+## Empieza la mano. El panel de resultado se oculta ANTES de repartir: si no, la
+## primera actualizacion (que ocurre dentro de iniciar_mano) lo veia aun visible
+## y escondia los botones; como el humano que abre la mano no recibia otra
+## actualizacion, se quedaba sin opciones.
+func _iniciar_mano_con_reparto() -> void:
+	panel_resultado.visible = false
+	_repartiendo = retardo_reparto > 0.0
+	_id_reparto += 1
+	if partida.iniciar_mano():
+		_repartir_animacion()
+		_actualizar()
+		if _repartiendo:
+			_terminar_reparto(_id_reparto)
+	else:
+		_repartiendo = false
 		_mostrar_resultado("")
 		_actualizar()
+
+
+## Espera a que termine la animacion de reparto y entonces deja actuar.
+func _terminar_reparto(id: int) -> void:
+	await get_tree().create_timer(retardo_reparto).timeout
+	if not is_inside_tree() or id != _id_reparto:
+		return
+	_repartiendo = false
+	_actualizar()
 
 
 func _on_ver_pressed() -> void:
@@ -463,7 +511,7 @@ func _actualizar() -> void:
 
 	# Si hay un solo humano no hace falta "pasar el computador": ve sus cartas.
 	var turno_bot: bool = hay_turno and actual.es_bot
-	if hay_turno and not turno_bot and _humanos == 1 and not viendo:
+	if hay_turno and not turno_bot and _humanos == 1 and not viendo and not _repartiendo:
 		viendo = true
 		_anim_mano = true
 
@@ -475,7 +523,9 @@ func _actualizar() -> void:
 	_dibujar_asientos(actual, fin)
 
 	# Mensaje de turno (franja de abajo)
-	if turno_bot:
+	if _repartiendo and hay_turno:
+		lbl_mano.text = "Repartiendo cartas…"
+	elif turno_bot:
 		lbl_mano.text = "%s está pensando…" % actual.nombre
 	elif hay_turno:
 		if viendo:
@@ -487,8 +537,8 @@ func _actualizar() -> void:
 	lbl_mano.visible = lbl_mano.text != ""
 
 	# Botones: solo se puede actuar despues de ver las cartas
-	btn_ver.visible = hay_turno and not viendo and not turno_bot
-	var puede: bool = hay_turno and viendo and not turno_bot
+	btn_ver.visible = hay_turno and not viendo and not turno_bot and not _repartiendo
+	var puede: bool = hay_turno and viendo and not turno_bot and not _repartiendo
 	btn_fold.disabled = not puede
 	btn_igualar.disabled = not puede
 	btn_all_in.disabled = not puede
@@ -503,11 +553,18 @@ func _actualizar() -> void:
 			btn_igualar.text = "Pasar (check)"
 		else:
 			btn_igualar.text = "Igualar (%d)" % partida.monto_para_igualar(actual)
-		spin_subir.min_value = partida.subida_minima()
-		spin_subir.max_value = max(actual.apuesta_actual + actual.fichas, partida.subida_minima())
+		# Las subidas son en decenas; si no alcanza ni la subida minima solo queda ALL-IN.
+		var paso: int = Partida.PASO_APUESTA
+		var maximo: int = actual.apuesta_actual + actual.fichas
+		var minimo: int = ((partida.subida_minima() + paso - 1) / paso) * paso
+		var puede_subir: bool = minimo <= (maximo / paso) * paso
+		spin_subir.min_value = minimo if puede_subir else (maximo / paso) * paso
+		spin_subir.max_value = (maximo / paso) * paso if puede_subir else spin_subir.min_value
 		spin_subir.value = spin_subir.min_value
+		btn_subir.disabled = btn_subir.disabled or not puede_subir
+		spin_subir.editable = spin_subir.editable and puede_subir
 
-	if turno_bot:
+	if turno_bot and not _repartiendo:
 		_jugar_turno_bot(actual)
 
 
@@ -680,7 +737,8 @@ func _crear_hud() -> void:
 	for b in [btn_fold, btn_igualar, btn_subir, btn_all_in]:
 		(b as Button).custom_minimum_size = Vector2(100, 44)
 		(b as Button).add_theme_font_size_override("font_size", 15)
-	spin_subir.custom_minimum_size.x = 92
+	spin_subir.fijar_ancho_campo(76)
+	spin_subir.step = Partida.PASO_APUESTA
 
 	# Lo que quedaba en la escena original ya no se usa (todo se reubico arriba)
 	$VBoxContainer/Centro.visible = false
@@ -915,7 +973,7 @@ func _alto_fila(n: int) -> float:
 func _cartas_boca_arriba(j: Jugador, actual: Jugador, fin: bool) -> bool:
 	if fin:
 		return true
-	if j.es_bot:
+	if j.es_bot or _repartiendo:
 		return false
 	if _humanos == 1:
 		return true
@@ -1205,6 +1263,12 @@ func _repartir_animacion() -> void:
 	var origen: Vector2 = mesa_elipse.centro
 	var tam: Vector2 = TAM_MINI * 0.9
 	var k: int = 0
+	# Todas las cartas deben llegar antes de que termine el reparto.
+	var total_cartas: int = 0
+	for j in partida.jugadores:
+		if j.en_partida and _pos_asiento.has(j):
+			total_cartas += 2
+	var paso_carta: float = clampf((retardo_reparto - 1.0) / maxf(total_cartas, 1), 0.05, 0.22)
 	for _ronda in range(2):
 		for j in partida.jugadores:
 			if not j.en_partida or not _pos_asiento.has(j):
@@ -1215,8 +1279,9 @@ func _repartir_animacion() -> void:
 			dorso.modulate.a = 0.0
 			var destino: Vector2 = _origen_de(j) - tam / 2.0
 			var t: Tween = dorso.create_tween()
-			t.tween_property(dorso, "modulate:a", 1.0, 0.05).set_delay(k * 0.07)
-			t.tween_property(dorso, "position", destino, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t.tween_property(dorso, "modulate:a", 1.0, 0.05).set_delay(k * paso_carta)
+			t.tween_property(dorso, "position", destino, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t.tween_interval(0.25)
 			t.tween_property(dorso, "modulate:a", 0.0, 0.2)
 			t.tween_callback(dorso.queue_free)
 			k += 1

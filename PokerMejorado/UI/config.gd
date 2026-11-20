@@ -13,6 +13,10 @@ static var fichas: int = 1000
 ## Los bots se agregan a la mesa DESPUES de los humanos de `nombres`.
 static var bots: Array = []
 
+## Personaje elegido por jugador: nombre -> indice en AvatarUI.PERSONAJES.
+## Si un jugador no aparece, la mesa le asigna uno al azar sin repetir.
+static var personajes: Dictionary = {}
+
 ## Tema del fondo del escenario de la mesa (FondoEscenario.Tema). Se cambia con F.
 static var tema_fondo: int = FondoEscenario.Tema.CASINO
 
