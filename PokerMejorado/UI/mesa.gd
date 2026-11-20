@@ -54,7 +54,7 @@ var _asientos: Array = []          # [{"nodo": PanelContainer, "indice": int}]
 var _pos_asiento := {}             # Jugador -> Vector2 (centro del asiento)
 var _accion_texto := {}            # Jugador -> ultima accion de la mano
 var _aspecto_de := {}              # nombre -> personaje (uno de los 9 fijos, sin repetir)
-var _color_de := {}                # nombre del jugador -> color de su silueta (al azar)
+var _color_de := {}                # nombre del jugador -> color de traje de su personaje (fijo)
 var _arcade_mostrado := false
 var _anim_inicio := {}             # Jugador -> {"tipo", "t0"}: animacion de su ultima accion
 var retardo_bot := 1.8            # segundos que "piensa" un bot (0 en pruebas)
@@ -96,12 +96,12 @@ func _ready() -> void:
 		todos.append(b["nombre"])
 	partida = Partida.new(todos, Config.fichas)
 	_humanos = nombres.size()
-	# Colores al azar y distintos para cada jugador (no dependen del estilo).
-	var colores: Array = AvatarUI.colores_aleatorios(partida.jugadores.size())
+	# Cada jugador recibe un personaje (aspecto y color de traje fijos, no dependen del estilo).
 	var elegidos: Dictionary = _personajes_asignados()
 	for i in range(partida.jugadores.size()):
-		_color_de[partida.jugadores[i].nombre] = colores[i]
-		_aspecto_de[partida.jugadores[i].nombre] = AvatarUI.PERSONAJES[int(elegidos[partida.jugadores[i].nombre])]
+		var personaje: Dictionary = AvatarUI.PERSONAJES[int(elegidos[partida.jugadores[i].nombre])]
+		_aspecto_de[partida.jugadores[i].nombre] = personaje
+		_color_de[partida.jugadores[i].nombre] = personaje["traje"] # color fijo del personaje
 	_preparar_bots()
 	if Config.modo == Config.Modo.CLASIFICATORIO:
 		salon = SalonFama.new(Config.ruta_perfiles)

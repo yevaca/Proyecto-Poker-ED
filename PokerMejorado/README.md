@@ -158,7 +158,7 @@ El escenario (lo que hay detrás de la mesa verde) se dibuja por código en `UI/
 
 ### Aspecto de los personajes
 
-Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una chica de pelo largo, un hombre con afro corto, una señora, un abuelo con bigote, un hombre moreno calvo, una chica con afro, una chica con trenzas y un hombre elegante. A cada jugador le toca uno distinto (como máximo juegan 9), al azar y sin relación con el estilo del bot. El color al azar del jugador es solo el de su ropa. Se dibujan por código con cuerpo estrecho, chaqueta con solapas, camisa, cuello, orejas, nariz, ojos con iris, cejas y labios.
+Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una chica de pelo largo, un hombre con afro corto, una señora, un abuelo con bigote, un hombre moreno calvo, una chica con afro, una chica con trenzas y un hombre elegante. A cada jugador le toca uno distinto (como máximo juegan 9), al azar o el que elija, y sin relación con el estilo del bot. Cada personaje tiene además un **color de traje fijo** (1 azul, 2 rojo, 3 verde, 4 morado, 5 café, 6 naranja, 7 turquesa, 8 rosa, 9 gris carbón) que no cambia entre partidas ni según el jugador. Se dibujan por código con cuerpo estrecho, chaqueta con solapas, camisa, cuello, orejas, nariz, ojos con iris, cejas y labios.
 
 
 ### Mejoras tras probar el juego

@@ -119,16 +119,18 @@ static func colores_aleatorios(n: int, rng: RandomNumberGenerator = null) -> Arr
 ## el estilo de juego del bot, para que su aspecto no delate sus jugadas.
 ## peinado: 0 calvo, 1 corto, 4 mono, 5 largo, 6 afro, 7 tupe, 8 afro corto, 9 trenzas
 ## complexion: 0 normal, 1 robusto, 2 delgado
+## traje: color FIJO de la chaqueta (1 azul, 2 rojo, 3 verde, 4 morado, 5 cafe,
+## 6 naranja, 7 turquesa, 8 rosa, 9 gris carbon)
 const PERSONAJES := [
-	{"nombre": "Chico", "piel": 1, "pelo_tono": 1, "ojos": 0, "peinado": 1, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 0, "mujer": false},
-	{"nombre": "Chica de pelo largo", "piel": 0, "pelo_tono": 3, "ojos": 1, "peinado": 5, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 2, "mujer": true},
-	{"nombre": "Hombre con afro corto", "piel": 2, "pelo_tono": 0, "ojos": 0, "peinado": 8, "gafas": 0, "vello": 0, "prenda": 1, "complexion": 0, "mujer": false},
-	{"nombre": "Senora", "piel": 0, "pelo_tono": 5, "ojos": 2, "peinado": 4, "gafas": 1, "vello": 0, "prenda": 0, "complexion": 2, "mujer": true},
-	{"nombre": "Abuelo", "piel": 1, "pelo_tono": 5, "ojos": 3, "peinado": 0, "gafas": 1, "vello": 1, "prenda": 1, "complexion": 1, "mujer": false},
-	{"nombre": "Hombre moreno calvo", "piel": 3, "pelo_tono": 0, "ojos": 0, "peinado": 0, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 0, "mujer": false},
-	{"nombre": "Chica con afro", "piel": 4, "pelo_tono": 0, "ojos": 0, "peinado": 6, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 2, "mujer": true},
-	{"nombre": "Chica con trenzas", "piel": 0, "pelo_tono": 4, "ojos": 2, "peinado": 9, "gafas": 1, "vello": 0, "prenda": 0, "complexion": 2, "mujer": true},
-	{"nombre": "Hombre elegante", "piel": 5, "pelo_tono": 0, "ojos": 0, "peinado": 7, "gafas": 0, "vello": 0, "prenda": 1, "complexion": 0, "mujer": false},
+	{"nombre": "Chico", "piel": 1, "pelo_tono": 1, "ojos": 0, "peinado": 1, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 0, "traje": Color(0.25, 0.50, 0.90), "mujer": false},
+	{"nombre": "Chica de pelo largo", "piel": 0, "pelo_tono": 3, "ojos": 1, "peinado": 5, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 2, "traje": Color(0.85, 0.22, 0.22), "mujer": true},
+	{"nombre": "Hombre con afro corto", "piel": 2, "pelo_tono": 0, "ojos": 0, "peinado": 8, "gafas": 0, "vello": 0, "prenda": 1, "complexion": 0, "traje": Color(0.30, 0.70, 0.30), "mujer": false},
+	{"nombre": "Senora", "piel": 0, "pelo_tono": 5, "ojos": 2, "peinado": 4, "gafas": 1, "vello": 0, "prenda": 0, "complexion": 2, "traje": Color(0.55, 0.35, 0.85), "mujer": true},
+	{"nombre": "Abuelo", "piel": 1, "pelo_tono": 5, "ojos": 3, "peinado": 0, "gafas": 1, "vello": 1, "prenda": 1, "complexion": 1, "traje": Color(0.60, 0.42, 0.26), "mujer": false},
+	{"nombre": "Hombre moreno calvo", "piel": 3, "pelo_tono": 0, "ojos": 0, "peinado": 0, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 0, "traje": Color(0.95, 0.60, 0.15), "mujer": false},
+	{"nombre": "Chica con afro", "piel": 4, "pelo_tono": 0, "ojos": 0, "peinado": 6, "gafas": 0, "vello": 0, "prenda": 0, "complexion": 2, "traje": Color(0.20, 0.70, 0.72), "mujer": true},
+	{"nombre": "Chica con trenzas", "piel": 0, "pelo_tono": 4, "ojos": 2, "peinado": 9, "gafas": 1, "vello": 0, "prenda": 0, "complexion": 2, "traje": Color(0.95, 0.45, 0.70), "mujer": true},
+	{"nombre": "Hombre elegante", "piel": 5, "pelo_tono": 0, "ojos": 0, "peinado": 7, "gafas": 0, "vello": 0, "prenda": 1, "complexion": 0, "traje": Color(0.30, 0.32, 0.38), "mujer": false},
 ]
 
 
@@ -178,6 +180,8 @@ func aplicar_aspecto(d: Dictionary) -> void:
 	vello = int(d.get("vello", 0))
 	prenda = int(d.get("prenda", 0))
 	mujer = bool(d.get("mujer", false))
+	if d.has("traje"):
+		color = d["traje"] # cada personaje tiene SIEMPRE el mismo color de traje
 	piel_i = clampi(int(d.get("piel", 0)), 0, PIELES.size() - 1)
 	pelo_i = clampi(int(d.get("pelo_tono", 0)), 0, PELOS.size() - 1)
 	ojos_i = clampi(int(d.get("ojos", 0)), 0, OJOS.size() - 1)

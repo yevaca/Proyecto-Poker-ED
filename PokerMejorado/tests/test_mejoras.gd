@@ -235,6 +235,11 @@ func _test_mesa_personajes() -> void:
 		if m._aspecto_de[nombre] != AvatarUI.PERSONAJES[Config.personajes[nombre]]:
 			ok = false
 	check(ok, "la mesa usa los personajes elegidos")
+	var colores_ok := true
+	for nombre in Config.personajes:
+		if m._color_de[nombre] != AvatarUI.PERSONAJES[Config.personajes[nombre]]["traje"]:
+			colores_ok = false
+	check(colores_ok, "cada jugador usa el color de traje fijo de su personaje")
 	m.queue_free()
 	await process_frame
 	# elecciones repetidas o invalidas: se corrigen sin repetir
