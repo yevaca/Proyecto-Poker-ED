@@ -1,0 +1,160 @@
+# Proyecto Poker ED
+
+Juego de póker Texas Hold'em hecho en Godot 4 con GDScript, como proyecto del curso de Estructuras de Datos (Universidad Nacional de Colombia). Pueden jugar de 2 a 9 personas en un mismo computador.
+
+## Autores
+
+- David Santiago Montiel Rodríguez
+- David Santiago Toro Arias
+- Jean Carlo Triana Guzmán
+
+Docente: Jonatan Gómez Perdomo
+
+## Cómo abrir el juego
+
+Necesitas Godot 4.7, que es gratis y no se instala: se descarga en <https://godotengine.org/download> y se abre directamente.
+
+1. Descarga el proyecto. Con Git: `git clone https://github.com/yevaca/Proyecto-Poker-ED.git`. O en GitHub, botón **Code → Download ZIP**, y descomprime la carpeta.
+2. Abre Godot, haz clic en **Importar**, luego en **Examinar**, y elige el archivo `project.godot` de la carpeta del proyecto.
+3. Haz clic en **Importar y editar**. La primera vez tarda un poco.
+4. Pulsa **F5**. Se abre la pantalla de inicio del juego.
+
+## Manual de usuario
+
+### Pantalla de inicio
+
+Antes de empezar se configura la partida:
+
+- **Jugadores:** de 2 a 9.
+- **Nombre de cada jugador:** deben tener nombre y no pueden repetirse.
+- **Fichas iniciales:** de 100 a 100000.
+
+Luego se pulsa **JUGAR**.
+
+### La mesa
+
+- Arriba aparece la **fase** de la mano (preflop, flop, turn o river) y el botón **Volver al menú**.
+- En el centro está el **bote** y las cartas comunes de la mesa.
+- A los lados están las **tarjetas de los jugadores**, con sus fichas y lo que han apostado en la ronda. El jugador al que le toca está resaltado en amarillo, y el dealer está marcado con (D). Los jugadores retirados o eliminados aparecen atenuados.
+
+### Cómo se juega un turno
+
+El juego se hace en un solo computador, así que las cartas de cada jugador están ocultas hasta que le toca.
+
+1. Quien tenga el turno pulsa **Ver mis cartas**, y los demás no deben mirar.
+2. Elige una acción:
+
+| Botón | Qué hace |
+|---|---|
+| Retirarse | Abandona la mano. |
+| Pasar (check) o Igualar | Pasa si nadie ha subido, o iguala la apuesta (el botón muestra cuánto cuesta). |
+| Subir | Sube la apuesta al monto escrito en el campo de al lado. |
+| ALL-IN | Apuesta todas sus fichas. |
+
+3. El turno pasa al siguiente jugador, que debe pulsar **Ver mis cartas**.
+
+Si se intenta una jugada no permitida, aparece el aviso "Jugada no válida" y se puede elegir otra.
+
+### Fin de la mano y de la partida
+
+Cuando termina una mano aparece un cuadro con el resultado: quién ganó, cuánto y con qué combinación. Se pulsa **Siguiente mano** para continuar.
+
+Quien se queda sin fichas queda eliminado. La partida termina cuando solo queda un jugador, y aparece el campeón. Ahí se pulsa **Volver al menú** para empezar otra.
+
+### Reglas básicas
+
+Se juega con las reglas de Texas Hold'em: cada jugador recibe dos cartas privadas, hay cinco cartas comunes y gana la mejor combinación de cinco cartas. Las ciegas son de 10 y 20 fichas. Si un jugador hace all-in con menos fichas que los demás, solo puede ganar hasta lo que aportó, y el resto se juega en un bote aparte entre los demás.
+
+## Estructuras de datos usadas
+
+El proyecto usa tres estructuras lineales, cada una en la parte del juego donde resuelve un problema real:
+
+| Estructura | Para qué se usa | Archivo |
+|---|---|---|
+| Cola circular | El orden de los turnos: cuando juega el último jugador, vuelve a empezar el primero | `Comportamiento/cola_circular.gd` |
+| Pila | El mazo de cartas: solo se puede tomar la carta de arriba | `Logica/baraja.gd` |
+| Cola con prioridad | Decidir quién gana en el showdown y repartir los botes laterales, ordenando por fuerza de mano o por lo aportado | `Comportamiento/cola_prioridad.gd` |
+
+La explicación detallada de por qué y cómo se usó cada una está en el documento de la entrega.
+
+## Segunda entrega: bots, modos de juego y Salón de la Fama
+
+La segunda entrega agrega bots y tres estructuras **no lineales**, sin reemplazar las lineales de la primera entrega.
+
+| Estructura | Para qué se usa | Archivo |
+|---|---|---|
+| Árbol de decisión (uno por dificultad: 11, 27 y 49 nodos) | El bot baja de la raíz a una hoja respondiendo preguntas (fuerza de la mano, pot odds, posición, rivales...). La hoja da pesos para retirarse, igualar o subir | `Bots/nodo_decision.gd`, `Bots/arboles_decision.gd` |
+| Diccionario de estilos | Estilos de juego por nombre (`agresivo`, `conservador`, `faroleador` y los creados por el jugador, máx. 10). Son multiplicadores que funcionan con cualquier árbol. Se guardan en JSON | `Estilos/gestor_estilos.gd` |
+| Diccionario de perfiles | Usuarios con contraseña (hash con sal), partidas y victorias; permite hallar los datos viejos en O(1) antes de actualizar el ranking | `SalonFama/perfiles.gd` |
+| Árbol AVL | El ranking del Salón de la Fama: se rebalancea con las 4 rotaciones, da el top 10 y el puesto de un jugador en O(log n) | `SalonFama/arbol_avl.gd` |
+
+**Cómo decide un bot:** el árbol da pesos base, el estilo los multiplica, la dificultad los concentra (exponente) y les agrega ruido, cada acción permitida conserva al menos 2 % y se sortea con un generador aleatorio. Así el bot no es determinista y nunca está 100 % seguro de una jugada.
+
+**Modos de juego**
+- **Clasificatorio:** 1 humano (con usuario y contraseña) contra 4 bots difíciles con estilo sorteado entre los 3 predefinidos. Cuenta para el Salón de la Fama (victoria, derrota o abandono). Termina cuando el humano se queda sin fichas o gana.
+- **Libre:** uno o varios humanos (cada uno con su nombre) y hasta 8 bots, máximo 9 jugadores en total, con dificultad y estilo por bot. No cuenta para el ranking.
+
+**Estilos:** el botón «Estilos de los bots» del menú permite crear, editar, duplicar y eliminar estilos con sliders y una vista previa en vivo de las probabilidades. Los predefinidos no se editan: se duplican.
+
+**Nota sobre las contraseñas:** se guardan con hash y sal, nunca en texto. Los datos viven en la carpeta `user://` de cada computador, así que el ranking es local y el archivo es editable: la protección evita suplantar a otro jugador dentro del juego, no manipular el archivo a mano.
+
+**Demos para la defensa** (se ejecutan con `godot --headless --path . --script res://tests/demos/<archivo>`):
+- `demo_histograma_bots.gd`: la misma situación sorteada 1000 veces por dificultad, con histograma de acciones.
+- `demo_bst_vs_avl.gd`: 20 jugadores insertados en orden creciente; altura 20 en un árbol binario simple contra 5 en el AVL.
+- `demo_equilibrio_estilos.gd`: partidas bot contra bot con los 3 estilos (resultado aproximado: agresivo 33 %, conservador 29 %, faroleador 38 %).
+
+## Estructura del proyecto
+
+```
+Logica/            Clases base: carta, baraja (pila), mano, jugador, bote, cartas de la mesa
+Comportamiento/    Reglas del juego: cola circular, cola con prioridad, evaluador de manos, partida
+UI/                Interfaz: menú de modos, partida libre, mesa, estilos, Salón de la Fama y resultados
+Bots/              Árboles de decisión, análisis de mano, estilos aplicados y sorteo de acciones
+Estilos/           Catálogo de estilos de juego (diccionario + JSON)
+SalonFama/         Perfiles (diccionario), árbol AVL y ranking
+tests/             Pruebas automáticas y demos (tests/demos)
+```
+
+## Pruebas
+
+La lógica del juego tiene pruebas automáticas que se ejecutan sin abrir el editor. Desde la carpeta del proyecto:
+
+```
+godot --headless --path . --script res://tests/test_comportamiento.gd
+```
+
+Para la segunda entrega hay más suites (`test_bots`, `test_estilos`, `test_salon_fama`, `test_ui_estilos`, `test_ui_modos`, `test_avatar`, `test_layout_mesa`, `test_fondo`, `test_camara`), que se ejecutan igual cambiando el nombre del archivo.
+
+Si todo está bien, al final aparece `fallos: 0`. Si `godot` no funciona como comando, usa la ruta completa al ejecutable.
+
+## Uso de inteligencia artificial
+
+El uso de inteligencia artificial en este proyecto fue de aproximadamente el 80 %. Se usó Claude (Anthropic) para escribir buena parte del código en GDScript, en particular la lógica del juego (turnos, reparto de cartas, evaluación de manos, showdown y botes laterales), para crear las pruebas automáticas, para resolver dudas sobre Git y GitHub y para ayudar con la redacción de la documentación.
+
+El equipo no escribió a mano la implementación completa ni aprendió a fondo la sintaxis de GDScript. Lo que sí hizo fue decidir qué construir, dar instrucciones precisas, revisar lo que se generaba y cuestionarlo. Por ejemplo, se discutió qué estructuras de datos tenían sentido para el juego y cuáles serían forzadas, cómo manejar a los jugadores retirados y eliminados sin sacarlos de la cola, y si cada estructura era realmente necesaria. También se hicieron preguntas hasta entender cómo funciona la lógica del programa.
+
+## Videos Entregas
+
+- [Entrega 1](https://drive.google.com/file/d/1YZa4EkOf6QH51I6vR6EutTD8O2deg6do/view?usp=sharing)
+- Pendiente
+- Pendiente
+
+### Fondo del escenario
+
+El escenario (lo que hay detrás de la mesa verde) se dibuja por código en `UI/fondo_escenario.gd`, sin imágenes. Hay 4 temas: salón de casino, noche azul, madera y alfombra, y neón retro. En el **modo libre** la tecla **F** cambia de tema (se recuerda en `Config.tema_fondo`); el **clasificatorio** usa siempre el salón de casino.
+
+### Personajes y distribución de la pantalla
+
+- Cada jugador recibe uno de los 9 personajes fijos (ver «Aspecto de los personajes»), sin repetir en la mesa. El aspecto **no depende del estilo ni de la dificultad** del bot, para que no delate sus jugadas.
+- La interfaz es un HUD superpuesto que no tapa la mesa ni a los jugadores: mis cartas abajo a la izquierda, las cartas de la mesa abajo a la derecha, y los mensajes y botones de acción abajo en el centro. Al terminar la mano, el resultado ocupa el hueco de los botones.
+
+### Pantalla de juego: columna de jugadores y cámara
+
+- **Columna izquierda:** una fila por jugador (cartas, nombre, fichas, D/SB/BB y apuesta en rojo). Las cartas van boca abajo hasta el final de la mano; las propias se ven si eres el único humano, o cuando te toca y pulsas «Ver mis cartas». Los retirados se atenúan y los eliminados desaparecen. La fila se compacta sola de 2 a 9 jugadores.
+- **Escenario con cámara:** el jugador en turno se ve grande y al centro, con sus vecinos (en el orden fijo de la mesa) a los lados, más pequeños y atenuados. Al cambiar el turno la cámara se desliza sin saltos (`mesa.gd`: `_lugar`, `_apuntar_camara`). Los demás jugadores siguen en la columna.
+- **HUD:** acciones abajo a la izquierda, cartas de la mesa abajo a la derecha, bote arriba a la derecha.
+- Pruebas: `tests/test_camara.gd` (82) y `tests/test_layout_mesa.gd` (450).
+
+### Aspecto de los personajes
+
+Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una chica de pelo largo, un hombre con afro corto, una señora, un abuelo con bigote, un hombre moreno calvo, una chica con afro, una chica con trenzas y un hombre elegante. A cada jugador le toca uno distinto (como máximo juegan 9), al azar y sin relación con el estilo del bot. El color al azar del jugador es solo el de su ropa. Se dibujan por código con cuerpo estrecho, chaqueta con solapas, camisa, cuello, orejas, nariz, ojos con iris, cejas y labios.
