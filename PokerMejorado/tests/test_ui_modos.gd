@@ -39,6 +39,7 @@ func _run() -> void:
 
 func _abrir_mesa() -> Node:
 	var m: Node = load("res://UI/mesa.tscn").instantiate()
+	m.retardo_reparto = 0.0
 	m.retardo_bot = 0.0
 	root.add_child(m)
 	return m

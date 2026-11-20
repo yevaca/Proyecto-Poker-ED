@@ -1,16 +1,21 @@
 extends Control
 
-@onready var spin_jugadores: SpinBox = $CenterContainer/VBoxContainer/FilaJugadores/SpinJugadores
+@onready var spin_jugadores: Contador = $CenterContainer/VBoxContainer/FilaJugadores/SpinJugadores
 @onready var contenedor_nombres: VBoxContainer = $CenterContainer/VBoxContainer/ContenedorNombres
-@onready var spin_fichas: SpinBox = $CenterContainer/VBoxContainer/FilaFichas/SpinFichas
+@onready var spin_fichas: Contador = $CenterContainer/VBoxContainer/FilaFichas/SpinFichas
 @onready var lbl_error: Label = $CenterContainer/VBoxContainer/LblError
 @onready var btn_jugar: Button = $CenterContainer/VBoxContainer/BtnJugar
 @onready var lbl_titulo: Label = $CenterContainer/VBoxContainer/LblTitulo
 
 # --- Modo libre: bots (se crean por codigo) ---
-var spin_bots: SpinBox
+var spin_bots: Contador
 var contenedor_bots: VBoxContainer
 var estilos := GestorEstilos.new()
+var grupo_personajes: Array = []   # SelectorPersonaje de humanos y bots (no se repiten)
+
+const FICHAS_MIN := 100
+const FICHAS_MAX := 10000          # tope de fichas iniciales
+const MAX_NOMBRE := 12             # caracteres maximos del nombre de un jugador
 
 func _ready() -> void:
 	_estilizar()
@@ -23,10 +28,12 @@ func _ready() -> void:
 	spin_jugadores.value = 2
 	(spin_jugadores.get_parent().get_child(0) as Label).text = "Jugadores humanos: "
 
-	spin_fichas.min_value = 100
-	spin_fichas.max_value = 100000
+	spin_fichas.min_value = FICHAS_MIN
+	spin_fichas.max_value = FICHAS_MAX
 	spin_fichas.step = 100
 	spin_fichas.value = 1000
+	spin_fichas.fijar_ancho_campo(96)
+	spin_jugadores.fijar_ancho_campo(48)
 
 	spin_jugadores.value_changed.connect(_on_cantidad_cambiada)
 	spin_bots.value_changed.connect(func(v): _on_bots_cambiados(v))
@@ -44,16 +51,27 @@ func _on_cantidad_cambiada(valor: float) -> void:
 
 	while contenedor_nombres.get_child_count() < cantidad:
 		var numero: int = contenedor_nombres.get_child_count() + 1
+		var fila := HBoxContainer.new()
 		var campo: LineEdit = LineEdit.new()
 		campo.text = "Jugador %d" % numero
 		campo.placeholder_text = "Nombre del jugador %d" % numero
-		campo.custom_minimum_size = Vector2(300, 0)
-		contenedor_nombres.add_child(campo)
+		campo.max_length = MAX_NOMBRE
+		campo.custom_minimum_size = Vector2(240, 0)
+		fila.add_child(campo)
+		fila.add_child(SelectorPersonaje.nuevo_en(grupo_personajes))
+		contenedor_nombres.add_child(fila)
 
 	while contenedor_nombres.get_child_count() > cantidad:
 		var ultimo: Node = contenedor_nombres.get_child(contenedor_nombres.get_child_count() - 1)
+		_quitar_selector(ultimo)
 		contenedor_nombres.remove_child(ultimo)
 		ultimo.queue_free()
+
+
+func _quitar_selector(fila: Node) -> void:
+	for h in fila.get_children():
+		if h is SelectorPersonaje:
+			(h as SelectorPersonaje).quitar()
 
 
 func _crear_seccion_bots() -> void:
@@ -62,7 +80,8 @@ func _crear_seccion_bots() -> void:
 	var lbl := Label.new()
 	lbl.text = "Bots (máx. 9 jugadores en total): "
 	fila.add_child(lbl)
-	spin_bots = SpinBox.new()
+	spin_bots = Contador.new()
+	spin_bots.fijar_ancho_campo(48)
 	spin_bots.min_value = 0
 	spin_bots.max_value = 8
 	spin_bots.value = 2
@@ -98,24 +117,31 @@ func _on_bots_cambiados(valor: float) -> void:
 		for e in estilos.nombres():
 			est.add_item(String(e))
 		fila.add_child(est)
+		fila.add_child(SelectorPersonaje.nuevo_en(grupo_personajes))
 		contenedor_bots.add_child(fila)
 	while contenedor_bots.get_child_count() > cantidad:
 		var ultimo: Node = contenedor_bots.get_child(contenedor_bots.get_child_count() - 1)
+		_quitar_selector(ultimo)
 		contenedor_bots.remove_child(ultimo)
 		ultimo.queue_free()
 
 
 func _on_jugar() -> void:
 	var nombres: Array = []
-	for campo in contenedor_nombres.get_children():
-		var nombre: String = (campo as LineEdit).text.strip_edges()
+	var personajes := {}
+	for fila_h in contenedor_nombres.get_children():
+		var nombre: String = (fila_h.get_child(0) as LineEdit).text.strip_edges()
 		if nombre == "":
 			lbl_error.text = "Todos los jugadores deben tener nombre."
 			return
 		if nombres.has(nombre):
 			lbl_error.text = "Hay nombres repetidos: «%s»." % nombre
 			return
+		if nombre.length() > MAX_NOMBRE:
+			lbl_error.text = "El nombre «%s» tiene más de %d caracteres." % [nombre, MAX_NOMBRE]
+			return
 		nombres.append(nombre)
+		personajes[nombre] = (fila_h.get_child(1) as SelectorPersonaje).indice
 
 	var bots: Array = []
 	for i in range(contenedor_bots.get_child_count()):
@@ -124,6 +150,7 @@ func _on_jugar() -> void:
 		var est: OptionButton = fila.get_child(2)
 		bots.append({"nombre": Config.nombre_bot(i), "nivel": dif.get_selected_id(),
 				"estilo": est.get_item_text(est.selected)})
+		personajes[Config.nombre_bot(i)] = (fila.get_child(3) as SelectorPersonaje).indice
 		if nombres.has(Config.nombre_bot(i)):
 			lbl_error.text = "El nombre «%s» está reservado para un bot." % Config.nombre_bot(i)
 			return
@@ -136,6 +163,7 @@ func _on_jugar() -> void:
 	Config.bots = bots
 	Config.nombres = nombres
 	Config.fichas = int(spin_fichas.value)
+	Config.personajes = personajes
 	get_tree().change_scene_to_file("res://UI/mesa.tscn")
 	
 func _estilizar() -> void:

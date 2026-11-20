@@ -23,6 +23,8 @@ var selector_nivel: OptionButton
 var cajas_prev: Array = []     # por situacion: Array de 3 ProgressBar
 var lbl_msg: Label
 var lbl_cupo: Label
+var caja_stats: VBoxContainer   # sliders y vista previa (se ocultan en los predefinidos)
+var lbl_reservado: Label
 var btn_guardar: Button
 var btn_duplicar: Button
 var btn_eliminar: Button
@@ -72,6 +74,14 @@ func _construir() -> void:
 		"farol": "Farol (sube con mano débil)",
 		"azar": "Azar (decisiones menos previsibles)",
 	}
+	lbl_reservado = Label.new()
+	lbl_reservado.text = "Estilo predefinido: sus valores son reservados y no se muestran ni se pueden copiar.\nPuedes crear tu propio estilo con «+ Nuevo estilo»."
+	lbl_reservado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_reservado.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	lbl_reservado.visible = false
+	der.add_child(lbl_reservado)
+	caja_stats = VBoxContainer.new()
+	der.add_child(caja_stats)
 	for clave in GestorEstilos.RANGOS:
 		var r: Array = GestorEstilos.RANGOS[clave]
 		var fila := HBoxContainer.new()
@@ -92,7 +102,7 @@ func _construir() -> void:
 		fila.add_child(v)
 		sliders[clave] = s
 		etiquetas[clave] = v
-		der.add_child(fila)
+		caja_stats.add_child(fila)
 
 	var fila_n := HBoxContainer.new()
 	var ln := Label.new()
@@ -104,13 +114,13 @@ func _construir() -> void:
 	selector_nivel.select(2)
 	selector_nivel.item_selected.connect(func(_i): _actualizar_preview())
 	fila_n.add_child(selector_nivel)
-	der.add_child(fila_n)
+	caja_stats.add_child(fila_n)
 
 	for sit in SITUACIONES:
 		var l := Label.new()
 		l.text = sit["titulo"]
 		l.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-		der.add_child(l)
+		caja_stats.add_child(l)
 		var barras: Array = []
 		var fila_b := HBoxContainer.new()
 		for k in range(3):
@@ -123,7 +133,7 @@ func _construir() -> void:
 			fila_b.add_child(pb)
 			barras.append(pb)
 		cajas_prev.append(barras)
-		der.add_child(fila_b)
+		caja_stats.add_child(fila_b)
 
 	lbl_msg = EstiloUI.error()
 	der.add_child(lbl_msg)
@@ -186,11 +196,13 @@ func _editable(si: bool) -> void:
 	campo_nombre.editable = si
 	btn_guardar.disabled = not si
 	btn_eliminar.disabled = not si or seleccion == ""
-	btn_duplicar.disabled = seleccion == ""
+	btn_duplicar.disabled = seleccion == "" or gestor.es_predefinido(seleccion)
 
 
 func _nuevo() -> void:
 	seleccion = ""
+	caja_stats.visible = true
+	lbl_reservado.visible = false
 	lista.deselect_all()
 	campo_nombre.text = ""
 	_poner({"agresividad": 1.0, "cautela": 1.0, "farol": 0.2, "azar": 0.1})
@@ -202,9 +214,11 @@ func _on_item(indice: int) -> void:
 	seleccion = String(lista.get_item_metadata(indice))
 	campo_nombre.text = seleccion
 	_poner(gestor.obtener(seleccion))
-	_editable(not gestor.es_predefinido(seleccion))
-	lbl_msg.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
-	lbl_msg.text = "Los estilos predefinidos no se editan: usa «Duplicar y editar»." if gestor.es_predefinido(seleccion) else ""
+	var reservado := gestor.es_predefinido(seleccion)
+	_editable(not reservado)
+	caja_stats.visible = not reservado
+	lbl_reservado.visible = reservado
+	lbl_msg.text = ""
 
 
 func _on_slider() -> void:

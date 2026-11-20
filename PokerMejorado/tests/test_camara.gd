@@ -27,6 +27,7 @@ func _mesa(humanos: int, bots: int) -> Node:
 	for i in range(bots):
 		Config.bots.append({"nombre": Config.nombre_bot(i), "nivel": 1, "estilo": "agresivo"})
 	var m: Node = load("res://UI/mesa.tscn").instantiate()
+	m.retardo_reparto = 0.0
 	m.retardo_bot = 60.0 # que los bots no jueguen solos
 	root.add_child(m)
 	return m

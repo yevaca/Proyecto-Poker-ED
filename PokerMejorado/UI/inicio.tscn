@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://kjh4wsmyk5t6"]
 
+[ext_resource type="Script" path="res://UI/contador.gd" id="99_cnt"]
 [ext_resource type="Script" uid="uid://coch58o02y4yh" path="res://UI/inicio.gd" id="1_d65oc"]
 
 [node name="Inicio" type="Control" unique_id=878060193]
@@ -36,7 +37,8 @@ layout_mode = 2
 layout_mode = 2
 text = "Jugadores: "
 
-[node name="SpinJugadores" type="SpinBox" parent="CenterContainer/VBoxContainer/FilaJugadores" unique_id=495190362]
+[node name="SpinJugadores" type="HBoxContainer" parent="CenterContainer/VBoxContainer/FilaJugadores" unique_id=495190362]
+script = ExtResource("99_cnt")
 layout_mode = 2
 
 [node name="ContenedorNombres" type="VBoxContainer" parent="CenterContainer/VBoxContainer" unique_id=796213896]
@@ -49,7 +51,8 @@ layout_mode = 2
 layout_mode = 2
 text = "Fichas iniciales: "
 
-[node name="SpinFichas" type="SpinBox" parent="CenterContainer/VBoxContainer/FilaFichas" unique_id=410321435]
+[node name="SpinFichas" type="HBoxContainer" parent="CenterContainer/VBoxContainer/FilaFichas" unique_id=410321435]
+script = ExtResource("99_cnt")
 layout_mode = 2
 
 [node name="LblError" type="Label" parent="CenterContainer/VBoxContainer" unique_id=1420893557]

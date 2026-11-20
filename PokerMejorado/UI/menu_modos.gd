@@ -2,6 +2,8 @@ extends Control
 ## Pantalla principal: elegir modo (Clasificatorio con usuario y contraseña, o
 ## Libre) y ver el Salon de la Fama. Se construye por codigo.
 
+const CANT_BOTS_CLASIFICATORIO := 4
+
 var salon: SalonFama
 var estilos := GestorEstilos.new()
 var caja: VBoxContainer
@@ -90,19 +92,57 @@ func _on_entrar() -> void:
 		lbl_msg.add_theme_color_override("font_color", Color(1, 0.6, 0.5))
 		lbl_msg.text = "Usuario o contraseña incorrectos."
 		return
-	_iniciar_clasificatorio(u)
+	_mostrar_personajes(u)
+
+
+## Antes de jugar el clasificatorio se puede cambiar el personaje de cada
+## jugador (ya vienen asignados al azar y no se pueden repetir).
+func _mostrar_personajes(usuario: String) -> void:
+	_vaciar()
+	caja.add_child(EstiloUI.titulo("Elige tu personaje", 30))
+	var info := Label.new()
+	info.text = "Ya tienes personajes al azar. Usa las flechas ◀ ▶ si quieres cambiar alguno."
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caja.add_child(info)
+	var grupo: Array = []
+	var nombres: Array = [usuario]
+	for i in range(CANT_BOTS_CLASIFICATORIO):
+		nombres.append(Config.nombre_bot(i))
+	var selectores := {}
+	for n in nombres:
+		var fila := HBoxContainer.new()
+		var l := Label.new()
+		l.text = String(n)
+		l.custom_minimum_size.x = 220
+		l.clip_text = true
+		fila.add_child(l)
+		var sel := SelectorPersonaje.nuevo_en(grupo)
+		fila.add_child(sel)
+		selectores[n] = sel
+		caja.add_child(fila)
+	var jugar := EstiloUI.boton("Jugar", Color(0.8, 0.5, 0.1))
+	jugar.pressed.connect(func():
+		_iniciar_clasificatorio(usuario, selectores))
+	caja.add_child(jugar)
+	var volver := EstiloUI.boton("Volver", Color(0.3, 0.3, 0.3))
+	volver.pressed.connect(_mostrar_principal)
+	caja.add_child(volver)
 
 
 ## 1 humano + 4 bots dificiles; el estilo de cada bot se sortea CON REPETICION
 ## entre los 3 predefinidos.
-func _iniciar_clasificatorio(usuario: String) -> void:
+func _iniciar_clasificatorio(usuario: String, selectores: Dictionary = {}) -> void:
 	Config.modo = Config.Modo.CLASIFICATORIO
 	Config.usuario = usuario
 	Config.nombres = [usuario]
 	Config.fichas = 1000
 	Config.bots = []
+	Config.personajes = {}
+	for n in selectores:
+		Config.personajes[n] = (selectores[n] as SelectorPersonaje).indice
 	var predefinidos := GestorEstilos.nombres_predefinidos()
-	for i in range(4):
+	for i in range(CANT_BOTS_CLASIFICATORIO):
 		Config.bots.append({
 			"nombre": Config.nombre_bot(i),
 			"nivel": Dificultad.Nivel.DIFICIL,

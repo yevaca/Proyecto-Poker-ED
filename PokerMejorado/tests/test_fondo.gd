@@ -25,6 +25,7 @@ func _run() -> void:
 	Config.bots = []
 	Config.tema_fondo = FondoEscenario.Tema.CASINO
 	var m: Node = load("res://UI/mesa.tscn").instantiate()
+	m.retardo_reparto = 0.0
 	root.add_child(m)
 	await process_frame
 	check(m.fondo_escenario != null and m.fondo_escenario.tema == FondoEscenario.Tema.CASINO, "empieza con el tema guardado")
@@ -48,6 +49,7 @@ func _run() -> void:
 	Config.modo = Config.Modo.CLASIFICATORIO
 	Config.usuario = "ana_test"
 	var c: Node = load("res://UI/mesa.tscn").instantiate()
+	c.retardo_reparto = 0.0
 	root.add_child(c)
 	await process_frame
 	check(c.fondo_escenario.tema == FondoEscenario.Tema.CASINO, "clasificatorio usa el casino")
