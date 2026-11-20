@@ -28,7 +28,7 @@ Antes de empezar se configura la partida:
 - **Jugadores humanos y bots:** de 2 a 9 en total.
 - **Nombre de cada jugador:** deben tener nombre, máximo 12 caracteres, y no pueden repetirse.
 - **Fichas iniciales:** de 100 a 10000, de 100 en 100.
-- **Personaje:** a cada jugador (humano o bot) se le asigna uno al azar; con las flechas ◀ ▶ junto a su nombre se puede cambiar. No se pueden repetir. En el modo clasificatorio se elige en una pantalla previa a jugar.
+- **Personaje:** a cada jugador (humano o bot) se le asigna uno al azar; con el botón **Personaje ▾** a la derecha de cada jugador se abre una ventana con los 9 personajes para elegir otro. Los que ya tiene otro jugador aparecen bloqueados, así que no se repiten. En el modo clasificatorio se elige en una pantalla previa a jugar.
 
 Luego se pulsa **JUGAR**.
 
@@ -168,5 +168,7 @@ Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una ch
 - **Turno del humano:** corregido el caso en que el humano abría la mano y no aparecían sus opciones (el panel del resultado anterior seguía visible durante la primera actualización).
 - **Ritmo de juego:** al empezar cada mano hay un reparto animado (`mesa.retardo_reparto`) y los bots esperan 1,8 s antes de actuar (`retardo_bot`).
 - **Estilos predefinidos:** sus valores no se muestran ni se pueden duplicar; solo los estilos propios son visibles y editables.
-- **Personajes por jugador:** `UI/selector_personaje.gd` y `Config.personajes` (nombre → índice en `AvatarUI.PERSONAJES`).
-- Pruebas: `tests/test_mejoras.gd` (38).
+- **Formulario de inicio de tamaño fijo:** los contadores quedan arriba y las listas de jugadores y bots van en una zona con scroll de alto fijo, así que al agregar o quitar jugadores nada se mueve.
+- **Showdown:** al terminar la mano se siguen mostrando todos los jugadores de esa mano (también los que se quedan sin fichas, como «Sin fichas») con sus cartas boca arriba, hasta pulsar «Siguiente mano».
+- **Personajes por jugador:** `UI/selector_personaje.gd` (botón que abre una ventana con los 9 personajes) y `Config.personajes` (nombre → índice en `AvatarUI.PERSONAJES`).
+- Pruebas: `tests/test_mejoras.gd`.

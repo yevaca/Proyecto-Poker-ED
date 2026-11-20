@@ -26,6 +26,9 @@ func _run() -> void:
 	await _test_inicio()
 	await _test_mesa_humano_inicia()
 	await _test_mesa_personajes()
+	await _test_selector_ventana()
+	await _test_inicio_no_se_mueve()
+	await _test_showdown_conserva_jugadores()
 	print("")
 	print("Pruebas: %d, fallos: %d" % [pruebas, fallos])
 	quit(1 if fallos > 0 else 0)
@@ -248,3 +251,109 @@ func _test_mesa_personajes() -> void:
 	m.queue_free()
 	await process_frame
 	Config.personajes = {}
+
+
+func _test_selector_ventana() -> void:
+	var grupo: Array = []
+	var a := SelectorPersonaje.nuevo_en(grupo)
+	var b := SelectorPersonaje.nuevo_en(grupo)
+	root.add_child(a)
+	root.add_child(b)
+	await process_frame
+	a.abrir()
+	await process_frame
+	check(a.ventana != null and a.ventana.visible, "el boton abre la ventana de personajes")
+	var casillas: Array = a.ventana.find_children("*", "Button", true, false).filter(func(x): return x.custom_minimum_size.y >= 120)
+	check(casillas.size() == 9, "la ventana muestra los 9 personajes (%d)" % casillas.size())
+	var bloqueadas := 0
+	for c in casillas:
+		if c.disabled:
+			bloqueadas += 1
+	check(bloqueadas == 1, "el personaje del otro jugador aparece bloqueado (%d)" % bloqueadas)
+	check(not a.elegir(b.indice), "no se puede elegir el personaje de otro")
+	var libre: int = -1
+	for i in range(9):
+		if i != a.indice and i != b.indice:
+			libre = i
+			break
+	var avisos := []
+	a.cambiado.connect(func(i): avisos.append(i))
+	check(a.elegir(libre) and a.indice == libre and avisos == [libre], "elegir un personaje libre lo asigna")
+	a.cerrar()
+	await process_frame
+	check(a.ventana == null, "la ventana se cierra")
+	a.queue_free()
+	b.queue_free()
+	await process_frame
+
+
+func _test_inicio_no_se_mueve() -> void:
+	var m: Node = load("res://UI/inicio.tscn").instantiate()
+	root.add_child(m)
+	for k in range(3):
+		await process_frame
+	var caja: Control = m.contenedor_nombres.get_parent().get_parent().get_parent() if false else m.btn_jugar
+	var base_pos: Vector2 = m.btn_jugar.global_position
+	var base_tam: Vector2 = m.btn_jugar.size
+	var lbl_pos: Vector2 = m.spin_fichas.global_position
+	var ok := true
+	for combo in [[1, 0], [9, 0], [2, 7], [4, 5], [1, 8], [2, 2]]:
+		m.spin_bots.value = 0
+		m.spin_jugadores.value = combo[0]
+		m.spin_bots.value = combo[1]
+		for k in range(3):
+			await process_frame
+		if not m.btn_jugar.global_position.is_equal_approx(base_pos) or not m.btn_jugar.size.is_equal_approx(base_tam) \
+				or not m.spin_fichas.global_position.is_equal_approx(lbl_pos):
+			ok = false
+			print("  se movio con ", combo, ": ", m.btn_jugar.global_position, " vs ", base_pos)
+	check(ok, "al agregar o quitar jugadores y bots el formulario no se mueve ni cambia de tamano")
+	m.queue_free()
+	await process_frame
+
+
+func _test_showdown_conserva_jugadores() -> void:
+	# 3 jugadores: uno con pocas fichas va all-in y los demas igualan, para que quede eliminado
+	_configurar(["Ana", "Luis", "Eva"], 0)
+	Config.personajes = {}
+	var m := _abrir_mesa()
+	m.retardo_reparto = 0.0
+	root.add_child(m)
+	await process_frame
+	var p: Partida = m.partida
+	var eliminado: Jugador = null
+	var guardia := 0
+	# se juegan manos hasta que alguien quede eliminado (todos all-in)
+	while eliminado == null and guardia < 60 and not m._partida_terminada():
+		guardia += 1
+		var tope := 0
+		while p.fase != Partida.Fase.FIN_MANO and tope < 50:
+			tope += 1
+			p.accion_all_in()
+		await process_frame
+		for j in p.jugadores:
+			if not j.en_partida:
+				eliminado = j
+		if eliminado == null:
+			m._nueva_mano()
+			await process_frame
+	check(eliminado != null, "se logro eliminar a un jugador (en %d manos)" % guardia)
+	if eliminado != null:
+		check(p.fase == Partida.Fase.FIN_MANO, "estamos en el fin de la mano")
+		check(m._vivos().has(eliminado), "al terminar la mano el eliminado se sigue mostrando")
+		check(m._filas.has(eliminado), "su fila sigue en la columna")
+		var fila: Control = m._filas[eliminado]
+		var cartas := fila.find_children("*", "Control", true, false).filter(func(x): return x is CartaUI)
+		check(cartas.size() == 2, "se ven sus 2 cartas (%d)" % cartas.size())
+		var abajo := 0
+		for c in cartas:
+			if not c.boca_arriba:
+				abajo += 1
+		check(abajo == 0, "las cartas estan boca arriba")
+		for j in p.jugadores:
+			check(m._filas.has(j), "todos los jugadores de la mano estan en la columna: %s" % j.nombre)
+		m._nueva_mano()
+		await process_frame
+		check(not m._vivos().has(eliminado) or p.fase == Partida.Fase.FIN_MANO, "en la mano siguiente el eliminado ya no esta")
+	m.queue_free()
+	await process_frame

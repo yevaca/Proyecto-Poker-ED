@@ -2,6 +2,8 @@ class_name CartaUI
 extends PanelContainer
 ## Dibuja una carta con codigo (sin imagenes).
 
+var boca_arriba: bool = true
+
 static func crear(c: Carta, boca_arriba: bool = true, tamano: Vector2 = Vector2(70, 100)) -> CartaUI:
 	var ui: CartaUI = CartaUI.new()
 	ui._configurar(c, boca_arriba, tamano)
@@ -21,8 +23,9 @@ static func hueco(tamano: Vector2 = Vector2(70, 100)) -> CartaUI:
 	return ui
 
 
-func _configurar(c: Carta, boca_arriba: bool, tamano: Vector2) -> void:
+func _configurar(c: Carta, arriba: bool, tamano: Vector2) -> void:
 	custom_minimum_size = tamano
+	boca_arriba = arriba
 
 	var estilo: StyleBoxFlat = StyleBoxFlat.new()
 	estilo.set_corner_radius_all(8)
@@ -30,13 +33,13 @@ func _configurar(c: Carta, boca_arriba: bool, tamano: Vector2) -> void:
 	estilo.border_color = Color.BLACK
 	estilo.shadow_size = 6
 	estilo.shadow_color = Color(0, 0, 0, 0.4)
-	if boca_arriba:
+	if arriba:
 		estilo.bg_color = Color.WHITE
 	else:
 		estilo.bg_color = Color(0.15, 0.25, 0.6) # reverso azul
 	add_theme_stylebox_override("panel", estilo)
 
-	if not boca_arriba:
+	if not arriba:
 		# Reverso con marco interior y rombo central, como una carta real
 		var marco := Panel.new()
 		var sm := StyleBoxFlat.new()

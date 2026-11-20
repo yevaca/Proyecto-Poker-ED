@@ -22,6 +22,7 @@ func _ready() -> void:
 	
 	estilos.cargar()
 	_crear_seccion_bots()
+	_fijar_formulario()
 
 	spin_jugadores.min_value = 1
 	spin_jugadores.max_value = Partida.MAX_JUGADORES
@@ -96,6 +97,27 @@ func _crear_seccion_bots() -> void:
 	volver.text = "← Volver al menú"
 	volver.pressed.connect(func(): get_tree().change_scene_to_file("res://UI/menu_modos.tscn"))
 	caja.add_child(volver)
+
+
+## El formulario tiene SIEMPRE el mismo tamano: los contadores quedan arriba y
+## las listas de jugadores y bots van en una zona con scroll de alto fijo. Asi, al
+## agregar o quitar jugadores o bots nada se mueve ni se redimensiona.
+func _fijar_formulario() -> void:
+	var caja: VBoxContainer = contenedor_nombres.get_parent()
+	var fila_bots: Node = spin_bots.get_parent()
+	var fila_fichas: Node = spin_fichas.get_parent()
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(620, 250)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var lista := VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista.add_theme_constant_override("separation", 4)
+	scroll.add_child(lista)
+	caja.add_child(scroll)
+	contenedor_nombres.reparent(lista)
+	contenedor_bots.reparent(lista)
+	caja.move_child(fila_bots, spin_jugadores.get_parent().get_index() + 1)
+	caja.move_child(scroll, fila_fichas.get_index() + 1)
 
 
 ## Una fila por bot: nombre fijo, dificultad y estilo.

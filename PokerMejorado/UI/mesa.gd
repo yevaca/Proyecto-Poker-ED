@@ -59,6 +59,7 @@ var _arcade_mostrado := false
 var _anim_inicio := {}             # Jugador -> {"tipo", "t0"}: animacion de su ultima accion
 var retardo_bot := 1.8            # segundos que "piensa" un bot (0 en pruebas)
 var retardo_reparto := 2.4        # duracion de la animacion de reparto al inicio de cada mano (0 en pruebas)
+var _en_la_mano: Array = []       # jugadores que juegan la mano actual (se muestran hasta que acabe)
 var _repartiendo := false         # true mientras se reparten las cartas: nadie puede actuar todavia
 var _id_reparto := 0              # identifica el reparto en curso (por si empieza otra mano)
 
@@ -277,6 +278,7 @@ func _iniciar_mano_con_reparto() -> void:
 	_repartiendo = retardo_reparto > 0.0
 	_id_reparto += 1
 	if partida.iniciar_mano():
+		_en_la_mano = _jugadores_en_partida()
 		_repartir_animacion()
 		_actualizar()
 		if _repartiendo:
@@ -793,13 +795,28 @@ func _geometria() -> Dictionary:
 #  el turno la camara se desliza de forma continua, sin saltos.
 # ---------------------------------------------------------------------------
 
-## Jugadores que siguen en la partida, en el orden fijo de la mesa.
+## Jugadores que siguen en la partida, en el orden fijo de la mesa. Al terminar
+## la mano se siguen mostrando TODOS los que la jugaron (tambien los que se
+## quedaron sin fichas y salen de la partida) hasta que se pulse «Siguiente
+## mano»: asi se pueden ver sus cartas y entender que paso.
 func _vivos() -> Array:
+	if partida.fase == Partida.Fase.FIN_MANO and not _en_la_mano.is_empty():
+		return _en_la_mano
+	return _jugadores_en_partida()
+
+
+func _jugadores_en_partida() -> Array:
 	var v: Array = []
 	for j in partida.jugadores:
 		if j.en_partida:
 			v.append(j)
 	return v
+
+
+## Un jugador solo se ve como eliminado cuando ya empezo la mano siguiente
+## (hasta entonces se muestra normal, con sus cartas).
+func _eliminado(j: Jugador) -> bool:
+	return not j.en_partida and partida.fase != Partida.Fase.FIN_MANO
 
 
 ## Limite inferior del rango de lugares: con n par el rango es asimetrico
@@ -1031,7 +1048,7 @@ func _crear_fila(j: Jugador, actual: Jugador, fin: bool, alto: float) -> PanelCo
 	cartas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cartas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(cartas)
-	if j.en_mano:
+	if j.en_mano or (fin and j.mano.obtener_cartas().size() > 0):
 		var arriba := _cartas_boca_arriba(j, actual, fin)
 		for c in j.mano.obtener_cartas():
 			cartas.add_child(CartaUI.crear(c, arriba, tam))
@@ -1104,6 +1121,8 @@ func _hay_apuesta(j: Jugador) -> bool:
 func _estado_texto(j: Jugador, es_ganador: bool) -> String:
 	if es_ganador:
 		return "GANADOR"
+	if not j.en_partida:
+		return "Sin fichas"
 	if not j.en_mano:
 		return "Retirado"
 	if j.esta_all_in():
@@ -1153,7 +1172,7 @@ func _crear_tarjeta(j: Jugador, actual: Jugador, fin: bool) -> Control:
 		estilo.shadow_size = 16
 		estilo.shadow_offset = Vector2.ZERO
 	info.add_theme_stylebox_override("panel", estilo)
-	if not j.en_partida or not j.en_mano:
+	if _eliminado(j) or not j.en_mano:
 		info.modulate = Color(1, 1, 1, 0.6)
 	asiento.add_child(info)
 
@@ -1196,7 +1215,7 @@ func _crear_tarjeta(j: Jugador, actual: Jugador, fin: bool) -> Control:
 		pasado = (Time.get_ticks_msec() - int(datos["t0"])) / 1000.0
 		if pasado < AvatarUI.duracion(int(datos["tipo"])):
 			tipo_anim = int(datos["tipo"])
-	if not j.en_partida:
+	if _eliminado(j):
 		avatar.estado = AvatarUI.Estado.ELIMINADO
 	elif not j.en_mano and tipo_anim != Partida.TipoAccion.FOLD:
 		avatar.estado = AvatarUI.Estado.RETIRADO # (si se esta retirando ahora, lo anima)
