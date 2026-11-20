@@ -59,7 +59,9 @@ func _on_cantidad_cambiada(valor: float) -> void:
 		campo.max_length = MAX_NOMBRE
 		campo.custom_minimum_size = Vector2(240, 0)
 		fila.add_child(campo)
-		fila.add_child(SelectorPersonaje.nuevo_en(grupo_personajes))
+		var sel := SelectorPersonaje.nuevo_en(grupo_personajes)
+		sel.nombre_de = func(): return campo.text.strip_edges() if campo.text.strip_edges() != "" else "Jugador %d" % numero
+		fila.add_child(sel)
 		contenedor_nombres.add_child(fila)
 
 	while contenedor_nombres.get_child_count() > cantidad:
@@ -139,7 +141,9 @@ func _on_bots_cambiados(valor: float) -> void:
 		for e in estilos.nombres():
 			est.add_item(String(e))
 		fila.add_child(est)
-		fila.add_child(SelectorPersonaje.nuevo_en(grupo_personajes))
+		var sel := SelectorPersonaje.nuevo_en(grupo_personajes)
+		sel.nombre_de = func(): return Config.nombre_bot(i)
+		fila.add_child(sel)
 		contenedor_bots.add_child(fila)
 	while contenedor_bots.get_child_count() > cantidad:
 		var ultimo: Node = contenedor_bots.get_child(contenedor_bots.get_child_count() - 1)

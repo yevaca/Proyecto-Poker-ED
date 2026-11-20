@@ -10,6 +10,8 @@ var indice: int = 0
 var grupo: Array = []          # todos los selectores que no pueden repetirse (incluye a este)
 var boton: Button              # abre la ventana con los 9 personajes
 var ventana: PopupPanel
+## Devuelve el nombre del jugador de este selector (para decir con quien se intercambia).
+var nombre_de: Callable = Callable()
 
 
 static func crear(indice_inicial: int, color: Color = Color(0.9, 0.72, 0.2)) -> SelectorPersonaje:
@@ -28,8 +30,9 @@ static func crear(indice_inicial: int, color: Color = Color(0.9, 0.72, 0.2)) -> 
 	return s
 
 
-## Abre una ventana con los 9 personajes. Los que ya tiene otro jugador aparecen
-## bloqueados (no se pueden repetir); el actual aparece marcado.
+## Abre una ventana con los 9 personajes. El actual aparece marcado. Los que ya
+## tiene otro jugador se pueden elegir igual: entonces se INTERCAMBIAN (el otro
+## jugador se queda con el personaje que tenia este).
 func abrir() -> void:
 	cerrar()
 	ventana = PopupPanel.new()
@@ -55,9 +58,8 @@ func abrir() -> void:
 	rejilla.add_theme_constant_override("h_separation", 8)
 	rejilla.add_theme_constant_override("v_separation", 8)
 	caja.add_child(rejilla)
-	var usados: Array = _usados_por_otros()
 	for i in range(AvatarUI.PERSONAJES.size()):
-		rejilla.add_child(_casilla(i, usados.has(i)))
+		rejilla.add_child(_casilla(i, _otro_con(i)))
 	var cerrar_b := Button.new()
 	cerrar_b.text = "Cerrar"
 	cerrar_b.pressed.connect(cerrar)
@@ -73,11 +75,10 @@ func cerrar() -> void:
 	ventana = null
 
 
-func _casilla(i: int, ocupado: bool) -> Button:
+func _casilla(i: int, otro: SelectorPersonaje) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(124, 132)
 	b.focus_mode = Control.FOCUS_NONE
-	b.disabled = ocupado
 	b.toggle_mode = false
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,19 +92,30 @@ func _casilla(i: int, ocupado: bool) -> Button:
 	v.add_child(a)
 	var l := Label.new()
 	l.text = String(AvatarUI.PERSONAJES[i]["nombre"]) + ("  ✔" if i == indice else "")
+	if otro != null:
+		var quien: String = String(otro.nombre_de.call()) if otro.nombre_de.is_valid() else "otro jugador"
+		l.text += "\n↔ lo tiene %s" % quien
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 11)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
-	if ocupado:
-		b.tooltip_text = "Ya lo tiene otro jugador"
-		v.modulate = Color(0.45, 0.45, 0.45, 1.0) # apagado pero opaco
+	if otro != null:
+		b.tooltip_text = "Lo tiene otro jugador: si lo eliges, se intercambian los personajes"
+		v.modulate = Color(0.75, 0.75, 0.85, 1.0)
 	if i == indice:
 		b.modulate = Color(1, 0.9, 0.4)
 	b.pressed.connect(func():
 		elegir(i)
 		cerrar())
 	return b
+
+
+## El otro selector del grupo que tiene el personaje `i` (o null si esta libre).
+func _otro_con(i: int) -> SelectorPersonaje:
+	for o in grupo:
+		if o != self and (o as SelectorPersonaje).indice == i:
+			return o
+	return null
 
 
 func _usados_por_otros() -> Array:
@@ -114,14 +126,22 @@ func _usados_por_otros() -> Array:
 	return usados
 
 
-## Elige el personaje `i` si ningun otro jugador lo tiene. Devuelve si se pudo.
+## Elige el personaje `i`. Si otro jugador ya lo tiene se INTERCAMBIAN: el otro
+## se queda con el personaje que tenia este. Devuelve false solo si `i` no existe.
 func elegir(i: int) -> bool:
-	if i < 0 or i >= AvatarUI.PERSONAJES.size() or _usados_por_otros().has(i):
+	if i < 0 or i >= AvatarUI.PERSONAJES.size():
 		return false
-	if i != indice:
-		indice = i
-		_mostrar()
-		cambiado.emit(indice)
+	if i == indice:
+		return true
+	var otro: SelectorPersonaje = _otro_con(i)
+	var anterior: int = indice
+	indice = i
+	_mostrar()
+	cambiado.emit(indice)
+	if otro != null:
+		otro.indice = anterior
+		otro._mostrar()
+		otro.cambiado.emit(anterior)
 	return true
 
 

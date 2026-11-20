@@ -28,7 +28,7 @@ Antes de empezar se configura la partida:
 - **Jugadores humanos y bots:** de 2 a 9 en total.
 - **Nombre de cada jugador:** deben tener nombre, máximo 12 caracteres, y no pueden repetirse.
 - **Fichas iniciales:** de 100 a 10000, de 100 en 100.
-- **Personaje:** a cada jugador (humano o bot) se le asigna uno al azar; con el botón **Personaje ▾** a la derecha de cada jugador se abre una ventana con los 9 personajes para elegir otro. Los que ya tiene otro jugador aparecen bloqueados, así que no se repiten. En el modo clasificatorio se elige en una pantalla previa a jugar.
+- **Personaje:** a cada jugador (humano o bot) se le asigna uno al azar; con el botón **Personaje ▾** a la derecha de cada jugador se abre una ventana con los 9 personajes para elegir otro. Si se elige uno que ya tiene otro jugador, los dos **intercambian** sus personajes (la casilla dice quién lo tiene), así que nunca se repiten. En el modo clasificatorio se elige en una pantalla previa a jugar.
 
 Luego se pulsa **JUGAR**.
 

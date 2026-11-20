@@ -274,8 +274,23 @@ func _test_selector_ventana() -> void:
 	for c in casillas:
 		if c.disabled:
 			bloqueadas += 1
-	check(bloqueadas == 1, "el personaje del otro jugador aparece bloqueado (%d)" % bloqueadas)
-	check(not a.elegir(b.indice), "no se puede elegir el personaje de otro")
+	check(bloqueadas == 0, "ningun personaje queda bloqueado: se pueden intercambiar (%d)" % bloqueadas)
+	b.nombre_de = func(): return "Luis"
+	a.cerrar()
+	a.abrir()
+	await process_frame
+	var textos := a.ventana.find_children("*", "Label", true, false).filter(func(x): return x.text.contains("lo tiene Luis"))
+	check(textos.size() == 1, "la casilla del personaje de otro dice quien lo tiene")
+	# Intercambio: A elige el personaje de B; B se queda con el que tenia A
+	var antes_a: int = a.indice
+	var antes_b: int = b.indice
+	var avisos_b := []
+	b.cambiado.connect(func(i): avisos_b.append(i))
+	check(a.elegir(antes_b), "se puede elegir el personaje de otro jugador")
+	check(a.indice == antes_b and b.indice == antes_a, "los personajes se intercambian")
+	check(avisos_b == [antes_a], "el otro jugador es avisado del cambio")
+	check(a.indice != b.indice, "tras intercambiar no se repite")
+	a.cerrar()
 	var libre: int = -1
 	for i in range(9):
 		if i != a.indice and i != b.indice:

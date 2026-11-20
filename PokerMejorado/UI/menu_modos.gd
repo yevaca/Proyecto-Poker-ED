@@ -118,6 +118,7 @@ func _mostrar_personajes(usuario: String) -> void:
 		l.clip_text = true
 		fila.add_child(l)
 		var sel := SelectorPersonaje.nuevo_en(grupo)
+		sel.nombre_de = func(): return String(n)
 		fila.add_child(sel)
 		selectores[n] = sel
 		caja.add_child(fila)
