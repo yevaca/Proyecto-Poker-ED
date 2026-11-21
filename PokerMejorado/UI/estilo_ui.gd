@@ -3,11 +3,21 @@ extends RefCounted
 ## Ayudas de estilo compartidas por las pantallas creadas por codigo.
 
 static func fondo(padre: Control) -> void:
-	var f := ColorRect.new()
-	f.color = Color(0.11, 0.37, 0.23)
-	padre.add_child(f)
-	f.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	padre.move_child(f, 0)
+	# Fondo liso de respaldo + mesa 3D cinematografica + velo oscuro para leer el texto
+	var liso := ColorRect.new()
+	liso.color = Color(0.03, 0.02, 0.025)
+	liso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var velo := ColorRect.new()
+	velo.color = Color(0.02, 0.01, 0.015, 0.62)
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var capas: Array = [liso]
+	if OS.get_environment("UNALIN_SIN_3D") == "":
+		capas.append(FondoMenu3D.new())
+	capas.append(velo)
+	for i in range(capas.size()):
+		padre.add_child(capas[i])
+		(capas[i] as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		padre.move_child(capas[i], i)
 
 
 ## Tarjeta oscura con borde de madera centrada; devuelve la caja interior.
@@ -78,8 +88,7 @@ static func boton_menu(texto: String) -> Button:
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = Vector2(380, 54)
-	b.add_theme_font_override("font", Fuentes.negrita())
-	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_font_size_override("font_size", 26)   # usa la tipografia general del juego
 	b.add_theme_color_override("font_color", Color(0.92, 0.9, 0.86))
 	b.add_theme_color_override("font_hover_color", Color(1.0, 0.82, 0.30))
 	b.add_theme_color_override("font_focus_color", Color(1.0, 0.82, 0.30))

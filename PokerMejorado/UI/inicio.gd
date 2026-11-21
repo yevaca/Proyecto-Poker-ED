@@ -193,12 +193,8 @@ func _on_jugar() -> void:
 	get_tree().change_scene_to_file("res://UI/mesa.tscn")
 	
 func _estilizar() -> void:
-	# Fondo verde de mesa (queda detras de todo)
-	var fondo: ColorRect = ColorRect.new()
-	fondo.color = Color(0.11, 0.37, 0.23)
-	add_child(fondo)
-	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	move_child(fondo, 0)
+	# Fondo cinematografico (queda detras de todo)
+	EstiloUI.fondo(self)
 
 	# Tarjeta oscura con borde de madera detras del formulario
 	var centro: CenterContainer = $CenterContainer

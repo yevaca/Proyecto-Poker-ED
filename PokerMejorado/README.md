@@ -23,7 +23,7 @@ Necesitas Godot 4.7, que es gratis y no se instala: se descarga en <https://godo
 
 ### Menú principal
 
-Al abrir el juego aparece el menú de **UNAL-In** con el título grande pegado a la izquierda y las opciones debajo: **Modo libre**, **Modo clasificatorio**, **Salón de la Fama**, **Estilos de juego** y **Salir**. De fondo hay una escena cinematográfica en 3D de una mesa de póker filmada en cámara lenta desde varios ángulos (riel bajo, órbita, cartas, cenital y fichas), con fundidos a negro entre planos (`UI/fondo_menu3d.gd`). Las fichas y cartas se colocan sin solaparse (cada ficha apoyada exacta sobre la anterior y dentro del fieltro). Si el 3D diera problemas en tu equipo, define la variable de entorno `UNALIN_SIN_3D=1` para usar un fondo liso.
+Al abrir el juego aparece el menú de **UNAL-In** con el título grande pegado a la izquierda y las opciones debajo: **Modo libre**, **Modo clasificatorio**, **Salón de la Fama**, **Estilos de juego** y **Salir**. De fondo hay una escena cinematográfica en 3D de una mesa de póker filmada en cámara lenta desde varios ángulos (riel bajo, órbita, cartas, cenital y fichas), con fundidos a negro entre planos (`UI/fondo_menu3d.gd`). El mismo fondo, algo oscurecido, se ve detrás de Modo libre, Salón de la Fama y Estilos de juego. Las fichas y cartas se colocan sin solaparse (cada ficha apoyada exacta sobre la anterior y dentro del fieltro). Si el 3D diera problemas en tu equipo, define la variable de entorno `UNALIN_SIN_3D=1` para usar un fondo liso.
 
 ### Pantalla de inicio
 

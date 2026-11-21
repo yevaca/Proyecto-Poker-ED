@@ -33,6 +33,9 @@ var t_plano := 0.0
 var velocidad := 1.0            # 1 = tiempo normal; menos = mas lento
 var _bokeh: Array = []
 var _rng := RandomNumberGenerator.new()
+## Se recuerda el plano al cambiar de pantalla, para que la camara no reinicie.
+static var _plano_guardado := 0
+static var _t_guardado := 0.0
 var texturas: Node          # guarda los SubViewport con las caras de las cartas
 
 
@@ -67,11 +70,15 @@ func _ready() -> void:
 	cortina.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cortina)
 	cortina.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_poner_camara(0.0)
+	plano = _plano_guardado
+	t_plano = _t_guardado
+	_poner_camara(minf(1.0, t_plano / float(PLANOS[plano]["dur"])))
 
 
 func _process(delta: float) -> void:
 	t_plano += delta * velocidad
+	_plano_guardado = plano
+	_t_guardado = t_plano
 	var p: Dictionary = PLANOS[plano]
 	if t_plano >= float(p["dur"]):
 		plano = (plano + 1) % PLANOS.size()

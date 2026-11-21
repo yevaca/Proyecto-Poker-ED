@@ -98,7 +98,7 @@ func _mostrar_principal() -> void:
 	fila_t.add_child(guion)
 	col.add_child(fila_t)
 	var sub := Label.new()
-	sub.text = "TEXAS HOLD'EM"
+	sub.text = "POKER TEXAS HOLD'EM"
 	var fv := FontVariation.new()
 	fv.base_font = Fuentes.negrita()
 	fv.spacing_glyph = 9
@@ -121,15 +121,6 @@ func _mostrar_principal() -> void:
 	_opcion(col, "Salón de la Fama", func(): get_tree().change_scene_to_file("res://UI/salon_fama_ui.tscn"))
 	_opcion(col, "Estilos de juego", func(): get_tree().change_scene_to_file("res://UI/estilos_menu.tscn"))
 	_opcion(col, "Salir", func(): get_tree().quit())
-	var pie := Label.new()
-	pie.text = "Universidad Nacional de Colombia · Estructuras de Datos"
-	pie.add_theme_font_size_override("font_size", 13)
-	pie.add_theme_color_override("font_color", Color(1, 1, 1, 0.45))
-	pie.size_flags_vertical = Control.SIZE_SHRINK_END
-	var vacio := Control.new()
-	vacio.custom_minimum_size = Vector2(0, 24)
-	col.add_child(vacio)
-	col.add_child(pie)
 
 
 func _titulo_label(texto: String, color: Color) -> Label:

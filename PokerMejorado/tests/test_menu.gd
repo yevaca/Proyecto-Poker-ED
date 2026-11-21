@@ -94,6 +94,19 @@ func _run() -> void:
 	# Todos los planos tienen datos validos
 	for p in FondoMenu3D.PLANOS:
 		check(float(p["dur"]) >= 8.0 and p.has("mira_desde") and (p.has("desde") or p.has("orbita")), "plano %s bien definido" % p["nombre"])
+	# Textos del menu principal
+	var todos: Array = m.pantalla.find_children("*", "Label", true, false).map(func(l): return l.text)
+	check(todos.has("POKER TEXAS HOLD'EM"), "el subtitulo dice Poker Texas Hold'em")
+	check(not todos.any(func(t): return "Universidad" in t), "se quito el pie con la universidad")
+	var b0: Button = m.pantalla.find_children("*", "Button", true, false)[0]
+	check(not b0.has_theme_font_override("font"), "las opciones usan la tipografia general del juego")
+	# Las demas pantallas (libre, salon, estilos) tambien tienen el fondo 3D
+	for ruta in ["res://UI/inicio.tscn", "res://UI/salon_fama_ui.tscn", "res://UI/estilos_menu.tscn"]:
+		var esc: Control = load(ruta).instantiate()
+		root.add_child(esc)
+		await process_frame
+		check(esc.find_children("*", "FondoMenu3D", false, false).size() == 1, "%s muestra el fondo 3D" % ruta)
+		esc.queue_free()
 	# Pantalla secundaria (login) con el fondo oscurecido
 	m._mostrar_login()
 	await process_frame
