@@ -22,6 +22,7 @@ func _run() -> void:
 	root.size = Vector2i(1152, 648)
 	_test_contador()
 	_test_decenas()
+	_test_ciegas()
 	_test_personajes_logica()
 	await _test_inicio()
 	await _test_mesa_humano_inicia()
@@ -377,3 +378,76 @@ func _test_showdown_conserva_jugadores() -> void:
 		check(not m._vivos().has(eliminado) or p.fase == Partida.Fase.FIN_MANO, "en la mano siguiente el eliminado ya no esta")
 	m.queue_free()
 	await process_frame
+
+
+func _test_ciegas() -> void:
+	check(Partida.ciega_grande_inicial(1000) == 20, "1000 fichas -> ciega grande 20")
+	check(Partida.ciega_grande_inicial(10000) == 200, "10000 fichas -> ciega grande 200")
+	check(Partida.ciega_grande_inicial(100) == 20, "con pocas fichas la ciega grande es al menos 20")
+	var bbs := []
+	for n in range(8):
+		bbs.append(Partida.ciegas_de_nivel(20, n).y)
+	check(bbs == [20, 40, 80, 120, 200, 320, 500, 800], "niveles de ciegas con base 20: %s" % str(bbs))
+	var ok := true
+	for base in [20, 40, 200, 1000]:
+		var previa := 0
+		for n in range(14):
+			var c: Vector2i = Partida.ciegas_de_nivel(base, n)
+			if c.x * 2 != c.y or c.x % 10 != 0 or c.y <= previa:
+				ok = false
+			previa = c.y
+	check(ok, "las ciegas crecen siempre, la pequena es la mitad y multiplo de 10")
+	check(Partida.ciegas_de_nivel(200, 5).y == 10 * Partida.ciegas_de_nivel(20, 5).y, "con 10x fichas las ciegas son 10x en cada nivel")
+	# en la partida: suben cada MANOS_POR_NIVEL manos
+	var p := Partida.new(["A", "B", "C"], 10000, 100, 200)
+	p.ciegas_progresivas = true
+	var vistas := []
+	for m in range(7):
+		p.iniciar_mano()
+		vistas.append(p.ciega_grande)
+		var tope := 0
+		while p.fase != Partida.Fase.FIN_MANO and tope < 30:
+			tope += 1
+			p.accion_fold()
+	check(vistas == [200, 200, 200, 400, 400, 400, 800], "las ciegas suben cada %d manos: %s" % [Partida.MANOS_POR_NIVEL, str(vistas)])
+	# sin ciegas progresivas todo queda igual (primera entrega)
+	var q := Partida.new(["A", "B"], 1000, 10, 20)
+	for m in range(10):
+		q.iniciar_mano()
+		var tope := 0
+		while q.fase != Partida.Fase.FIN_MANO and tope < 30:
+			tope += 1
+			q.accion_fold()
+	check(q.ciega_grande == 20 and q.ciega_pequena == 10, "sin progresion las ciegas no cambian")
+	# duracion de una partida entre bots segun las fichas iniciales
+	for fichas in [1000, 10000]:
+		var total := 0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		var partidas := 12
+		var terminadas := 0
+		for k in range(partidas):
+			var g := Partida.new(["A", "B", "C", "D"], fichas, Partida.ciega_grande_inicial(fichas) / 2, Partida.ciega_grande_inicial(fichas))
+			g.ciegas_progresivas = true
+			var hist := HistorialAcciones.new()
+			hist.conectar(g)
+			for j in g.jugadores:
+				var b := Bot.new(Dificultad.Nivel.INTERMEDIO, "neutro")
+				b.historial = hist
+				j.es_bot = true
+				j.bot = b
+			var manos := 0
+			while not g.hay_ganador_partida() and manos < 200:
+				if not g.iniciar_mano():
+					break
+				manos += 1
+				var pasos := 0
+				while g.jugador_actual() != null and pasos < 500:
+					pasos += 1
+					(g.jugador_actual().bot as Bot).jugar_turno(g)
+			total += manos
+			if g.hay_ganador_partida():
+				terminadas += 1
+		print("  %d fichas: promedio %.1f manos (%d/%d terminadas)" % [fichas, float(total) / partidas, terminadas, partidas])
+		check(terminadas == partidas, "con %d fichas todas las partidas de bots terminan" % fichas)
+		check(float(total) / partidas <= 40.0, "con %d fichas la partida dura 40 manos o menos en promedio (%.1f)" % [fichas, float(total) / partidas])

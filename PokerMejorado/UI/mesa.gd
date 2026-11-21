@@ -94,7 +94,11 @@ func _ready() -> void:
 	var todos: Array = nombres.duplicate()
 	for b in Config.bots:
 		todos.append(b["nombre"])
-	partida = Partida.new(todos, Config.fichas)
+	# Ciegas iniciales segun las fichas (1/50) y progresivas: suben cada pocas manos
+	# para que la partida no se alargue (ver Partida.MANOS_POR_NIVEL).
+	var ciega0: int = Partida.ciega_grande_inicial(Config.fichas)
+	partida = Partida.new(todos, Config.fichas, ciega0 / 2, ciega0)
+	partida.ciegas_progresivas = true
 	_humanos = nombres.size()
 	# Cada jugador recibe un personaje (aspecto y color de traje fijos, no dependen del estilo).
 	var elegidos: Dictionary = _personajes_asignados()
@@ -277,8 +281,11 @@ func _iniciar_mano_con_reparto() -> void:
 	panel_resultado.visible = false
 	_repartiendo = retardo_reparto > 0.0
 	_id_reparto += 1
+	var nivel_antes: int = partida.nivel_ciegas
 	if partida.iniciar_mano():
 		_en_la_mano = _jugadores_en_partida()
+		if partida.nivel_ciegas > nivel_antes:
+			lbl_mensaje.text = "¡Suben las ciegas a %d/%d!" % [partida.ciega_pequena, partida.ciega_grande]
 		_repartir_animacion()
 		_actualizar()
 		if _repartiendo:
@@ -483,7 +490,7 @@ func _actualizar() -> void:
 	var fin: bool = partida.fase == Partida.Fase.FIN_MANO
 	var hay_turno: bool = actual != null
 
-	lbl_fase.text = "Fase: " + partida.nombre_fase().capitalize()
+	lbl_fase.text = "Fase: %s  ·  Mano %d  ·  Ciegas %d/%d" % [partida.nombre_fase().capitalize(), partida.numero_mano, partida.ciega_pequena, partida.ciega_grande]
 
 	# Bote: texto + fichas, y salta cuando sube
 	var total: int = partida.bote.total
