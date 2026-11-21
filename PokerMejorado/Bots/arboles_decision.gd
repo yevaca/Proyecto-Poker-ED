@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ##   Fácil       11 nodos : solo mira la fuerza de la mano; iguala mucho y casi no sube.
 ##   Intermedio  27 nodos : suma pot odds, tamano de la apuesta y etapa.
-##   Difícil     63 nodos : suma posicion, rivales, pila relativa, proyectos
+##   Difícil     45 nodos : decide con la probabilidad de ganar (simulada) frente a las pot odds, ademas de posicion, rivales, proyectos y pila corta
 ##                          (color/escalera), all-in estrategico y el
 ##                          historial de los humanos.
 
@@ -46,8 +46,8 @@ static func _facil() -> NodoDecision:
 				_h(0.00, 0.45, 0.55, T.MEDIA, "mano muy fuerte"),
 				_h(0.05, 0.75, 0.20, T.MINIMO, "mano buena")),
 			_q(P.FUERZA_MAYOR_IGUAL, 0.22,
-				_h(0.25, 0.70, 0.05, T.MINIMO, "mano dudosa"),
-				_h(0.60, 0.37, 0.03, T.MINIMO, "mano débil"))),
+				_h(0.40, 0.57, 0.03, T.MINIMO, "mano dudosa"),
+				_h(0.70, 0.28, 0.02, T.MINIMO, "mano débil"))),
 		_q(P.FUERZA_MAYOR_IGUAL, 0.5,
 			_h(0.00, 0.50, 0.50, T.MEDIA, "apuesta con mano buena"),
 			_h(0.00, 1.00, 0.00, T.MINIMO, "check")))
@@ -87,97 +87,74 @@ static func _intermedio() -> NodoDecision:
 				_h(0.00, 0.88, 0.12, T.MINIMO, "check"))))
 
 	return _q(P.HAY_APUESTA, 0.0,
-		_q(P.APUESTA_GRANDE, 0.6, ante_apuesta_grande, ante_apuesta_normal),
+		_q(P.APUESTA_GRANDE, 0.4, ante_apuesta_grande, ante_apuesta_normal),
 		sin_apuesta)
 
 
 # ---------------------------------------------------------------------------
-#  DIFICIL (preflop y postflop con todo el contexto). Juega agresivo: presiona
-#  con manos jugables, hace semi-faroles con proyectos, defiende las ciegas con
-#  buenas probabilidades y apuesta fino por valor. Solo se retira cuando las
-#  cuentas (pot odds) no le salen.
+#  DIFICIL: decide con la PROBABILIDAD DE GANAR (equidad) que estima por
+#  simulacion (reparte cartas al azar a los rivales y cuenta cuantas veces
+#  gana) y la compara con lo que cuesta igualar (pot odds). Sube por valor con
+#  equidad alta, iguala cuando las cuentas salen, hace semi-faroles con
+#  proyectos y farolea en posicion; se retira solo cuando no le conviene.
 # ---------------------------------------------------------------------------
 static func _dificil() -> NodoDecision:
-	return _q(P.ETAPA_MAYOR_IGUAL, 1.0, _dificil_postflop(), _dificil_preflop())
+	var E := P.EQUIDAD_MAYOR_IGUAL
 
-
-static func _dificil_preflop() -> NodoDecision:
-	var jugable := _q(P.ODDS_FAVORABLES, 0.05,
-		_q(P.POSICION_TARDIA, 0.7,
-			_h(0.05, 0.50, 0.45, T.MEDIA, "3-bet en posición"),
-			_h(0.07, 0.78, 0.15, T.MINIMO, "iguala")),
-		_q(P.POSICION_TARDIA, 0.7,
-			_h(0.40, 0.45, 0.15, T.MEDIA, "defiende en posición"),
-			_h(0.50, 0.42, 0.08, T.MINIMO, "se retira (cuesta mucho)")))
-
-	var enfrentando := _q(P.COMPROMETIDO, 0.35,
-		_q(P.FUERZA_MAYOR_IGUAL, 0.62,
-			_h(0.02, 0.28, 0.70, T.ALL_IN, "all-in estratégico"),
-			_q(P.FUERZA_MAYOR_IGUAL, 0.42,
-				_h(0.25, 0.70, 0.05, T.MINIMO, "paga con mano decente"),
-				_h(0.80, 0.19, 0.01, T.MINIMO, "se retira ante presión"))),
-		_q(P.FUERZA_MAYOR_IGUAL, 0.5,
-			_h(0.02, 0.38, 0.60, T.BOTE, "re-sube"),
-			_q(P.FUERZA_MAYOR_IGUAL, 0.25,
-				jugable,
-				_q(P.ODDS_FAVORABLES, 0.16,
-					_h(0.30, 0.60, 0.10, T.MINIMO, "defiende barato"),
-					_h(0.80, 0.14, 0.06, T.MINIMO, "se retira")))))
-
-	var sin_apuesta := _q(P.FUERZA_MAYOR_IGUAL, 0.4,
-		_h(0.00, 0.30, 0.70, T.MEDIA, "abre subiendo"),
-		_q(P.POSICION_TARDIA, 0.7,
-			_h(0.00, 0.60, 0.40, T.MEDIA, "roba las ciegas"),
-			_h(0.00, 0.88, 0.12, T.MINIMO, "check")))
-
-	return _q(P.HAY_APUESTA, 0.0, enfrentando, sin_apuesta)
-
-
-static func _dificil_postflop() -> NodoDecision:
 	# --- Enfrentando una apuesta ---
-	var monstruo := _q(P.POCOS_RIVALES, 1.0,
-		_h(0.00, 0.50, 0.50, T.BOTE, "juega lento"),
-		_h(0.00, 0.30, 0.70, T.BOTE, "sube por valor"))
-
-	var buena := _q(P.APUESTA_GRANDE, 0.6,
-		_q(P.RIVAL_AGRESIVO, 0.45,
-			_h(0.05, 0.70, 0.25, T.MEDIA, "iguala (el rival blufea mucho)"),
-			_h(0.20, 0.62, 0.18, T.MINIMO, "cuidado ante apuesta grande")),
-		_h(0.03, 0.40, 0.57, T.MEDIA, "sube por valor"))
-
-	var con_odds := _q(P.FUERZA_MAYOR_IGUAL, 0.3,
-		_h(0.05, 0.60, 0.35, T.MEDIA, "pareja: iguala y presiona"),
-		_q(P.POTENCIAL_ALTO, 0.25,
-			_h(0.05, 0.45, 0.50, T.MEDIA, "semi-farol"),
-			_h(0.20, 0.65, 0.15, T.MINIMO, "iguala con odds")))
+	# Mucho en juego: solo se paga (o se mete todo) si las cuentas salen.
+	var comprometido := _q(P.ODDS_FAVORABLES, 0.06,
+		_q(E, 0.70,
+			_h(0.02, 0.28, 0.70, T.ALL_IN, "all-in con ventaja clara"),
+			_h(0.03, 0.94, 0.03, T.MINIMO, "paga: las cuentas le salen")),
+		_h(0.90, 0.08, 0.02, T.MINIMO, "se retira con mucho en juego"))
 
 	var sin_odds := _q(P.POTENCIAL_ALTO, 0.3,
-		_h(0.20, 0.45, 0.35, T.MEDIA, "semi-farol sin odds"),
+		_h(0.20, 0.40, 0.40, T.MEDIA, "semi-farol sin odds"),
 		_q(P.POSICION_TARDIA, 0.7,
-			_h(0.45, 0.20, 0.35, T.MEDIA, "farol en posición"),
+			_h(0.45, 0.15, 0.40, T.MEDIA, "farol en posición"),
 			_q(P.RIVAL_AGRESIVO, 0.45,
-				_h(0.50, 0.45, 0.05, T.MINIMO, "paga (el rival blufea mucho)"),
+				_h(0.40, 0.55, 0.05, T.MINIMO, "paga (el rival blufea mucho)"),
 				_h(0.88, 0.09, 0.03, T.MINIMO, "se retira"))))
 
-	var enfrentando := _q(P.FUERZA_MAYOR_IGUAL, 0.8,
-		monstruo,
-		_q(P.FUERZA_MAYOR_IGUAL, 0.5,
-			buena,
-			_q(P.ODDS_FAVORABLES, 0.16, con_odds, sin_odds)))
+	var con_odds := _q(P.POTENCIAL_ALTO, 0.25,
+		_h(0.05, 0.50, 0.45, T.MEDIA, "semi-farol"),
+		_h(0.08, 0.84, 0.08, T.MINIMO, "iguala con odds"))
 
-	# --- Sin apuesta ---
-	var sin_apuesta := _q(P.FUERZA_MAYOR_IGUAL, 0.6,
-		_q(P.ETAPA_MAYOR_IGUAL, 2.0,
-			_h(0.00, 0.20, 0.80, T.BOTE, "apuesta de valor grande"),
-			_q(P.PILA_CORTA, 0.5,
-				_h(0.00, 0.30, 0.70, T.ALL_IN, "all-in por valor (pila corta)"),
-				_h(0.00, 0.30, 0.70, T.MEDIA, "apuesta de valor"))),
-		_q(P.FUERZA_MAYOR_IGUAL, 0.28,
-			_h(0.00, 0.50, 0.50, T.MEDIA, "apuesta fina con pareja"),
+	var normal := _q(E, 0.72,
+		_q(P.POCOS_RIVALES, 1.0,
+			_h(0.00, 0.45, 0.55, T.BOTE, "juega lento"),
+			_h(0.01, 0.29, 0.70, T.BOTE, "sube por valor")),
+		_q(E, 0.58,
+			_h(0.03, 0.57, 0.40, T.MEDIA, "iguala y presiona"),
+			_q(P.ODDS_FAVORABLES, 0.04, con_odds, sin_odds)))
+
+	var enfrentando := _q(P.COMPROMETIDO, 0.4, comprometido, normal)
+
+	# --- Sin apuesta (puede hacer check) ---
+	var sin_apuesta := _q(E, 0.68,
+		_q(P.PILA_CORTA, 0.5,
+			_h(0.00, 0.30, 0.70, T.ALL_IN, "all-in por valor (pila corta)"),
+			_h(0.00, 0.20, 0.80, T.BOTE, "apuesta de valor grande")),
+		_q(E, 0.52,
+			_h(0.00, 0.35, 0.65, T.MEDIA, "apuesta de valor"),
 			_q(P.POTENCIAL_ALTO, 0.25,
-				_h(0.00, 0.50, 0.50, T.MEDIA, "semi-farol"),
+				_h(0.00, 0.45, 0.55, T.MEDIA, "semi-farol"),
 				_q(P.POSICION_TARDIA, 0.7,
 					_h(0.00, 0.55, 0.45, T.MEDIA, "farol por posición"),
 					_h(0.00, 0.85, 0.15, T.MINIMO, "check")))))
 
-	return _q(P.HAY_APUESTA, 0.0, enfrentando, sin_apuesta)
+	var normal_total := _q(P.HAY_APUESTA, 0.0, enfrentando, sin_apuesta)
+
+	# --- Pila corta (10 ciegas o menos): sube con todo o se retira ---
+	var corta := _q(P.HAY_APUESTA, 0.0,
+		_q(P.ODDS_FAVORABLES, 0.0,
+			_q(E, 0.55,
+				_h(0.02, 0.18, 0.80, T.ALL_IN, "all-in con ventaja (pila corta)"),
+				_h(0.05, 0.93, 0.02, T.MINIMO, "paga: las cuentas le salen")),
+			_h(0.92, 0.07, 0.01, T.MINIMO, "se retira (pila corta)")),
+		_q(E, 0.40,
+			_h(0.00, 0.10, 0.90, T.ALL_IN, "se juega todo (pila corta)"),
+			_h(0.00, 0.95, 0.05, T.MINIMO, "check (pila corta)")))
+
+	return _q(P.POCAS_CIEGAS, 10.0, corta, normal_total)

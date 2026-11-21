@@ -17,6 +17,7 @@ func _init() -> void:
 	test_monto_subida()
 	test_historial()
 	test_partidas_bot_vs_bot()
+	test_equidad_simulada()
 	test_dificultad_se_nota()
 	print("")
 	print("Pruebas: %d, fallos: %d" % [pruebas, fallos])
@@ -55,7 +56,7 @@ func test_tamano_arboles() -> void:
 	print("Nodos: facil %d, intermedio %d, dificil %d" % [f.contar_nodos(), i.contar_nodos(), d.contar_nodos()])
 	check(f.contar_nodos() == 11, "facil tiene 11 nodos")
 	check(i.contar_nodos() == 27, "intermedio tiene 27 nodos")
-	check(d.contar_nodos() == 63, "dificil tiene 63 nodos")
+	check(d.contar_nodos() == 45, "dificil tiene 45 nodos")
 	for a in [f, i, d]:
 		check(a.contar_nodos() == 2 * a.contar_hojas() - 1, "arbol binario completo: n = 2h - 1")
 
@@ -299,3 +300,26 @@ func test_dificultad_se_nota() -> void:
 	print("Se retira con mano promedio ante media apuesta: facil %.0f %%, intermedio %.0f %%, dificil %.0f %%" % [
 		100.0 * retiros[niveles[0]], 100.0 * retiros[niveles[1]], 100.0 * retiros[niveles[2]]])
 	check(retiros[Dificultad.Nivel.DIFICIL] < 0.5, "el dificil no se retira por sistema")
+
+
+## La simulacion Monte Carlo da probabilidades razonables y la pila corta se detecta.
+func test_equidad_simulada() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var ases := [Carta.new(14, "picas"), Carta.new(14, "corazones")]
+	var basura := [Carta.new(7, "picas"), Carta.new(2, "corazones")]
+	var e_ases := ContextoBot.simular_equidad(ases, [], 1, 300, rng)
+	var e_basura := ContextoBot.simular_equidad(basura, [], 1, 300, rng)
+	check(e_ases > 0.75 and e_ases < 0.95, "dos ases preflop ganan ~85 %% (%.2f)" % e_ases)
+	check(e_basura > 0.25 and e_basura < 0.45, "7-2 ganan ~35 %% (%.2f)" % e_basura)
+	var mesa := [Carta.new(14, "treboles"), Carta.new(9, "diamantes"), Carta.new(3, "picas")]
+	var e_trio := ContextoBot.simular_equidad(ases + [], mesa, 2, 300, rng)
+	check(e_trio > 0.9, "trio de ases en el flop casi siempre gana (%.2f)" % e_trio)
+	var x := ContextoBot.new()
+	x.ciega_grande = 100
+	x.fichas = 600
+	x.calcular_derivados()
+	check(is_equal_approx(x.pila_en_ciegas, 6.0), "la pila se mide en ciegas grandes")
+	check(NodoDecision._responder(NodoDecision.Pregunta.POCAS_CIEGAS, 10.0, x), "6 ciegas es pila corta")
+	x.equidad_simulada = 0.8
+	check(is_equal_approx(x.equidad_estimada(), 0.8), "si hay simulacion, la equidad es la simulada")

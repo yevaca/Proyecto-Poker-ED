@@ -23,8 +23,8 @@ static func nombre(n: int) -> String:
 static func exponente(n: int) -> float:
 	match n:
 		Nivel.FACIL: return 1.0
-		Nivel.INTERMEDIO: return 1.25
-		Nivel.DIFICIL: return 1.6
+		Nivel.INTERMEDIO: return 1.0
+		Nivel.DIFICIL: return 3.0
 	return 1.0
 
 
@@ -33,8 +33,8 @@ static func exponente(n: int) -> float:
 static func ruido(n: int) -> float:
 	match n:
 		Nivel.FACIL: return 0.20
-		Nivel.INTERMEDIO: return 0.06
-		Nivel.DIFICIL: return 0.03
+		Nivel.INTERMEDIO: return 0.30
+		Nivel.DIFICIL: return 0.0
 	return 0.0
 
 
@@ -50,3 +50,9 @@ static func coef_farol(n: int) -> float:
 ## El bot facil nunca hace farol: con una mano debil no puede subir.
 static func farol_permitido(n: int) -> bool:
 	return n != Nivel.FACIL
+
+
+## Cuantas manos al azar simula el bot para estimar su probabilidad de ganar
+## (0 = usa solo la formula rapida). Solo el nivel dificil "hace las cuentas".
+static func muestras_equidad(n: int) -> int:
+	return 100 if n == Nivel.DIFICIL else 0

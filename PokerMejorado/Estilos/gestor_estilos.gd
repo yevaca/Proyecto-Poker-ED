@@ -39,8 +39,9 @@ func _init() -> void:
 
 ## Los valores se ajustaron con tests/demos/demo_equilibrio_estilos.gd (360
 ## partidas bot vs bot dificiles, 3 jugadores, todos los ordenes de asiento).
-## Con los arboles actuales (mas agresivos) quedan aprox. agresivo 27-32 %,
-## conservador 37-41 %, faroleador 31 % (los tres siguen siendo competitivos).
+## Con los arboles actuales (el dificil decide por probabilidad de ganar) queda
+## aprox. agresivo 29 %, conservador 43 %, faroleador 28 %: el estilo cauteloso
+## rinde algo mas, pero los tres siguen siendo competitivos.
 func _cargar_predefinidos() -> void:
 	estilos["agresivo"] = _nuevo(1.15, 0.95, 0.3, 0.10, true)
 	estilos["conservador"] = _nuevo(0.7, 1.0, 0.0, 0.05, true)

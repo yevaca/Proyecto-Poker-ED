@@ -61,6 +61,10 @@ static func _fuerza_postflop(mano: Array, mesa: Array) -> float:
 	todas.append_array(mesa)
 	var puntaje := Evaluador.evaluar(todas)
 	var cat := Evaluador.categoria(puntaje)
+	# Si la categoria ya la da la mesa sola (pareja, doble pareja o trio en el
+	# tablero) y mis cartas no la mejoran, no tengo nada propio: es "carta alta".
+	if cat <= Evaluador.TRIO and mesa.size() >= 3 and Evaluador.categoria(Evaluador.evaluar(mesa)) == cat:
+		return 0.08
 	var d1 := (puntaje / 50625) % 15 # carta mas importante del desempate (2..14)
 	var alto := (d1 - 2) / 12.0
 	match cat:

@@ -90,16 +90,17 @@ La segunda entrega agrega bots y tres estructuras **no lineales**, sin reemplaza
 
 | Estructura | Para qué se usa | Archivo |
 |---|---|---|
-| Árbol de decisión (uno por dificultad: 11, 27 y 63 nodos) | El bot baja de la raíz a una hoja respondiendo preguntas (fuerza de la mano, pot odds, posición, rivales...). La hoja da pesos para retirarse, igualar o subir | `Bots/nodo_decision.gd`, `Bots/arboles_decision.gd` |
+| Árbol de decisión (uno por dificultad: 11, 27 y 45 nodos) | El bot baja de la raíz a una hoja respondiendo preguntas (fuerza de la mano, pot odds, posición, rivales...). La hoja da pesos para retirarse, igualar o subir | `Bots/nodo_decision.gd`, `Bots/arboles_decision.gd` |
 | Diccionario de estilos | Estilos de juego por nombre (`agresivo`, `conservador`, `faroleador` y los creados por el jugador, máx. 10). Son multiplicadores que funcionan con cualquier árbol. Se guardan en JSON | `Estilos/gestor_estilos.gd` |
 | Diccionario de perfiles | Usuarios con contraseña (hash con sal), partidas y victorias; permite hallar los datos viejos en O(1) antes de actualizar el ranking | `SalonFama/perfiles.gd` |
 | Árbol AVL | El ranking del Salón de la Fama: se rebalancea con las 4 rotaciones, da el top 10 y el puesto de un jugador en O(log n) | `SalonFama/arbol_avl.gd` |
 
-**Dificultad de los bots:** cada nivel tiene su propio árbol y se nota al jugar (se puede medir con `tests/demos/demo_dificultad.gd`):
-- **Fácil** (11 nodos): "estación de llamadas". Solo mira la fuerza de la mano, iguala bastante y casi no sube.
-- **Intermedio** (27 nodos): usa pot odds (cuánto cuesta igualar frente al bote), el tamaño de la apuesta y la etapa; iguala cuando le conviene y sube con manos buenas.
-- **Difícil** (63 nodos): agresivo y con cuentas. Presiona con manos jugables, hace semi-faroles con proyectos de color o escalera, defiende las ciegas, apuesta fino por valor, juega distinto según su posición y reacciona a los humanos que suben mucho.
-En una mesa de los tres niveles (300 partidas) el Difícil gana ~41 %, el Intermedio ~37 % y el Fácil ~22 %. Además, la equidad que estiman los bots ahora se calcula como probabilidad real de ganar (antes subestimaba las manos medias y los bots se retiraban ~75 % de las veces; ahora ~27 % el Difícil).
+**Dificultad de los bots:** cada nivel tiene su propio árbol y se nota al jugar (se puede medir con `tests/demos/demo_duelos.gd` y `tests/demos/demo_dificultad.gd`):
+- **Fácil** (11 nodos): bot tímido. Solo mira la fuerza de la mano, se retira con manos flojas, casi no sube y comete errores al azar con frecuencia.
+- **Intermedio** (27 nodos): usa pot odds (cuánto cuesta igualar frente al bote), el tamaño de la apuesta y la etapa; iguala cuando le conviene y sube con manos buenas, con algunos errores.
+- **Difícil** (45 nodos): hace las cuentas. Estima su probabilidad de ganar **simulando** (reparte cartas al azar a los rivales 100 veces y cuenta cuántas gana, `ContextoBot.simular_equidad`) y la compara con lo que cuesta igualar. Sube por valor, hace semi-faroles con proyectos, farolea en posición, reacciona a los humanos que suben mucho y, con 10 ciegas o menos, juega "todo o nada" (sube con todo o se retira).
+
+Resultado en duelos 1 contra 1 (ciegas progresivas como en el juego; el Intermedio es la referencia): el **Fácil gana ~30 %** de las partidas y el **Difícil ~62-65 %** (el Intermedio, ~50 % por definición). No llega a 70 % porque con ciegas que suben cada 3 manos las partidas son cortas y la suerte pesa mucho. Antes de estos cambios los bots se retiraban ~75 % de las veces ante una apuesta.
 
 **Cómo decide un bot:** el árbol da pesos base, el estilo los multiplica, la dificultad los concentra (exponente) y les agrega ruido, cada acción permitida conserva al menos 2 % y se sortea con un generador aleatorio. Así el bot no es determinista y nunca está 100 % seguro de una jugada.
 
