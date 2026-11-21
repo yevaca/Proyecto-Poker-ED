@@ -23,7 +23,7 @@ Necesitas Godot 4.7, que es gratis y no se instala: se descarga en <https://godo
 
 ### Menú principal
 
-Al abrir el juego aparece el menú de **UNAL-In** con el título grande pegado a la izquierda y las opciones debajo: **Modo libre**, **Modo clasificatorio**, **Salón de la Fama**, **Estilos de juego** y **Salir**. De fondo hay una escena cinematográfica en 3D de una mesa de póker filmada en cámara lenta desde varios ángulos (riel bajo, órbita, cartas, cenital y fichas), con fundidos a negro entre planos (`UI/fondo_menu3d.gd`).
+Al abrir el juego aparece el menú de **UNAL-In** con el título grande pegado a la izquierda y las opciones debajo: **Modo libre**, **Modo clasificatorio**, **Salón de la Fama**, **Estilos de juego** y **Salir**. De fondo hay una escena cinematográfica en 3D de una mesa de póker filmada en cámara lenta desde varios ángulos (riel bajo, órbita, cartas, cenital y fichas), con fundidos a negro entre planos (`UI/fondo_menu3d.gd`). Las fichas y cartas se colocan sin solaparse (cada ficha apoyada exacta sobre la anterior y dentro del fieltro). Si el 3D diera problemas en tu equipo, define la variable de entorno `UNALIN_SIN_3D=1` para usar un fondo liso.
 
 ### Pantalla de inicio
 
@@ -179,6 +179,6 @@ Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una ch
 - **Personajes por jugador:** `UI/selector_personaje.gd` (botón que abre una ventana con los 9 personajes) y `Config.personajes` (nombre → índice en `AvatarUI.PERSONAJES`).
 - Pruebas: `tests/test_mejoras.gd`.
 - **Ciegas progresivas (según las fichas iniciales):** la ciega grande inicial es 1/50 de las fichas iniciales (1000 → 10/20; 10 000 → 100/200) y sube de nivel cada 3 manos (`Partida.MANOS_POR_NIVEL`) multiplicándose por los factores de `Partida.FACTORES_CIEGAS` (para 1000 fichas: 10/20, 20/40, 40/80, 60/120, 100/200, 160/320, 250/500, 400/800…). Con 10 000 fichas todo es 10 veces mayor. Así la partida se acaba hacia las 20–25 manos (con 4 bots, en promedio ≈ 25). La mesa muestra «Mano N · Ciegas A/B» arriba y avisa cuando suben. Se desactiva con `ciegas_progresivas = false` (así funciona la primera entrega).
-- **Menú principal cinematográfico y nombre UNAL-In:** fondo 3D construido por código (`UI/fondo_menu3d.gd`), título a la izquierda y opciones debajo (`UI/menu_modos.gd`, `EstiloUI.boton_menu`). Pruebas: `tests/test_menu.gd`.
+- **Menú principal cinematográfico y nombre UNAL-In:** fondo 3D construido por código (`UI/fondo_menu3d.gd`), título a la izquierda y opciones debajo (`UI/menu_modos.gd`, `EstiloUI.boton_menu`). Fichas y cartas sin solaparse (colocación por ocupación, apilado exacto). Pruebas: `tests/test_menu.gd`.
 - **Tipografía:** Montserrat (interfaz, fuente por defecto del proyecto) y Playfair Display Black (títulos), ambas con licencia libre SIL OFL (carpeta `fuentes/`, helper `UI/fuentes.gd`).
 - **Sin nombres de personajes:** solo importa la apariencia; la ventana de elección muestra únicamente los dibujos.

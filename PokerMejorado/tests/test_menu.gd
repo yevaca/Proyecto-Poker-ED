@@ -45,6 +45,34 @@ func _run() -> void:
 	check(f.camara != null and f.camara.current, "hay camara 3D")
 	check(f.vp.find_children("*", "MeshInstance3D", true, false).size() > 100, "la mesa tiene fichas, cartas y riel")
 	check(f.vp.find_children("*", "SpotLight3D", true, false).size() == 1, "hay un foco sobre la mesa")
+	# Fisica de la mesa: nada metido dentro de otra cosa
+	var altos_ok := true
+	var apoyo_ok := true
+	var dentro_ok := true
+	for pila in f.pilas:
+		var lista: Array = pila["fichas"]
+		for i in range(lista.size()):
+			var y: float = (lista[i] as Node3D).position.y
+			var esperado: float = FondoMenu3D.Y_FIELTRO + FondoMenu3D.ALTO_FICHA * 0.5 + i * FondoMenu3D.ALTO_FICHA
+			if absf(y - esperado) > 0.0001:
+				apoyo_ok = false
+			if i > 0 and absf(y - (lista[i - 1] as Node3D).position.y - FondoMenu3D.ALTO_FICHA) > 0.0001:
+				altos_ok = false
+		if not f._dentro_del_fieltro(pila["base"], FondoMenu3D.RADIO_FICHA):
+			dentro_ok = false
+	check(f.pilas.size() > 15, "hay muchas pilas de fichas (%d)" % f.pilas.size())
+	check(apoyo_ok and altos_ok, "cada ficha se apoya exacta sobre la anterior (sin hundirse ni flotar)")
+	check(dentro_ok, "todas las pilas estan dentro del fieltro")
+	var sin_choque := true
+	for i in range(f.ocupado.size()):
+		for j in range(i + 1, f.ocupado.size()):
+			var a: Dictionary = f.ocupado[i]
+			var b: Dictionary = f.ocupado[j]
+			if a["tipo"] == "carta" and b["tipo"] == "carta":
+				continue # las cartas se abanican a proposito
+			if (a["pos"] as Vector2).distance_to(b["pos"]) < float(a["r"]) + float(b["r"]):
+				sin_choque = false
+	check(sin_choque, "ninguna pila, ficha suelta, boton ni carta se solapa con otra")
 	var p0: Vector3 = f.camara.position
 	f.t_plano = 3.0
 	f._poner_camara(3.0 / float(FondoMenu3D.PLANOS[0]["dur"]))

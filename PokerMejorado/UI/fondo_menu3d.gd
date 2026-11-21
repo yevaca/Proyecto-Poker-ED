@@ -33,6 +33,7 @@ var t_plano := 0.0
 var velocidad := 1.0            # 1 = tiempo normal; menos = mas lento
 var _bokeh: Array = []
 var _rng := RandomNumberGenerator.new()
+var texturas: Node          # guarda los SubViewport con las caras de las cartas
 
 
 func _init() -> void:
@@ -44,15 +45,16 @@ func _ready() -> void:
 	_rng.seed = 2026
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vp = SubViewport.new()
-	vp.msaa_3d = Viewport.MSAA_2X
+	vp.msaa_3d = Viewport.MSAA_DISABLED   # mas ligero: funciona en cualquier tarjeta grafica
 	vp.size = Vector2i(1152, 648)
 	add_child(vp)
 	var mundo := Node3D.new()
 	vp.add_child(mundo)
+	texturas = mundo   # los SubViewport de las cartas viven dentro del mundo 3D
 	_ambiente(mundo)
 	_mesa(mundo)
+	_cartas(mundo)   # primero las cartas: las fichas buscan un lugar libre
 	_fichas(mundo)
-	_cartas(mundo)
 	_luces(mundo)
 	_bokeh_y_polvo(mundo)
 	camara = Camera3D.new()
@@ -129,9 +131,7 @@ func _ambiente(mundo: Node3D) -> void:
 	env.ambient_light_color = Color(0.45, 0.30, 0.28)
 	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.8
-	env.glow_bloom = 0.12
+	env.glow_enabled = false
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.10, 0.04, 0.05)
 	env.fog_density = 0.012
@@ -196,22 +196,38 @@ func _mesa(mundo: Node3D) -> void:
 	mundo.add_child(suelo)
 
 
+## Altura de la superficie del fieltro y medidas de una ficha. Cada ficha descansa
+## EXACTAMENTE sobre la de abajo (sin hundirse ni dejar huecos).
+const Y_FIELTRO := 0.10
+const ALTO_FICHA := 0.04
+const RADIO_FICHA := 0.17
+const RADIO_CARTA := 0.5      # circulo que cubre una carta (para que ninguna ficha caiga encima)
+const SEPARACION := 0.02      # holgura minima entre objetos sobre la mesa
+
+## Todo lo que hay sobre el fieltro: {"pos": Vector2(x, z), "r": radio, "tipo": ...}.
+## Sirve para colocar cada objeto en un lugar libre, de modo que nada quede metido
+## dentro de otro.
+var ocupado: Array = []
+## Pilas de fichas: {"base": Vector2, "fichas": [Node3D, ...]} (para las pruebas).
+var pilas: Array = []
+
+
 func _ficha(color: Color) -> Node3D:
 	var n := Node3D.new()
 	var cuerpo := MeshInstance3D.new()
 	var c := CylinderMesh.new()
-	c.top_radius = 0.17
-	c.bottom_radius = 0.17
-	c.height = 0.04
+	c.top_radius = RADIO_FICHA
+	c.bottom_radius = RADIO_FICHA
+	c.height = ALTO_FICHA
 	c.radial_segments = 24
 	cuerpo.mesh = c
 	cuerpo.material_override = _material(color, 0.45, 0.05)
 	n.add_child(cuerpo)
 	var franja := MeshInstance3D.new()
 	var f := CylinderMesh.new()
-	f.top_radius = 0.173
-	f.bottom_radius = 0.173
-	f.height = 0.013
+	f.top_radius = RADIO_FICHA + 0.003
+	f.bottom_radius = RADIO_FICHA + 0.003
+	f.height = ALTO_FICHA * 0.33
 	f.radial_segments = 24
 	franja.mesh = f
 	franja.material_override = _material(Color(0.95, 0.95, 0.9), 0.5)
@@ -219,44 +235,97 @@ func _ficha(color: Color) -> Node3D:
 	return n
 
 
-func _pila(mundo: Node3D, centro: Vector3, color: Color, altura: int) -> void:
+## Esta dentro del fieltro (con margen para no pisar la linea dorada ni el riel)?
+func _dentro_del_fieltro(p: Vector2, r: float) -> bool:
+	return pow(p.x / (3.9 - r), 2.0) + pow(p.y / (2.55 - r), 2.0) <= 1.0
+
+
+## Cabe un objeto de radio `r` en `p` sin tocar nada de lo ya colocado?
+func _libre(p: Vector2, r: float) -> bool:
+	if not _dentro_del_fieltro(p, r):
+		return false
+	for o in ocupado:
+		if p.distance_to(o["pos"]) < r + float(o["r"]) + SEPARACION:
+			return false
+	return true
+
+
+## Lugar libre lo mas cerca posible de `preferido` (busca en espiral).
+func _buscar_libre(preferido: Vector2, r: float) -> Variant:
+	if _libre(preferido, r):
+		return preferido
+	var radio := 0.1
+	while radio < 3.0:
+		var pasos: int = maxi(8, int(TAU * radio / 0.12))
+		for i in range(pasos):
+			var q: Vector2 = preferido + Vector2.from_angle(TAU * i / pasos + radio) * radio
+			if _libre(q, r):
+				return q
+		radio += 0.1
+	return null
+
+
+func _reservar(p: Vector2, r: float, tipo: String) -> void:
+	ocupado.append({"pos": p, "r": r, "tipo": tipo})
+
+
+## Pila de fichas apoyada en el fieltro: cada ficha justo sobre la anterior.
+func _pila(mundo: Node3D, preferido: Vector2, color: Color, altura: int) -> void:
+	var lugar: Variant = _buscar_libre(preferido, RADIO_FICHA)
+	if lugar == null:
+		return
+	var base: Vector2 = lugar
+	_reservar(base, RADIO_FICHA, "pila")
+	var lista: Array = []
 	for i in range(altura):
 		var ch := _ficha(color)
-		ch.position = centro + Vector3(_rng.randf_range(-0.012, 0.012), 0.12 + i * 0.043, _rng.randf_range(-0.012, 0.012))
+		# apoya su cara inferior exactamente sobre la superior de la anterior
+		ch.position = Vector3(base.x + _rng.randf_range(-0.008, 0.008), Y_FIELTRO + ALTO_FICHA * 0.5 + i * ALTO_FICHA, base.y + _rng.randf_range(-0.008, 0.008))
 		ch.rotation.y = _rng.randf() * TAU
 		mundo.add_child(ch)
+		lista.append(ch)
+	pilas.append({"base": base, "fichas": lista})
 
 
 func _fichas(mundo: Node3D) -> void:
 	var grupos := [
-		[Vector3(2.0, 0, 0.6), 0, 9], [Vector3(2.38, 0, 0.78), 1, 6], [Vector3(1.7, 0, 0.95), 2, 4],
-		[Vector3(-2.1, 0, -0.5), 2, 7], [Vector3(-2.48, 0, -0.35), 3, 10], [Vector3(-1.85, 0, -0.85), 0, 3],
-		[Vector3(0.1, 0, -1.0), 5, 5], [Vector3(-0.3, 0, -1.15), 1, 3], [Vector3(0.5, 0, -1.2), 4, 4],
-		[Vector3(-3.2, 0, 1.3), 1, 8], [Vector3(3.4, 0, -0.9), 3, 6],
+		[Vector2(2.0, 0.6), 0, 9], [Vector2(2.45, 0.8), 1, 6], [Vector2(1.65, 1.0), 2, 4],
+		[Vector2(-2.1, -0.5), 2, 7], [Vector2(-2.5, -0.3), 3, 10], [Vector2(-1.8, -0.9), 0, 3],
+		[Vector2(0.1, -1.0), 5, 5], [Vector2(-0.35, -1.15), 1, 3], [Vector2(0.55, -1.2), 4, 4],
+		[Vector2(-3.0, 1.0), 1, 8], [Vector2(3.1, -0.8), 3, 6],
 	]
 	for g in grupos:
 		_pila(mundo, g[0], COLORES_FICHA[g[1]], g[2])
-	# Fichas sueltas
+	# Fichas sueltas: cada una en un lugar libre (nunca encima ni metida en otra)
 	for i in range(14):
-		var ch := _ficha(COLORES_FICHA[_rng.randi() % COLORES_FICHA.size()])
-		ch.position = Vector3(_rng.randf_range(-1.6, 1.6), 0.12, _rng.randf_range(-0.4, 1.4))
-		ch.rotation.y = _rng.randf() * TAU
-		mundo.add_child(ch)
+		var intento := 0
+		while intento < 40:
+			intento += 1
+			var p := Vector2(_rng.randf_range(-3.3, 3.3), _rng.randf_range(-2.0, 2.0))
+			if _libre(p, RADIO_FICHA):
+				_pila(mundo, p, COLORES_FICHA[_rng.randi() % COLORES_FICHA.size()], 1)
+				break
 	# Boton de dealer
-	var d := _ficha(Color(0.95, 0.95, 0.9))
-	d.position = Vector3(-1.2, 0.12, 1.4)
-	d.scale = Vector3(1.2, 1.0, 1.2)
-	mundo.add_child(d)
+	var lugar: Variant = _buscar_libre(Vector2(-1.2, 1.4), RADIO_FICHA * 1.2)
+	if lugar != null:
+		var d := _ficha(Color(0.95, 0.95, 0.9))
+		var q: Vector2 = lugar
+		d.position = Vector3(q.x, Y_FIELTRO + ALTO_FICHA * 0.5, q.y)
+		d.scale = Vector3(1.2, 1.0, 1.2)
+		_reservar(q, RADIO_FICHA * 1.2, "dealer")
+		mundo.add_child(d)
 
 
 ## Carta como plano con la textura de un CartaUI dibujado en un SubViewport.
-func _carta(mundo: Node3D, valor: int, palo: String, arriba: bool, pos: Vector3, giro_y: float) -> void:
+## `capa` apila las cartas que se solapan a proposito (la de arriba un poco mas alta,
+## para que no se pisen ni parpadeen).
+func _carta(mundo: Node3D, valor: int, palo: String, arriba: bool, pos: Vector3, giro_y: float, capa: int = 0) -> void:
 	var sv := SubViewport.new()
 	sv.size = Vector2i(280, 400)
 	sv.render_target_update_mode = SubViewport.UPDATE_ONCE # basta una vez: la carta no cambia
 	var ui: CartaUI = CartaUI.crear(Carta.new(valor, palo), arriba, Vector2(280, 400))
 	sv.add_child(ui)
-	mundo.add_child(sv) # dentro del mundo 3D (no directo en el contenedor, que dibujaria todos sus SubViewport)
+	texturas.add_child(sv) # fuera del mundo 3D y del contenedor (que dibujaria todos sus SubViewport)
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.58, 0.82)
@@ -265,22 +334,23 @@ func _carta(mundo: Node3D, valor: int, palo: String, arriba: bool, pos: Vector3,
 	m.albedo_texture = sv.get_texture()
 	m.roughness = 0.5
 	mi.material_override = m
-	mi.position = pos + Vector3(0, 0.105, 0)
+	mi.position = pos + Vector3(0, Y_FIELTRO + 0.004 + capa * 0.004, 0)
 	mi.rotation = Vector3(-PI / 2.0, giro_y, 0)
 	mundo.add_child(mi)
+	_reservar(Vector2(pos.x, pos.z), RADIO_CARTA, "carta")
 
 
 func _cartas(mundo: Node3D) -> void:
 	var comunes := [[14, "picas"], [13, "corazones"], [12, "picas"], [11, "diamantes"], [10, "picas"]]
 	for i in range(comunes.size()):
 		_carta(mundo, comunes[i][0], comunes[i][1], true, Vector3(-1.3 + i * 0.66, 0, 0.1 + sin(i * 1.9) * 0.04), sin(i * 2.3) * 0.08)
-	# Manos de dos jugadores (boca abajo) y una boca arriba
+	# Manos de tres jugadores: dos cartas abanicadas (la segunda encima de la primera)
 	_carta(mundo, 2, "picas", false, Vector3(-2.7, 0, 1.55), 0.5)
-	_carta(mundo, 2, "picas", false, Vector3(-2.3, 0, 1.62), 0.3)
+	_carta(mundo, 2, "picas", false, Vector3(-2.3, 0, 1.62), 0.3, 1)
 	_carta(mundo, 9, "corazones", true, Vector3(2.5, 0, 1.45), -0.35)
-	_carta(mundo, 9, "treboles", true, Vector3(2.9, 0, 1.38), -0.55)
+	_carta(mundo, 9, "treboles", true, Vector3(2.9, 0, 1.38), -0.55, 1)
 	_carta(mundo, 2, "picas", false, Vector3(0.0, 0, -1.95), 0.05)
-	_carta(mundo, 2, "picas", false, Vector3(0.38, 0, -1.93), 0.15)
+	_carta(mundo, 2, "picas", false, Vector3(0.38, 0, -1.93), 0.15, 1)
 
 
 func _luces(mundo: Node3D) -> void:

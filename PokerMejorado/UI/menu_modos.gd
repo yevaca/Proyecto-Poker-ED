@@ -25,8 +25,15 @@ func _ready() -> void:
 
 ## Fondo cinematografico (mesa 3D en camara lenta) y velos para que el texto se lea.
 func _crear_fondo() -> void:
-	fondo3d = FondoMenu3D.new()
-	add_child(fondo3d)
+	# Si por algun motivo el 3D no se puede dibujar, el menu igual funciona sobre un fondo liso.
+	var liso := ColorRect.new()
+	liso.color = Color(0.03, 0.02, 0.025)
+	liso.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(liso)
+	liso.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if OS.get_environment("UNALIN_SIN_3D") == "":
+		fondo3d = FondoMenu3D.new()
+		add_child(fondo3d)
 	var grad := Gradient.new()
 	grad.colors = PackedColorArray([Color(0.02, 0.01, 0.015, 0.92), Color(0.02, 0.01, 0.015, 0.7), Color(0, 0, 0, 0)])
 	grad.offsets = PackedFloat32Array([0.0, 0.38, 0.72])
