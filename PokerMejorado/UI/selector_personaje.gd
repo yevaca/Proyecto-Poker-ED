@@ -91,10 +91,11 @@ func _casilla(i: int, otro: SelectorPersonaje) -> Button:
 	a.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(a)
 	var l := Label.new()
-	l.text = String(AvatarUI.PERSONAJES[i]["nombre"]) + ("  ✔" if i == indice else "")
+	# Solo importa el aspecto: no se muestran nombres de personajes.
+	l.text = "✔ Actual" if i == indice else ""
 	if otro != null:
 		var quien: String = String(otro.nombre_de.call()) if otro.nombre_de.is_valid() else "otro jugador"
-		l.text += "\n↔ lo tiene %s" % quien
+		l.text = "↔ lo tiene %s" % quien
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 11)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -155,7 +156,7 @@ func cambiar(dir: int) -> void:
 
 
 func _mostrar() -> void:
-	boton.tooltip_text = "Personaje actual: %s (clic para cambiarlo)" % String(AvatarUI.PERSONAJES[indice]["nombre"])
+	boton.tooltip_text = "Elegir el personaje de este jugador"
 
 
 ## Crea un selector con un personaje libre al azar y lo agrega al `grupo`

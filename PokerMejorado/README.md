@@ -1,4 +1,4 @@
-# Proyecto Poker ED
+# UNAL-In (Poker mejorado)
 
 Juego de póker Texas Hold'em hecho en Godot 4 con GDScript, como proyecto del curso de Estructuras de Datos (Universidad Nacional de Colombia). Pueden jugar de 2 a 9 personas en un mismo computador.
 
@@ -21,6 +21,10 @@ Necesitas Godot 4.7, que es gratis y no se instala: se descarga en <https://godo
 
 ## Manual de usuario
 
+### Menú principal
+
+Al abrir el juego aparece el menú de **UNAL-In** con el título grande pegado a la izquierda y las opciones debajo: **Modo libre**, **Modo clasificatorio**, **Salón de la Fama**, **Estilos de juego** y **Salir**. De fondo hay una escena cinematográfica en 3D de una mesa de póker filmada en cámara lenta desde varios ángulos (riel bajo, órbita, cartas, cenital y fichas), con fundidos a negro entre planos (`UI/fondo_menu3d.gd`).
+
 ### Pantalla de inicio
 
 Antes de empezar se configura la partida:
@@ -33,6 +37,8 @@ Antes de empezar se configura la partida:
 Luego se pulsa **JUGAR**.
 
 ### La mesa
+
+En la columna de jugadores, las letras junto a la apuesta significan: **D** = dealer (quien reparte; el «botón»), **SB** = ciega pequeña y **BB** = ciega grande (las dos apuestas obligatorias con las que empieza cada mano). Hay una leyenda arriba a la izquierda.
 
 - Arriba aparece la **fase** de la mano (preflop, flop, turn o river) y el botón **Volver al menú**.
 - En el centro está el **bote** y las cartas comunes de la mesa.
@@ -124,7 +130,7 @@ La lógica del juego tiene pruebas automáticas que se ejecutan sin abrir el edi
 godot --headless --path . --script res://tests/test_comportamiento.gd
 ```
 
-Para la segunda entrega hay más suites (`test_bots`, `test_estilos`, `test_salon_fama`, `test_ui_estilos`, `test_ui_modos`, `test_avatar`, `test_layout_mesa`, `test_fondo`, `test_camara`, `test_mejoras`), que se ejecutan igual cambiando el nombre del archivo.
+Para la segunda entrega hay más suites (`test_bots`, `test_estilos`, `test_salon_fama`, `test_ui_estilos`, `test_ui_modos`, `test_avatar`, `test_layout_mesa`, `test_fondo`, `test_camara`, `test_mejoras`, `test_menu`), que se ejecutan igual cambiando el nombre del archivo.
 
 Si todo está bien, al final aparece `fallos: 0`. Si `godot` no funciona como comando, usa la ruta completa al ejecutable.
 
@@ -173,3 +179,6 @@ Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una ch
 - **Personajes por jugador:** `UI/selector_personaje.gd` (botón que abre una ventana con los 9 personajes) y `Config.personajes` (nombre → índice en `AvatarUI.PERSONAJES`).
 - Pruebas: `tests/test_mejoras.gd`.
 - **Ciegas progresivas (según las fichas iniciales):** la ciega grande inicial es 1/50 de las fichas iniciales (1000 → 10/20; 10 000 → 100/200) y sube de nivel cada 3 manos (`Partida.MANOS_POR_NIVEL`) multiplicándose por los factores de `Partida.FACTORES_CIEGAS` (para 1000 fichas: 10/20, 20/40, 40/80, 60/120, 100/200, 160/320, 250/500, 400/800…). Con 10 000 fichas todo es 10 veces mayor. Así la partida se acaba hacia las 20–25 manos (con 4 bots, en promedio ≈ 25). La mesa muestra «Mano N · Ciegas A/B» arriba y avisa cuando suben. Se desactiva con `ciegas_progresivas = false` (así funciona la primera entrega).
+- **Menú principal cinematográfico y nombre UNAL-In:** fondo 3D construido por código (`UI/fondo_menu3d.gd`), título a la izquierda y opciones debajo (`UI/menu_modos.gd`, `EstiloUI.boton_menu`). Pruebas: `tests/test_menu.gd`.
+- **Tipografía:** Montserrat (interfaz, fuente por defecto del proyecto) y Playfair Display Black (títulos), ambas con licencia libre SIL OFL (carpeta `fuentes/`, helper `UI/fuentes.gd`).
+- **Sin nombres de personajes:** solo importa la apariencia; la ventana de elección muestra únicamente los dibujos.

@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Proyecto Poker ED"
+config/name="UNAL-In"
 run/main_scene="res://UI/menu_modos.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -19,6 +19,10 @@ config/icon="res://icon.svg"
 
 window/stretch/mode="viewport"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom_font="res://fuentes/Montserrat-Medium.woff2"
 
 [physics]
 

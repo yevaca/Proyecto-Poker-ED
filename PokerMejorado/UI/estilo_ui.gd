@@ -35,6 +35,7 @@ static func titulo(texto: String, tam: int = 36) -> Label:
 	var l := Label.new()
 	l.text = texto
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", Fuentes.titulo())
 	l.add_theme_font_size_override("font_size", tam)
 	l.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	l.add_theme_color_override("font_outline_color", Color(0.3, 0.2, 0.0))
@@ -67,3 +68,34 @@ static func error(texto: String = "") -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_color", Color(1, 0.6, 0.5))
 	return l
+
+
+## Opcion del menu principal: texto grande alineado a la izquierda, sin caja; al
+## pasar el mouse se resalta en dorado con una barra a la izquierda y se corre un poco.
+static func boton_menu(texto: String) -> Button:
+	var b := Button.new()
+	b.text = texto
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(380, 54)
+	b.add_theme_font_override("font", Fuentes.negrita())
+	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_color_override("font_color", Color(0.92, 0.9, 0.86))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.82, 0.30))
+	b.add_theme_color_override("font_focus_color", Color(1.0, 0.82, 0.30))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.95, 0.7))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(1, 1, 1, 0)
+	normal.content_margin_left = 18
+	normal.border_width_left = 3
+	normal.border_color = Color(1, 0.82, 0.3, 0)
+	var resaltado := StyleBoxFlat.new()
+	resaltado.bg_color = Color(1, 1, 1, 0.07)
+	resaltado.content_margin_left = 30
+	resaltado.border_width_left = 3
+	resaltado.border_color = Color(1, 0.82, 0.3, 1)
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", resaltado)
+	b.add_theme_stylebox_override("focus", resaltado)
+	b.add_theme_stylebox_override("pressed", resaltado)
+	return b

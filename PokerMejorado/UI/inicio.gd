@@ -216,8 +216,9 @@ func _estilizar() -> void:
 	centro.add_child(tarjeta)
 
 	# Titulo dorado con simbolos de los palos
-	lbl_titulo.text = "♠ ♥  Poker Texas Hold'em  ♦ ♣"
+	lbl_titulo.text = "♠ ♥  UNAL-In  ♦ ♣"
 	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo.add_theme_font_override("font", Fuentes.titulo())
 	lbl_titulo.add_theme_font_size_override("font_size", 40)
 	lbl_titulo.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	lbl_titulo.add_theme_color_override("font_outline_color", Color(0.3, 0.2, 0.0))

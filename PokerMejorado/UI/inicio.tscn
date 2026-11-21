@@ -28,7 +28,7 @@ layout_mode = 2
 [node name="LblTitulo" type="Label" parent="CenterContainer/VBoxContainer" unique_id=54768292]
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
-text = "Poker Texas Hold'em"
+text = "UNAL-In"
 
 [node name="FilaJugadores" type="HBoxContainer" parent="CenterContainer/VBoxContainer" unique_id=715115070]
 layout_mode = 2

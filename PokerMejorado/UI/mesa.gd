@@ -212,6 +212,7 @@ func _aplicar_estilo() -> void:
 	lbl_fase.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT # a la izquierda: arriba al centro van las siluetas
 	lbl_fase.add_theme_font_size_override("font_size", 22)
 	lbl_bote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_bote.add_theme_font_override("font", Fuentes.negrita())
 	lbl_bote.add_theme_font_size_override("font_size", 26)
 	lbl_bote.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	lbl_mano.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -622,7 +623,7 @@ func _crear_capas() -> void:
 	$VBoxContainer/BarraSuperior.move_child(izq_barra, 0)
 	lbl_fase.reparent(izq_barra, false)
 	lbl_fondo.reparent(izq_barra, false)
-	lbl_fondo.visible = Config.modo != Config.Modo.CLASIFICATORIO
+	lbl_fondo.visible = true
 	_texto_fondo()
 	capa_atras = _capa_vacia()
 	mesa_elipse = MesaElipse.new()
@@ -754,7 +755,12 @@ func _crear_hud() -> void:
 
 
 func _texto_fondo() -> void:
-	lbl_fondo.text = "Fondo: %s  (tecla F)" % FondoEscenario.NOMBRES[tema_actual()]
+	# D = quien reparte (dealer); SB y BB = las dos apuestas obligatorias (ciegas).
+	var leyenda := "D dealer · SB ciega pequeña · BB ciega grande"
+	if Config.modo == Config.Modo.CLASIFICATORIO:
+		lbl_fondo.text = leyenda
+	else:
+		lbl_fondo.text = "%s  ·  Fondo: %s (tecla F)" % [leyenda, FondoEscenario.NOMBRES[tema_actual()]]
 
 
 ## Tecla F: cambia al siguiente fondo (solo en modo libre).
