@@ -26,10 +26,14 @@ var ratio_apuesta := 0.0                # a_igualar / bote
 var fraccion_pila := 0.0                # a_igualar / mis fichas
 
 
-## Equidad aproximada: la fuerza, mas una parte del potencial, menos un poco
-## por cada rival extra (mas rivales = menos probable ganar).
+## Equidad aproximada (probabilidad de ganar contra manos al azar).
+## La FUERZA es una escala de categorias (0 = nada, 1 = escalera real), no una
+## probabilidad: una pareja (fuerza ~0.4) gana en realidad ~60 % de las veces.
+## Por eso se convierte con una recta (0.30 + 0.62 * fuerza), se suma una parte
+## del potencial (proyectos de color/escalera) y se resta un poco por cada rival
+## extra (mas rivales = menos probable ganar).
 func equidad_estimada() -> float:
-	return clampf(fuerza + 0.6 * potencial - 0.04 * float(maxi(rivales_activos - 1, 0)), 0.0, 1.0)
+	return clampf(0.30 + 0.62 * fuerza + 0.6 * potencial - 0.05 * float(maxi(rivales_activos - 1, 0)), 0.0, 1.0)
 
 
 func calcular_derivados() -> void:

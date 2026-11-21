@@ -17,6 +17,7 @@ func _init() -> void:
 	test_monto_subida()
 	test_historial()
 	test_partidas_bot_vs_bot()
+	test_dificultad_se_nota()
 	print("")
 	print("Pruebas: %d, fallos: %d" % [pruebas, fallos])
 	quit(1 if fallos > 0 else 0)
@@ -54,7 +55,7 @@ func test_tamano_arboles() -> void:
 	print("Nodos: facil %d, intermedio %d, dificil %d" % [f.contar_nodos(), i.contar_nodos(), d.contar_nodos()])
 	check(f.contar_nodos() == 11, "facil tiene 11 nodos")
 	check(i.contar_nodos() == 27, "intermedio tiene 27 nodos")
-	check(d.contar_nodos() == 49, "dificil tiene 49 nodos")
+	check(d.contar_nodos() == 63, "dificil tiene 63 nodos")
 	for a in [f, i, d]:
 		check(a.contar_nodos() == 2 * a.contar_hojas() - 1, "arbol binario completo: n = 2h - 1")
 
@@ -242,3 +243,59 @@ func test_partidas_bot_vs_bot() -> void:
 			suma += j.fichas
 		check(suma == 1000 * n, "fichas conservadas en partida de bots (%d jugadores)" % n)
 		print("Partida %d jugadores: %d manos, ganador: %s" % [n, manos, p.ganador_partida().nombre if p.hay_ganador_partida() else "(sin terminar)"])
+
+
+## La dificultad se NOTA: en una mesa de Facil, Intermedio y Dificil (rotando los
+## asientos) el Dificil termina con mas fichas que el Intermedio y este que el
+## Facil. Ademas el Dificil casi nunca se retira "por sistema": ante una apuesta
+## razonable se retira menos de la mitad de las veces.
+func test_dificultad_se_nota() -> void:
+	var niveles := [Dificultad.Nivel.FACIL, Dificultad.Nivel.INTERMEDIO, Dificultad.Nivel.DIFICIL]
+	var fichas := [0, 0, 0]
+	var ordenes := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+	var sem := 1
+	for orden in ordenes:
+		for r in range(12):
+			var p := Partida.new(["A", "B", "C"], 1000)
+			for i in range(3):
+				var j: Jugador = p.jugadores[i]
+				j.es_bot = true
+				j.bot = Bot.new(niveles[orden[i]], "neutro", DecisionBot.ESTILO_NEUTRO, sem)
+				sem += 1
+			var manos := 0
+			while not p.hay_ganador_partida() and manos < 200:
+				if not p.iniciar_mano():
+					break
+				manos += 1
+				var pasos := 0
+				while p.jugador_actual() != null and pasos < 500:
+					(p.jugador_actual().bot as Bot).jugar_turno(p)
+					pasos += 1
+			for i in range(3):
+				fichas[orden[i]] += (p.jugadores[i] as Jugador).fichas
+	print("Fichas finales (72 partidas): facil %d, intermedio %d, dificil %d" % fichas)
+	check(fichas[2] > fichas[1] and fichas[1] > fichas[0], "a mayor dificultad, mas fichas (dificil > intermedio > facil)")
+	check(fichas[2] > 1.5 * fichas[0], "el dificil le gana con claridad al facil")
+	# Retiros ante una apuesta de media bote con una mano promedio (preflop)
+	var retiros := {}
+	for n in niveles:
+		var b := Bot.new(n, "neutro", DecisionBot.ESTILO_NEUTRO, 5)
+		var x := ContextoBot.new()
+		x.fuerza = 0.3
+		x.etapa = 0
+		x.a_igualar = 40
+		x.bote = 80
+		x.fichas = 1000
+		x.subida_minima_total = 80
+		x.apuesta_actual_mesa = 40
+		x.rivales_activos = 2
+		x.posicion = 0.5
+		x.calcular_derivados()
+		var cuenta := 0
+		for k in range(400):
+			if b.decidir(x)["accion"] == DecisionBot.Accion.RETIRARSE:
+				cuenta += 1
+		retiros[n] = cuenta / 400.0
+	print("Se retira con mano promedio ante media apuesta: facil %.0f %%, intermedio %.0f %%, dificil %.0f %%" % [
+		100.0 * retiros[niveles[0]], 100.0 * retiros[niveles[1]], 100.0 * retiros[niveles[2]]])
+	check(retiros[Dificultad.Nivel.DIFICIL] < 0.5, "el dificil no se retira por sistema")

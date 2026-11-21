@@ -23,8 +23,8 @@ static func nombre(n: int) -> String:
 static func exponente(n: int) -> float:
 	match n:
 		Nivel.FACIL: return 1.0
-		Nivel.INTERMEDIO: return 1.5
-		Nivel.DIFICIL: return 2.5
+		Nivel.INTERMEDIO: return 1.25
+		Nivel.DIFICIL: return 1.6
 	return 1.0
 
 
@@ -33,8 +33,8 @@ static func exponente(n: int) -> float:
 static func ruido(n: int) -> float:
 	match n:
 		Nivel.FACIL: return 0.20
-		Nivel.INTERMEDIO: return 0.08
-		Nivel.DIFICIL: return 0.02
+		Nivel.INTERMEDIO: return 0.06
+		Nivel.DIFICIL: return 0.03
 	return 0.0
 
 

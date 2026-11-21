@@ -45,7 +45,7 @@ func test_predefinidos() -> void:
 	# obtener devuelve copia
 	var e := g.obtener("agresivo")
 	e["agresividad"] = 0.2
-	check(float(g.estilos["agresivo"]["agresividad"]) == 1.6, "obtener() no expone el catalogo")
+	check(float(g.estilos["agresivo"]["agresividad"]) == 1.15, "obtener() no expone el catalogo")
 
 
 func test_crear_y_validaciones() -> void:
@@ -82,7 +82,7 @@ func test_editar_duplicar_eliminar() -> void:
 	check(copia == "agresivo (copia)", "nombre sugerido para la copia")
 	check(g.duplicar("agresivo", copia) == "", "duplicar un predefinido")
 	check(not g.es_predefinido(copia), "la copia es editable")
-	check(float(g.obtener(copia)["agresividad"]) == 1.6, "la copia conserva los parametros")
+	check(float(g.obtener(copia)["agresividad"]) == 1.15, "la copia conserva los parametros")
 	check(g.nombre_para_copia("agresivo") == "agresivo (copia 2)", "segunda copia numerada")
 	check(g.editar(copia, "afinado", params(1.2, 0.8, 0.4, 0.05)) == "", "editar y renombrar")
 	check(not g.existe(copia) and g.existe("afinado"), "el nombre viejo desaparece")
@@ -111,7 +111,7 @@ func test_json() -> void:
 	f.close()
 	var k := GestorEstilos.new()
 	check(k.cargar(RUTA) == 1, "solo se acepta el estilo valido")
-	check(float(k.obtener("agresivo")["agresividad"]) == 1.6, "el JSON no modifica los predefinidos")
+	check(float(k.obtener("agresivo")["agresividad"]) == 1.15, "el JSON no modifica los predefinidos")
 	check(not k.existe("malo") and k.existe("bueno"), "se descartan entradas invalidas")
 	# Archivo roto o inexistente.
 	f = FileAccess.open(RUTA, FileAccess.WRITE)
@@ -129,5 +129,5 @@ func test_vista_previa_y_bot() -> void:
 	check(absf(pa.x + pa.y + pa.z - 1.0) < 0.0001, "la vista previa suma 1")
 	check(pa.z > pc.z and pa.x < pc.x, "la vista previa refleja el estilo")
 	var b := g.crear_bot("faroleador", Dificultad.Nivel.DIFICIL, 5)
-	check(b.nombre_estilo == "faroleador" and float(b.estilo["farol"]) == 0.55, "crear_bot usa el estilo")
+	check(b.nombre_estilo == "faroleador" and float(b.estilo["farol"]) == 0.4, "crear_bot usa el estilo")
 	check(g.crear_bot("no_existe", Dificultad.Nivel.FACIL).nombre_estilo == "neutro", "estilo desconocido = neutro")

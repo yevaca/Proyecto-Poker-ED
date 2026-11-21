@@ -39,12 +39,12 @@ func _init() -> void:
 
 ## Los valores se ajustaron con tests/demos/demo_equilibrio_estilos.gd (360
 ## partidas bot vs bot dificiles, 3 jugadores, todos los ordenes de asiento).
-## Con un farol de 0.9 el faroleador ganaba ~47 %; con estos valores quedan
-## aprox. agresivo 33 %, conservador 29 %, faroleador 38 %.
+## Con los arboles actuales (mas agresivos) quedan aprox. agresivo 27-32 %,
+## conservador 37-41 %, faroleador 31 % (los tres siguen siendo competitivos).
 func _cargar_predefinidos() -> void:
-	estilos["agresivo"] = _nuevo(1.6, 0.7, 0.3, 0.10, true)
-	estilos["conservador"] = _nuevo(0.75, 1.35, 0.08, 0.05, true)
-	estilos["faroleador"] = _nuevo(1.1, 0.9, 0.55, 0.15, true)
+	estilos["agresivo"] = _nuevo(1.15, 0.95, 0.3, 0.10, true)
+	estilos["conservador"] = _nuevo(0.7, 1.0, 0.0, 0.05, true)
+	estilos["faroleador"] = _nuevo(1.0, 1.0, 0.4, 0.05, true)
 
 
 static func _nuevo(agresividad: float, cautela: float, farol: float, azar: float, predefinido: bool = false) -> Dictionary:
