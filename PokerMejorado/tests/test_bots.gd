@@ -17,6 +17,8 @@ func _init() -> void:
 	test_monto_subida()
 	test_historial()
 	test_partidas_bot_vs_bot()
+	test_equidad_simulada()
+	test_dificultad_se_nota()
 	print("")
 	print("Pruebas: %d, fallos: %d" % [pruebas, fallos])
 	quit(1 if fallos > 0 else 0)
@@ -54,7 +56,7 @@ func test_tamano_arboles() -> void:
 	print("Nodos: facil %d, intermedio %d, dificil %d" % [f.contar_nodos(), i.contar_nodos(), d.contar_nodos()])
 	check(f.contar_nodos() == 11, "facil tiene 11 nodos")
 	check(i.contar_nodos() == 27, "intermedio tiene 27 nodos")
-	check(d.contar_nodos() == 49, "dificil tiene 49 nodos")
+	check(d.contar_nodos() == 45, "dificil tiene 45 nodos")
 	for a in [f, i, d]:
 		check(a.contar_nodos() == 2 * a.contar_hojas() - 1, "arbol binario completo: n = 2h - 1")
 
@@ -242,3 +244,82 @@ func test_partidas_bot_vs_bot() -> void:
 			suma += j.fichas
 		check(suma == 1000 * n, "fichas conservadas en partida de bots (%d jugadores)" % n)
 		print("Partida %d jugadores: %d manos, ganador: %s" % [n, manos, p.ganador_partida().nombre if p.hay_ganador_partida() else "(sin terminar)"])
+
+
+## La dificultad se NOTA: en una mesa de Facil, Intermedio y Dificil (rotando los
+## asientos) el Dificil termina con mas fichas que el Intermedio y este que el
+## Facil. Ademas el Dificil casi nunca se retira "por sistema": ante una apuesta
+## razonable se retira menos de la mitad de las veces.
+func test_dificultad_se_nota() -> void:
+	var niveles := [Dificultad.Nivel.FACIL, Dificultad.Nivel.INTERMEDIO, Dificultad.Nivel.DIFICIL]
+	var fichas := [0, 0, 0]
+	var ordenes := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+	var sem := 1
+	for orden in ordenes:
+		for r in range(12):
+			var p := Partida.new(["A", "B", "C"], 1000)
+			for i in range(3):
+				var j: Jugador = p.jugadores[i]
+				j.es_bot = true
+				j.bot = Bot.new(niveles[orden[i]], "neutro", DecisionBot.ESTILO_NEUTRO, sem)
+				sem += 1
+			var manos := 0
+			while not p.hay_ganador_partida() and manos < 200:
+				if not p.iniciar_mano():
+					break
+				manos += 1
+				var pasos := 0
+				while p.jugador_actual() != null and pasos < 500:
+					(p.jugador_actual().bot as Bot).jugar_turno(p)
+					pasos += 1
+			for i in range(3):
+				fichas[orden[i]] += (p.jugadores[i] as Jugador).fichas
+	print("Fichas finales (72 partidas): facil %d, intermedio %d, dificil %d" % fichas)
+	check(fichas[2] > fichas[1] and fichas[1] > fichas[0], "a mayor dificultad, mas fichas (dificil > intermedio > facil)")
+	check(fichas[2] > 1.5 * fichas[0], "el dificil le gana con claridad al facil")
+	# Retiros ante una apuesta de media bote con una mano promedio (preflop)
+	var retiros := {}
+	for n in niveles:
+		var b := Bot.new(n, "neutro", DecisionBot.ESTILO_NEUTRO, 5)
+		var x := ContextoBot.new()
+		x.fuerza = 0.3
+		x.etapa = 0
+		x.a_igualar = 40
+		x.bote = 80
+		x.fichas = 1000
+		x.subida_minima_total = 80
+		x.apuesta_actual_mesa = 40
+		x.rivales_activos = 2
+		x.posicion = 0.5
+		x.calcular_derivados()
+		var cuenta := 0
+		for k in range(400):
+			if b.decidir(x)["accion"] == DecisionBot.Accion.RETIRARSE:
+				cuenta += 1
+		retiros[n] = cuenta / 400.0
+	print("Se retira con mano promedio ante media apuesta: facil %.0f %%, intermedio %.0f %%, dificil %.0f %%" % [
+		100.0 * retiros[niveles[0]], 100.0 * retiros[niveles[1]], 100.0 * retiros[niveles[2]]])
+	check(retiros[Dificultad.Nivel.DIFICIL] < 0.5, "el dificil no se retira por sistema")
+
+
+## La simulacion Monte Carlo da probabilidades razonables y la pila corta se detecta.
+func test_equidad_simulada() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var ases := [Carta.new(14, "picas"), Carta.new(14, "corazones")]
+	var basura := [Carta.new(7, "picas"), Carta.new(2, "corazones")]
+	var e_ases := ContextoBot.simular_equidad(ases, [], 1, 300, rng)
+	var e_basura := ContextoBot.simular_equidad(basura, [], 1, 300, rng)
+	check(e_ases > 0.75 and e_ases < 0.95, "dos ases preflop ganan ~85 %% (%.2f)" % e_ases)
+	check(e_basura > 0.25 and e_basura < 0.45, "7-2 ganan ~35 %% (%.2f)" % e_basura)
+	var mesa := [Carta.new(14, "treboles"), Carta.new(9, "diamantes"), Carta.new(3, "picas")]
+	var e_trio := ContextoBot.simular_equidad(ases + [], mesa, 2, 300, rng)
+	check(e_trio > 0.9, "trio de ases en el flop casi siempre gana (%.2f)" % e_trio)
+	var x := ContextoBot.new()
+	x.ciega_grande = 100
+	x.fichas = 600
+	x.calcular_derivados()
+	check(is_equal_approx(x.pila_en_ciegas, 6.0), "la pila se mide en ciegas grandes")
+	check(NodoDecision._responder(NodoDecision.Pregunta.POCAS_CIEGAS, 10.0, x), "6 ciegas es pila corta")
+	x.equidad_simulada = 0.8
+	check(is_equal_approx(x.equidad_estimada(), 0.8), "si hay simulacion, la equidad es la simulada")

@@ -54,11 +54,12 @@ var _asientos: Array = []          # [{"nodo": PanelContainer, "indice": int}]
 var _pos_asiento := {}             # Jugador -> Vector2 (centro del asiento)
 var _accion_texto := {}            # Jugador -> ultima accion de la mano
 var _aspecto_de := {}              # nombre -> personaje (uno de los 9 fijos, sin repetir)
-var _color_de := {}                # nombre del jugador -> color de su silueta (al azar)
+var _color_de := {}                # nombre del jugador -> color de traje de su personaje (fijo)
 var _arcade_mostrado := false
 var _anim_inicio := {}             # Jugador -> {"tipo", "t0"}: animacion de su ultima accion
 var retardo_bot := 1.8            # segundos que "piensa" un bot (0 en pruebas)
 var retardo_reparto := 2.4        # duracion de la animacion de reparto al inicio de cada mano (0 en pruebas)
+var _en_la_mano: Array = []       # jugadores que juegan la mano actual (se muestran hasta que acabe)
 var _repartiendo := false         # true mientras se reparten las cartas: nadie puede actuar todavia
 var _id_reparto := 0              # identifica el reparto en curso (por si empieza otra mano)
 
@@ -93,14 +94,18 @@ func _ready() -> void:
 	var todos: Array = nombres.duplicate()
 	for b in Config.bots:
 		todos.append(b["nombre"])
-	partida = Partida.new(todos, Config.fichas)
+	# Ciegas iniciales segun las fichas (1/50) y progresivas: suben cada pocas manos
+	# para que la partida no se alargue (ver Partida.MANOS_POR_NIVEL).
+	var ciega0: int = Partida.ciega_grande_inicial(Config.fichas)
+	partida = Partida.new(todos, Config.fichas, ciega0 / 2, ciega0)
+	partida.ciegas_progresivas = true
 	_humanos = nombres.size()
-	# Colores al azar y distintos para cada jugador (no dependen del estilo).
-	var colores: Array = AvatarUI.colores_aleatorios(partida.jugadores.size())
+	# Cada jugador recibe un personaje (aspecto y color de traje fijos, no dependen del estilo).
 	var elegidos: Dictionary = _personajes_asignados()
 	for i in range(partida.jugadores.size()):
-		_color_de[partida.jugadores[i].nombre] = colores[i]
-		_aspecto_de[partida.jugadores[i].nombre] = AvatarUI.PERSONAJES[int(elegidos[partida.jugadores[i].nombre])]
+		var personaje: Dictionary = AvatarUI.PERSONAJES[int(elegidos[partida.jugadores[i].nombre])]
+		_aspecto_de[partida.jugadores[i].nombre] = personaje
+		_color_de[partida.jugadores[i].nombre] = personaje["traje"] # color fijo del personaje
 	_preparar_bots()
 	if Config.modo == Config.Modo.CLASIFICATORIO:
 		salon = SalonFama.new(Config.ruta_perfiles)
@@ -207,6 +212,7 @@ func _aplicar_estilo() -> void:
 	lbl_fase.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT # a la izquierda: arriba al centro van las siluetas
 	lbl_fase.add_theme_font_size_override("font_size", 22)
 	lbl_bote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_bote.add_theme_font_override("font", Fuentes.negrita())
 	lbl_bote.add_theme_font_size_override("font_size", 26)
 	lbl_bote.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	lbl_mano.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -276,7 +282,11 @@ func _iniciar_mano_con_reparto() -> void:
 	panel_resultado.visible = false
 	_repartiendo = retardo_reparto > 0.0
 	_id_reparto += 1
+	var nivel_antes: int = partida.nivel_ciegas
 	if partida.iniciar_mano():
+		_en_la_mano = _jugadores_en_partida()
+		if partida.nivel_ciegas > nivel_antes:
+			lbl_mensaje.text = "¡Suben las ciegas a %d/%d!" % [partida.ciega_pequena, partida.ciega_grande]
 		_repartir_animacion()
 		_actualizar()
 		if _repartiendo:
@@ -481,7 +491,7 @@ func _actualizar() -> void:
 	var fin: bool = partida.fase == Partida.Fase.FIN_MANO
 	var hay_turno: bool = actual != null
 
-	lbl_fase.text = "Fase: " + partida.nombre_fase().capitalize()
+	lbl_fase.text = "Fase: %s  ·  Mano %d  ·  Ciegas %d/%d" % [partida.nombre_fase().capitalize(), partida.numero_mano, partida.ciega_pequena, partida.ciega_grande]
 
 	# Bote: texto + fichas, y salta cuando sube
 	var total: int = partida.bote.total
@@ -613,7 +623,7 @@ func _crear_capas() -> void:
 	$VBoxContainer/BarraSuperior.move_child(izq_barra, 0)
 	lbl_fase.reparent(izq_barra, false)
 	lbl_fondo.reparent(izq_barra, false)
-	lbl_fondo.visible = Config.modo != Config.Modo.CLASIFICATORIO
+	lbl_fondo.visible = true
 	_texto_fondo()
 	capa_atras = _capa_vacia()
 	mesa_elipse = MesaElipse.new()
@@ -745,7 +755,12 @@ func _crear_hud() -> void:
 
 
 func _texto_fondo() -> void:
-	lbl_fondo.text = "Fondo: %s  (tecla F)" % FondoEscenario.NOMBRES[tema_actual()]
+	# D = quien reparte (dealer); SB y BB = las dos apuestas obligatorias (ciegas).
+	var leyenda := "D dealer · SB ciega pequeña · BB ciega grande"
+	if Config.modo == Config.Modo.CLASIFICATORIO:
+		lbl_fondo.text = leyenda
+	else:
+		lbl_fondo.text = "%s  ·  Fondo: %s (tecla F)" % [leyenda, FondoEscenario.NOMBRES[tema_actual()]]
 
 
 ## Tecla F: cambia al siguiente fondo (solo en modo libre).
@@ -793,13 +808,28 @@ func _geometria() -> Dictionary:
 #  el turno la camara se desliza de forma continua, sin saltos.
 # ---------------------------------------------------------------------------
 
-## Jugadores que siguen en la partida, en el orden fijo de la mesa.
+## Jugadores que siguen en la partida, en el orden fijo de la mesa. Al terminar
+## la mano se siguen mostrando TODOS los que la jugaron (tambien los que se
+## quedaron sin fichas y salen de la partida) hasta que se pulse «Siguiente
+## mano»: asi se pueden ver sus cartas y entender que paso.
 func _vivos() -> Array:
+	if partida.fase == Partida.Fase.FIN_MANO and not _en_la_mano.is_empty():
+		return _en_la_mano
+	return _jugadores_en_partida()
+
+
+func _jugadores_en_partida() -> Array:
 	var v: Array = []
 	for j in partida.jugadores:
 		if j.en_partida:
 			v.append(j)
 	return v
+
+
+## Un jugador solo se ve como eliminado cuando ya empezo la mano siguiente
+## (hasta entonces se muestra normal, con sus cartas).
+func _eliminado(j: Jugador) -> bool:
+	return not j.en_partida and partida.fase != Partida.Fase.FIN_MANO
 
 
 ## Limite inferior del rango de lugares: con n par el rango es asimetrico
@@ -1031,7 +1061,7 @@ func _crear_fila(j: Jugador, actual: Jugador, fin: bool, alto: float) -> PanelCo
 	cartas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cartas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(cartas)
-	if j.en_mano:
+	if j.en_mano or (fin and j.mano.obtener_cartas().size() > 0):
 		var arriba := _cartas_boca_arriba(j, actual, fin)
 		for c in j.mano.obtener_cartas():
 			cartas.add_child(CartaUI.crear(c, arriba, tam))
@@ -1104,6 +1134,8 @@ func _hay_apuesta(j: Jugador) -> bool:
 func _estado_texto(j: Jugador, es_ganador: bool) -> String:
 	if es_ganador:
 		return "GANADOR"
+	if not j.en_partida:
+		return "Sin fichas"
 	if not j.en_mano:
 		return "Retirado"
 	if j.esta_all_in():
@@ -1153,7 +1185,7 @@ func _crear_tarjeta(j: Jugador, actual: Jugador, fin: bool) -> Control:
 		estilo.shadow_size = 16
 		estilo.shadow_offset = Vector2.ZERO
 	info.add_theme_stylebox_override("panel", estilo)
-	if not j.en_partida or not j.en_mano:
+	if _eliminado(j) or not j.en_mano:
 		info.modulate = Color(1, 1, 1, 0.6)
 	asiento.add_child(info)
 
@@ -1196,7 +1228,7 @@ func _crear_tarjeta(j: Jugador, actual: Jugador, fin: bool) -> Control:
 		pasado = (Time.get_ticks_msec() - int(datos["t0"])) / 1000.0
 		if pasado < AvatarUI.duracion(int(datos["tipo"])):
 			tipo_anim = int(datos["tipo"])
-	if not j.en_partida:
+	if _eliminado(j):
 		avatar.estado = AvatarUI.Estado.ELIMINADO
 	elif not j.en_mano and tipo_anim != Partida.TipoAccion.FOLD:
 		avatar.estado = AvatarUI.Estado.RETIRADO # (si se esta retirando ahora, lo anima)

@@ -55,7 +55,7 @@ func _run() -> void:
 	check(c.fondo_escenario.tema == FondoEscenario.Tema.CASINO, "clasificatorio usa el casino")
 	c.cambiar_fondo()
 	check(c.fondo_escenario.tema == FondoEscenario.Tema.CASINO and Config.tema_fondo == FondoEscenario.Tema.NEON, "F no cambia el fondo en el clasificatorio")
-	check(not c.lbl_fondo.visible, "la etiqueta del fondo se oculta en el clasificatorio")
+	check(not c.lbl_fondo.text.contains("Fondo"), "en el clasificatorio no se anuncia el cambio de fondo")
 	c.queue_free()
 	await process_frame
 	Config.modo = Config.Modo.LIBRE

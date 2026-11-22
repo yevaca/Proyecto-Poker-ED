@@ -22,10 +22,14 @@ func _run() -> void:
 	root.size = Vector2i(1152, 648)
 	_test_contador()
 	_test_decenas()
+	_test_ciegas()
 	_test_personajes_logica()
 	await _test_inicio()
 	await _test_mesa_humano_inicia()
 	await _test_mesa_personajes()
+	await _test_selector_ventana()
+	await _test_inicio_no_se_mueve()
+	await _test_showdown_conserva_jugadores()
 	print("")
 	print("Pruebas: %d, fallos: %d" % [pruebas, fallos])
 	quit(1 if fallos > 0 else 0)
@@ -232,6 +236,11 @@ func _test_mesa_personajes() -> void:
 		if m._aspecto_de[nombre] != AvatarUI.PERSONAJES[Config.personajes[nombre]]:
 			ok = false
 	check(ok, "la mesa usa los personajes elegidos")
+	var colores_ok := true
+	for nombre in Config.personajes:
+		if m._color_de[nombre] != AvatarUI.PERSONAJES[Config.personajes[nombre]]["traje"]:
+			colores_ok = false
+	check(colores_ok, "cada jugador usa el color de traje fijo de su personaje")
 	m.queue_free()
 	await process_frame
 	# elecciones repetidas o invalidas: se corrigen sin repetir
@@ -248,3 +257,197 @@ func _test_mesa_personajes() -> void:
 	m.queue_free()
 	await process_frame
 	Config.personajes = {}
+
+
+func _test_selector_ventana() -> void:
+	var grupo: Array = []
+	var a := SelectorPersonaje.nuevo_en(grupo)
+	var b := SelectorPersonaje.nuevo_en(grupo)
+	root.add_child(a)
+	root.add_child(b)
+	await process_frame
+	a.abrir()
+	await process_frame
+	check(a.ventana != null and a.ventana.visible, "el boton abre la ventana de personajes")
+	var casillas: Array = a.ventana.find_children("*", "Button", true, false).filter(func(x): return x.custom_minimum_size.y >= 120)
+	check(casillas.size() == 9, "la ventana muestra los 9 personajes (%d)" % casillas.size())
+	var bloqueadas := 0
+	for c in casillas:
+		if c.disabled:
+			bloqueadas += 1
+	check(bloqueadas == 0, "ningun personaje queda bloqueado: se pueden intercambiar (%d)" % bloqueadas)
+	b.nombre_de = func(): return "Luis"
+	a.cerrar()
+	a.abrir()
+	await process_frame
+	var textos := a.ventana.find_children("*", "Label", true, false).filter(func(x): return x.text.contains("lo tiene Luis"))
+	check(textos.size() == 1, "la casilla del personaje de otro dice quien lo tiene")
+	# Intercambio: A elige el personaje de B; B se queda con el que tenia A
+	var antes_a: int = a.indice
+	var antes_b: int = b.indice
+	var avisos_b := []
+	b.cambiado.connect(func(i): avisos_b.append(i))
+	check(a.elegir(antes_b), "se puede elegir el personaje de otro jugador")
+	check(a.indice == antes_b and b.indice == antes_a, "los personajes se intercambian")
+	check(avisos_b == [antes_a], "el otro jugador es avisado del cambio")
+	check(a.indice != b.indice, "tras intercambiar no se repite")
+	a.cerrar()
+	var libre: int = -1
+	for i in range(9):
+		if i != a.indice and i != b.indice:
+			libre = i
+			break
+	var avisos := []
+	a.cambiado.connect(func(i): avisos.append(i))
+	check(a.elegir(libre) and a.indice == libre and avisos == [libre], "elegir un personaje libre lo asigna")
+	a.cerrar()
+	await process_frame
+	check(a.ventana == null, "la ventana se cierra")
+	a.queue_free()
+	b.queue_free()
+	await process_frame
+
+
+func _test_inicio_no_se_mueve() -> void:
+	var m: Node = load("res://UI/inicio.tscn").instantiate()
+	root.add_child(m)
+	for k in range(3):
+		await process_frame
+	var caja: Control = m.contenedor_nombres.get_parent().get_parent().get_parent() if false else m.btn_jugar
+	var base_pos: Vector2 = m.btn_jugar.global_position
+	var base_tam: Vector2 = m.btn_jugar.size
+	var lbl_pos: Vector2 = m.spin_fichas.global_position
+	var ok := true
+	for combo in [[1, 0], [9, 0], [2, 7], [4, 5], [1, 8], [2, 2]]:
+		m.spin_bots.value = 0
+		m.spin_jugadores.value = combo[0]
+		m.spin_bots.value = combo[1]
+		for k in range(3):
+			await process_frame
+		if not m.btn_jugar.global_position.is_equal_approx(base_pos) or not m.btn_jugar.size.is_equal_approx(base_tam) \
+				or not m.spin_fichas.global_position.is_equal_approx(lbl_pos):
+			ok = false
+			print("  se movio con ", combo, ": ", m.btn_jugar.global_position, " vs ", base_pos)
+	check(ok, "al agregar o quitar jugadores y bots el formulario no se mueve ni cambia de tamano")
+	m.queue_free()
+	await process_frame
+
+
+func _test_showdown_conserva_jugadores() -> void:
+	# 3 jugadores: uno con pocas fichas va all-in y los demas igualan, para que quede eliminado
+	_configurar(["Ana", "Luis", "Eva"], 0)
+	Config.personajes = {}
+	var m := _abrir_mesa()
+	m.retardo_reparto = 0.0
+	root.add_child(m)
+	await process_frame
+	var p: Partida = m.partida
+	var eliminado: Jugador = null
+	var guardia := 0
+	# se juegan manos hasta que alguien quede eliminado (todos all-in)
+	while eliminado == null and guardia < 60 and not m._partida_terminada():
+		guardia += 1
+		var tope := 0
+		while p.fase != Partida.Fase.FIN_MANO and tope < 50:
+			tope += 1
+			p.accion_all_in()
+		await process_frame
+		for j in p.jugadores:
+			if not j.en_partida:
+				eliminado = j
+		if eliminado == null:
+			m._nueva_mano()
+			await process_frame
+	check(eliminado != null, "se logro eliminar a un jugador (en %d manos)" % guardia)
+	if eliminado != null:
+		check(p.fase == Partida.Fase.FIN_MANO, "estamos en el fin de la mano")
+		check(m._vivos().has(eliminado), "al terminar la mano el eliminado se sigue mostrando")
+		check(m._filas.has(eliminado), "su fila sigue en la columna")
+		var fila: Control = m._filas[eliminado]
+		var cartas := fila.find_children("*", "Control", true, false).filter(func(x): return x is CartaUI)
+		check(cartas.size() == 2, "se ven sus 2 cartas (%d)" % cartas.size())
+		var abajo := 0
+		for c in cartas:
+			if not c.boca_arriba:
+				abajo += 1
+		check(abajo == 0, "las cartas estan boca arriba")
+		for j in p.jugadores:
+			check(m._filas.has(j), "todos los jugadores de la mano estan en la columna: %s" % j.nombre)
+		m._nueva_mano()
+		await process_frame
+		check(not m._vivos().has(eliminado) or p.fase == Partida.Fase.FIN_MANO, "en la mano siguiente el eliminado ya no esta")
+	m.queue_free()
+	await process_frame
+
+
+func _test_ciegas() -> void:
+	check(Partida.ciega_grande_inicial(1000) == 20, "1000 fichas -> ciega grande 20")
+	check(Partida.ciega_grande_inicial(10000) == 200, "10000 fichas -> ciega grande 200")
+	check(Partida.ciega_grande_inicial(100) == 20, "con pocas fichas la ciega grande es al menos 20")
+	var bbs := []
+	for n in range(8):
+		bbs.append(Partida.ciegas_de_nivel(20, n).y)
+	check(bbs == [20, 40, 80, 120, 200, 320, 500, 800], "niveles de ciegas con base 20: %s" % str(bbs))
+	var ok := true
+	for base in [20, 40, 200, 1000]:
+		var previa := 0
+		for n in range(14):
+			var c: Vector2i = Partida.ciegas_de_nivel(base, n)
+			if c.x * 2 != c.y or c.x % 10 != 0 or c.y <= previa:
+				ok = false
+			previa = c.y
+	check(ok, "las ciegas crecen siempre, la pequena es la mitad y multiplo de 10")
+	check(Partida.ciegas_de_nivel(200, 5).y == 10 * Partida.ciegas_de_nivel(20, 5).y, "con 10x fichas las ciegas son 10x en cada nivel")
+	# en la partida: suben cada MANOS_POR_NIVEL manos
+	var p := Partida.new(["A", "B", "C"], 10000, 100, 200)
+	p.ciegas_progresivas = true
+	var vistas := []
+	for m in range(7):
+		p.iniciar_mano()
+		vistas.append(p.ciega_grande)
+		var tope := 0
+		while p.fase != Partida.Fase.FIN_MANO and tope < 30:
+			tope += 1
+			p.accion_fold()
+	check(vistas == [200, 200, 200, 400, 400, 400, 800], "las ciegas suben cada %d manos: %s" % [Partida.MANOS_POR_NIVEL, str(vistas)])
+	# sin ciegas progresivas todo queda igual (primera entrega)
+	var q := Partida.new(["A", "B"], 1000, 10, 20)
+	for m in range(10):
+		q.iniciar_mano()
+		var tope := 0
+		while q.fase != Partida.Fase.FIN_MANO and tope < 30:
+			tope += 1
+			q.accion_fold()
+	check(q.ciega_grande == 20 and q.ciega_pequena == 10, "sin progresion las ciegas no cambian")
+	# duracion de una partida entre bots segun las fichas iniciales
+	for fichas in [1000, 10000]:
+		var total := 0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		var partidas := 12
+		var terminadas := 0
+		for k in range(partidas):
+			var g := Partida.new(["A", "B", "C", "D"], fichas, Partida.ciega_grande_inicial(fichas) / 2, Partida.ciega_grande_inicial(fichas))
+			g.ciegas_progresivas = true
+			var hist := HistorialAcciones.new()
+			hist.conectar(g)
+			for j in g.jugadores:
+				var b := Bot.new(Dificultad.Nivel.INTERMEDIO, "neutro")
+				b.historial = hist
+				j.es_bot = true
+				j.bot = b
+			var manos := 0
+			while not g.hay_ganador_partida() and manos < 200:
+				if not g.iniciar_mano():
+					break
+				manos += 1
+				var pasos := 0
+				while g.jugador_actual() != null and pasos < 500:
+					pasos += 1
+					(g.jugador_actual().bot as Bot).jugar_turno(g)
+			total += manos
+			if g.hay_ganador_partida():
+				terminadas += 1
+		print("  %d fichas: promedio %.1f manos (%d/%d terminadas)" % [fichas, float(total) / partidas, terminadas, partidas])
+		check(terminadas == partidas, "con %d fichas todas las partidas de bots terminan" % fichas)
+		check(float(total) / partidas <= 40.0, "con %d fichas la partida dura 40 manos o menos en promedio (%.1f)" % [fichas, float(total) / partidas])

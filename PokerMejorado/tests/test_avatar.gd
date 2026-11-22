@@ -28,7 +28,18 @@ func _run() -> void:
 	root.add_child(a)
 	await process_frame
 	check(a.custom_minimum_size.y == 96.0, "tamano de la silueta")
-	# Colores al azar, distintos entre si y sin relacion con el estilo
+	# Cada personaje tiene un color de traje FIJO y distinto de los demas
+	var trajes := {}
+	for d in AvatarUI.PERSONAJES:
+		check(d.has("traje"), "el personaje %s tiene traje fijo" % d["nombre"])
+		trajes[d["traje"]] = true
+	check(trajes.size() == AvatarUI.PERSONAJES.size(), "los 9 trajes son distintos")
+	check(AvatarUI.PERSONAJES[0]["traje"] == Color(0.25, 0.50, 0.90) and AvatarUI.PERSONAJES[1]["traje"] == Color(0.85, 0.22, 0.22) and AvatarUI.PERSONAJES[2]["traje"] == Color(0.30, 0.70, 0.30), "1 azul, 2 rojo, 3 verde")
+	var av := AvatarUI.crear("", Color(1, 1, 1), 100.0)
+	av.aplicar_aspecto(AvatarUI.PERSONAJES[1])
+	check(av.color == Color(0.85, 0.22, 0.22), "aplicar_aspecto fija el color del traje del personaje")
+	av.free()
+	# Colores aleatorios de la paleta (utilidad), distintos entre si
 	var cols := AvatarUI.colores_aleatorios(9)
 	var unicos := {}
 	for col in cols:

@@ -26,6 +26,8 @@ enum Pregunta {
 	PILA_CORTA,           # mi pila / pila promedio de los rivales <= umbral
 	COMPROMETIDO,         # (lo que hay que igualar / mi pila) >= umbral
 	RIVAL_AGRESIVO,       # frecuencia de subidas de rivales humanos >= umbral
+	EQUIDAD_MAYOR_IGUAL,  # probabilidad de ganar (simulada en dificil) >= umbral
+	POCAS_CIEGAS,         # mi pila / ciega grande <= umbral (pila corta: sube o se retira)
 }
 
 ## Tamano de la subida que sugiere una hoja.
@@ -88,6 +90,8 @@ static func _responder(p: int, u: float, ctx: ContextoBot) -> bool:
 		Pregunta.PILA_CORTA: return ctx.pila_relativa <= u
 		Pregunta.COMPROMETIDO: return ctx.fraccion_pila >= u
 		Pregunta.RIVAL_AGRESIVO: return ctx.frecuencia_subidas_rivales >= u
+		Pregunta.EQUIDAD_MAYOR_IGUAL: return ctx.equidad_estimada() >= u
+		Pregunta.POCAS_CIEGAS: return ctx.pila_en_ciegas <= u
 	return false
 
 

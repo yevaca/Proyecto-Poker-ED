@@ -22,6 +22,7 @@ func _ready() -> void:
 	
 	estilos.cargar()
 	_crear_seccion_bots()
+	_fijar_formulario()
 
 	spin_jugadores.min_value = 1
 	spin_jugadores.max_value = Partida.MAX_JUGADORES
@@ -58,7 +59,9 @@ func _on_cantidad_cambiada(valor: float) -> void:
 		campo.max_length = MAX_NOMBRE
 		campo.custom_minimum_size = Vector2(240, 0)
 		fila.add_child(campo)
-		fila.add_child(SelectorPersonaje.nuevo_en(grupo_personajes))
+		var sel := SelectorPersonaje.nuevo_en(grupo_personajes)
+		sel.nombre_de = func(): return campo.text.strip_edges() if campo.text.strip_edges() != "" else "Jugador %d" % numero
+		fila.add_child(sel)
 		contenedor_nombres.add_child(fila)
 
 	while contenedor_nombres.get_child_count() > cantidad:
@@ -98,6 +101,27 @@ func _crear_seccion_bots() -> void:
 	caja.add_child(volver)
 
 
+## El formulario tiene SIEMPRE el mismo tamano: los contadores quedan arriba y
+## las listas de jugadores y bots van en una zona con scroll de alto fijo. Asi, al
+## agregar o quitar jugadores o bots nada se mueve ni se redimensiona.
+func _fijar_formulario() -> void:
+	var caja: VBoxContainer = contenedor_nombres.get_parent()
+	var fila_bots: Node = spin_bots.get_parent()
+	var fila_fichas: Node = spin_fichas.get_parent()
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(620, 250)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var lista := VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista.add_theme_constant_override("separation", 4)
+	scroll.add_child(lista)
+	caja.add_child(scroll)
+	contenedor_nombres.reparent(lista)
+	contenedor_bots.reparent(lista)
+	caja.move_child(fila_bots, spin_jugadores.get_parent().get_index() + 1)
+	caja.move_child(scroll, fila_fichas.get_index() + 1)
+
+
 ## Una fila por bot: nombre fijo, dificultad y estilo.
 func _on_bots_cambiados(valor: float) -> void:
 	var cantidad: int = int(valor)
@@ -117,7 +141,9 @@ func _on_bots_cambiados(valor: float) -> void:
 		for e in estilos.nombres():
 			est.add_item(String(e))
 		fila.add_child(est)
-		fila.add_child(SelectorPersonaje.nuevo_en(grupo_personajes))
+		var sel := SelectorPersonaje.nuevo_en(grupo_personajes)
+		sel.nombre_de = func(): return Config.nombre_bot(i)
+		fila.add_child(sel)
 		contenedor_bots.add_child(fila)
 	while contenedor_bots.get_child_count() > cantidad:
 		var ultimo: Node = contenedor_bots.get_child(contenedor_bots.get_child_count() - 1)
@@ -167,12 +193,8 @@ func _on_jugar() -> void:
 	get_tree().change_scene_to_file("res://UI/mesa.tscn")
 	
 func _estilizar() -> void:
-	# Fondo verde de mesa (queda detras de todo)
-	var fondo: ColorRect = ColorRect.new()
-	fondo.color = Color(0.11, 0.37, 0.23)
-	add_child(fondo)
-	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	move_child(fondo, 0)
+	# Fondo cinematografico (queda detras de todo)
+	EstiloUI.fondo(self)
 
 	# Tarjeta oscura con borde de madera detras del formulario
 	var centro: CenterContainer = $CenterContainer
@@ -190,8 +212,9 @@ func _estilizar() -> void:
 	centro.add_child(tarjeta)
 
 	# Titulo dorado con simbolos de los palos
-	lbl_titulo.text = "♠ ♥  Poker Texas Hold'em  ♦ ♣"
+	lbl_titulo.text = "♠ ♥  UNAL-In  ♦ ♣"
 	lbl_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_titulo.add_theme_font_override("font", Fuentes.titulo())
 	lbl_titulo.add_theme_font_size_override("font_size", 40)
 	lbl_titulo.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
 	lbl_titulo.add_theme_color_override("font_outline_color", Color(0.3, 0.2, 0.0))

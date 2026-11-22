@@ -1,4 +1,4 @@
-# Proyecto Poker – Estructuras de Datos (UNAL)
+# UNAL-In · Proyecto Poker – Estructuras de Datos (UNAL)
 
 Texas Hold'em en Godot 4.7 / GDScript. Equipo: David Santiago Montiel Rodríguez, David Santiago Toro Arias y Jean Carlo Triana Guzmán. Profesor: Jonatan Gómez Perdomo.
 
@@ -7,7 +7,7 @@ El repositorio guarda las dos entregas, cada una como un proyecto de Godot indep
 | Carpeta | Entrega | Contenido |
 |---|---|---|
 | [`Poker/`](Poker/README.md) | Entrega 1 – Poker | Juego base con estructuras lineales: cola circular, pila y cola de prioridad. |
-| [`PokerMejorado/`](PokerMejorado/README.md) | Entrega 2 – Poker mejorado | Todo lo anterior más bots con árboles de decisión, diccionarios de estilos, árbol AVL (Salón de la Fama), modos clasificatorio y libre, y la nueva interfaz. |
+| [`PokerMejorado/`](PokerMejorado/README.md) | Entrega 2 – UNAL-In (poker mejorado) | Todo lo anterior más bots con árboles de decisión, diccionarios de estilos, árbol AVL (Salón de la Fama), modos clasificatorio y libre, y la nueva interfaz. |
 
 ## Cómo abrirlos
 

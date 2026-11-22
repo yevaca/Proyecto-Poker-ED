@@ -47,7 +47,7 @@ func jugar_turno(partida: Partida) -> void:
 	var j := partida.jugador_actual()
 	if j == null:
 		return
-	var ctx := ContextoBot.desde_partida(partida, j, historial)
+	var ctx := ContextoBot.desde_partida(partida, j, historial, Dificultad.muestras_equidad(nivel), rng)
 	var d := decidir(ctx)
 	match d["accion"]:
 		DecisionBot.Accion.RETIRARSE:

@@ -32,6 +32,14 @@ const MAX_JUGADORES := 9
 ## Las subidas se hacen en decenas (no de a una ficha), salvo el all-in.
 const PASO_APUESTA := 10
 
+## Ciegas progresivas (como en un torneo): cada MANOS_POR_NIVEL manos suben de
+## nivel. La ciega grande inicial es 1/50 de las fichas iniciales (1000 -> 20) y
+## cada nivel multiplica la anterior por ~1,5-2 (20, 40, 80, 120, 200, 320,
+## 500, 800 para 1000 fichas), asi que hacia la mano 20 las ciegas ya son
+## enormes y la partida se esta acabando. La ciega pequena es la mitad.
+const MANOS_POR_NIVEL := 3
+const FACTORES_CIEGAS := [1.0, 2.0, 4.0, 6.0, 10.0, 16.0, 25.0, 40.0]
+
 var jugadores: Array = []       # todos los jugadores (para mostrarlos en la UI)
 var turnos: ColaCircular
 var baraja: Baraja
@@ -44,6 +52,10 @@ var jugador_ciega_grande: Jugador = null
 var ciega_pequena: int
 var ciega_grande: int
 var incremento_minimo: int      # minimo que se debe subir sobre la apuesta actual
+var ciegas_progresivas := false # si es true, las ciegas suben con las manos
+var ciega_grande_base: int      # ciega grande del nivel 0
+var numero_mano := 0            # cuantas manos se han empezado
+var nivel_ciegas := 0           # 0 = ciegas iniciales
 
 ## Resultado de la ultima mano: un diccionario por bote repartido:
 ## {"monto": int, "ganadores": Array[Jugador], "categoria": String}
@@ -57,6 +69,7 @@ func _init(nombres: Array, fichas_iniciales: int, c_pequena: int = 10, c_grande:
 	ciega_pequena = c_pequena
 	ciega_grande = c_grande
 	incremento_minimo = c_grande
+	ciega_grande_base = c_grande
 	turnos = ColaCircular.new(MAX_JUGADORES)
 	for n in nombres:
 		var j := Jugador.new(n, fichas_iniciales)
@@ -115,10 +128,31 @@ func nombre_fase() -> String:
 #  Inicio de la mano
 # ============================================================================
 
+## Ciega grande inicial segun las fichas iniciales: 1/50 de ellas, multiplo de
+## 20 (para que la pequena sea multiplo de 10) y de al menos 20.
+static func ciega_grande_inicial(fichas: int) -> int:
+	return maxi(20, int(roundf(fichas / 50.0 / 20.0)) * 20)
+
+
+## Ciegas (pequena, grande) de un nivel, a partir de la ciega grande base.
+static func ciegas_de_nivel(base_grande: int, nivel: int) -> Vector2i:
+	var f: float = FACTORES_CIEGAS[mini(nivel, FACTORES_CIEGAS.size() - 1)]
+	if nivel >= FACTORES_CIEGAS.size():
+		f = FACTORES_CIEGAS[FACTORES_CIEGAS.size() - 1] * pow(1.6, nivel - FACTORES_CIEGAS.size() + 1)
+	var grande: int = maxi(20, int(roundf(base_grande * f / 20.0)) * 20)
+	return Vector2i(grande / 2, grande)
+
+
 ## Devuelve false si no quedan al menos 2 jugadores en la partida.
 func iniciar_mano() -> bool:
 	if _contar_en_partida() < 2:
 		return false
+	numero_mano += 1
+	if ciegas_progresivas:
+		nivel_ciegas = (numero_mano - 1) / MANOS_POR_NIVEL
+		var c: Vector2i = ciegas_de_nivel(ciega_grande_base, nivel_ciegas)
+		ciega_pequena = c.x
+		ciega_grande = c.y
 	resultados = []
 	_puntajes = {}
 	mesa.limpiar()
