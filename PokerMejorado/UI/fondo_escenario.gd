@@ -16,6 +16,7 @@ func _init() -> void:
 	resized.connect(queue_redraw)
 
 
+## Cambia el tema del escenario (casino, noche azul, madera, neon).
 func fijar_tema(t: int) -> void:
 	tema = clampi(t, 0, NOMBRES.size() - 1)
 	queue_redraw()

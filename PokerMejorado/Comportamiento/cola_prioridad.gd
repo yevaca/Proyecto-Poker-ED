@@ -32,10 +32,12 @@ func _init(mayor_primero: bool = true) -> void:
 	_mayor_primero = mayor_primero
 
 
+## Verdadero si no hay elementos.
 func esta_vacia() -> bool:
 	return _cantidad == 0
 
 
+## Cantidad de elementos.
 func tamano() -> int:
 	return _cantidad
 
@@ -47,6 +49,7 @@ func _va_antes(a: int, b: int) -> bool:
 	return a < b
 
 
+## Inserta un elemento en su lugar segun la prioridad. O(n).
 func insertar(dato, prioridad: int) -> void:
 	var nuevo := Nodo.new(dato, prioridad)
 	if _cabeza == null or _va_antes(prioridad, _cabeza.prioridad):
@@ -61,18 +64,21 @@ func insertar(dato, prioridad: int) -> void:
 	_cantidad += 1
 
 
+## Devuelve el de mayor prioridad sin sacarlo. O(1).
 func ver_frente():
 	if _cabeza == null:
 		return null
 	return _cabeza.dato
 
 
+## Prioridad del primer elemento sin sacarlo. O(1).
 func ver_prioridad_frente() -> int:
 	if _cabeza == null:
 		return -1
 	return _cabeza.prioridad
 
 
+## Saca y devuelve el de mayor prioridad. O(1).
 func desencolar():
 	if _cabeza == null:
 		return null

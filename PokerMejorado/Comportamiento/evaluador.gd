@@ -27,6 +27,7 @@ const NOMBRES := [
 ]
 
 
+## Puntaje de la mejor mano de 5 cartas entre las dadas (mas alto = mejor).
 static func evaluar(cartas: Array) -> int:
 	var conteo: Array = []
 	conteo.resize(15)
@@ -85,10 +86,12 @@ static func evaluar(cartas: Array) -> int:
 	return _codificar(ALTA, _mejores_excluyendo(conteo, [], 5))
 
 
+## Categoria de un puntaje (carta alta, pareja, ..., escalera real).
 static func categoria(puntaje: int) -> int:
 	return puntaje / DIVISOR_CATEGORIA
 
 
+## Nombre en espanol de una categoria de mano.
 static func nombre_categoria(puntaje: int) -> String:
 	return NOMBRES[categoria(puntaje)]
 

@@ -769,6 +769,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		cambiar_fondo()
 
 
+## Pasa al siguiente tema de fondo (tecla F, solo en modo libre).
 func cambiar_fondo() -> void:
 	if Config.modo == Config.Modo.CLASIFICATORIO:
 		return

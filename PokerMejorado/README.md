@@ -23,33 +23,57 @@ Necesitas Godot 4.7, que es gratis y no se instala: se descarga en <https://godo
 
 ### Menú principal
 
-Al abrir el juego aparece el menú de **UNAL-In** con el título grande pegado a la izquierda y las opciones debajo: **Modo libre**, **Modo clasificatorio**, **Salón de la Fama**, **Estilos de juego** y **Salir**. De fondo hay una escena cinematográfica en 3D de una mesa de póker filmada en cámara lenta desde varios ángulos (riel bajo, órbita, cartas, cenital y fichas), con fundidos a negro entre planos (`UI/fondo_menu3d.gd`). El mismo fondo, algo oscurecido, se ve detrás de Modo libre, Salón de la Fama y Estilos de juego. Las fichas y cartas se colocan sin solaparse (cada ficha apoyada exacta sobre la anterior y dentro del fieltro). Si el 3D diera problemas en tu equipo, define la variable de entorno `UNALIN_SIN_3D=1` para usar un fondo liso.
+Al abrir el juego aparece el menú de **UNAL-In** con el título a la izquierda y las opciones debajo, sobre una escena 3D de una mesa de póker que se mueve despacio:
 
-### Pantalla de inicio
+| Opción | Qué hace |
+|---|---|
+| Modo libre | Partida personalizada: eliges cuántos humanos y bots juegan, sus nombres, personajes, dificultad y estilo. No cuenta para el ranking. |
+| Modo clasificatorio | 1 humano con usuario y contraseña contra 4 bots difíciles. Cuenta para el Salón de la Fama. |
+| Salón de la Fama | El ranking con los 10 mejores jugadores y tu puesto. |
+| Estilos de juego | Crear, editar, duplicar y eliminar estilos de juego para los bots. |
+| Salir | Cierra el juego. |
+
+Si el fondo 3D diera problemas en tu equipo, define la variable de entorno `UNALIN_SIN_3D=1` para usar un fondo liso.
+
+### Modo libre: configurar la partida
 
 Antes de empezar se configura la partida:
 
 - **Jugadores humanos y bots:** de 2 a 9 en total.
 - **Nombre de cada jugador:** deben tener nombre, máximo 12 caracteres, y no pueden repetirse.
 - **Fichas iniciales:** de 100 a 10000, de 100 en 100.
-- **Personaje:** a cada jugador (humano o bot) se le asigna uno al azar; con el botón **Personaje ▾** a la derecha de cada jugador se abre una ventana con los 9 personajes para elegir otro. Si se elige uno que ya tiene otro jugador, los dos **intercambian** sus personajes (la casilla dice quién lo tiene), así que nunca se repiten. En el modo clasificatorio se elige en una pantalla previa a jugar.
+- **Dificultad y estilo de cada bot:** Fácil, Intermedio o Difícil, y un estilo de juego (agresivo, conservador, faroleador o uno creado por ti). Los valores de los estilos predefinidos no se muestran: forman parte de la sorpresa.
+- **Personaje:** a cada jugador se le asigna uno al azar; con el botón **Personaje ▾** se abre una ventana con los 9 personajes para elegir otro. Si el elegido ya lo tiene otro jugador, los dos **intercambian** sus personajes, así que nunca se repiten.
 
 Luego se pulsa **JUGAR**.
 
+### Modo clasificatorio
+
+1. Escribe tu **usuario** y **contraseña** y pulsa **Iniciar sesión**, o crea el usuario si es la primera vez (usuario de 3 a 16 caracteres, contraseña de al menos 4).
+2. Se te asigna un personaje al azar y también a los 4 bots; con **Personaje ▾** puedes cambiar el de cualquiera.
+3. Juegas hasta que alguien se queda con todas las fichas. Al terminar aparece una pantalla con tu resultado y tu puesto en el Salón de la Fama. Ganar suma una victoria y una partida; perder o abandonar a la mitad suma solo una partida.
+
+### Salón de la Fama
+
+Muestra el ranking de los 10 mejores, ordenados por victorias (a igualdad, gana quien jugó menos partidas, y luego por nombre), y tu puesto aunque no estés entre los 10. El ranking es local: se guarda en tu computador.
+
+### Estilos de juego
+
+Cada bot juega con un estilo que cambia con qué probabilidad se retira, iguala o sube. Con **Estilos de juego** puedes crear los tuyos (hasta 10): se ajustan cuatro controles (agresividad, cautela, farol y azar) y una vista previa muestra en vivo las probabilidades que tendría un bot. Los estilos predefinidos no se editan, pero se pueden duplicar. Los tuyos se guardan en tu computador.
+
 ### La mesa
 
-En la columna de jugadores, las letras junto a la apuesta significan: **D** = dealer (quien reparte; el «botón»), **SB** = ciega pequeña y **BB** = ciega grande (las dos apuestas obligatorias con las que empieza cada mano). Hay una leyenda arriba a la izquierda.
-
-- Arriba aparece la **fase** de la mano (preflop, flop, turn o river) y el botón **Volver al menú**.
-- En el centro está el **bote** y las cartas comunes de la mesa.
-- A los lados están las **tarjetas de los jugadores**, con sus fichas y lo que han apostado en la ronda. El jugador al que le toca está resaltado en amarillo, y el dealer está marcado con (D). Los jugadores retirados o eliminados aparecen atenuados.
+- Arriba aparece la **fase** de la mano (preflop, flop, turn o river), el número de mano y las ciegas actuales, y el botón **Volver al menú**.
+- En la columna de jugadores hay una fila por jugador con sus cartas, nombre, fichas y lo que ha apostado en la ronda (en rojo). Los retirados aparecen atenuados.
+- Junto a la apuesta aparecen letras: **D** = dealer (quien reparte, «el botón»), **SB** = ciega pequeña y **BB** = ciega grande (las dos apuestas obligatorias con las que empieza cada mano). Hay una leyenda arriba a la izquierda.
+- El jugador en turno se ve grande en el centro del escenario, con sus vecinos a los lados. En el centro está el bote, y las cartas comunes están abajo a la derecha.
+- En el modo libre, la tecla **F** cambia el tema del fondo del escenario.
 
 ### Cómo se juega un turno
 
-El juego se hace en un solo computador, así que las cartas de cada jugador están ocultas hasta que le toca.
+Al empezar cada mano se reparten las cartas con una animación, y hasta que termina nadie puede actuar. Los bots esperan un momento antes de jugar para poder seguir sus jugadas.
 
-1. Quien tenga el turno pulsa **Ver mis cartas**, y los demás no deben mirar.
-2. Elige una acción (al empezar cada mano se reparten las cartas con una animación y hasta que termina nadie puede actuar; los bots también esperan un momento antes de jugar para poder seguir las jugadas):
+Cuando juega un solo humano, ve sus cartas siempre. Si hay varios humanos en el mismo computador, las cartas están ocultas y el que tenga el turno pulsa **Ver mis cartas** (los demás no deben mirar). Luego elige una acción:
 
 | Botón | Qué hace |
 |---|---|
@@ -58,35 +82,31 @@ El juego se hace en un solo computador, así que las cartas de cada jugador est�
 | Subir | Sube la apuesta al monto del selector de al lado. Solo se sube de a decenas (10, 20, 30…) y nunca más de lo que se tiene; para apostar todo está ALL-IN. |
 | ALL-IN | Apuesta todas sus fichas. |
 
-3. El turno pasa al siguiente jugador, que debe pulsar **Ver mis cartas**.
-
 Si se intenta una jugada no permitida, aparece el aviso "Jugada no válida" y se puede elegir otra.
 
 ### Fin de la mano y de la partida
 
-Cuando termina una mano aparece un cuadro con el resultado: quién ganó, cuánto y con qué combinación. Se pulsa **Siguiente mano** para continuar.
-
-Quien se queda sin fichas queda eliminado. La partida termina cuando solo queda un jugador, y aparece el campeón. Ahí se pulsa **Volver al menú** para empezar otra.
+Cuando termina una mano se muestran las cartas de todos los jugadores de esa mano y un cuadro con el resultado: quién ganó, cuánto y con qué combinación. Se pulsa **Siguiente mano** para continuar. Quien se queda sin fichas queda eliminado, y la partida termina cuando solo queda un jugador, que es el campeón.
 
 ### Reglas básicas
 
-Se juega con las reglas de Texas Hold'em: cada jugador recibe dos cartas privadas, hay cinco cartas comunes y gana la mejor combinación de cinco cartas. Las ciegas son de 10 y 20 fichas. Si un jugador hace all-in con menos fichas que los demás, solo puede ganar hasta lo que aportó, y el resto se juega en un bote aparte entre los demás.
+Se juega con las reglas de Texas Hold'em: cada jugador recibe dos cartas privadas, hay cinco cartas comunes y gana la mejor combinación de cinco cartas. Las **ciegas empiezan en 1/50 de las fichas iniciales** (con 1000 fichas: 10 y 20) y **suben cada 3 manos**, así que una partida dura unas 20 a 25 manos. Si un jugador hace all-in con menos fichas que los demás, solo puede ganar hasta lo que aportó, y el resto se juega en un bote aparte entre los demás.
 
 ## Estructuras de datos usadas
 
-El proyecto usa tres estructuras lineales, cada una en la parte del juego donde resuelve un problema real:
+El proyecto usa estructuras lineales (primera entrega) y no lineales (segunda entrega), cada una en la parte del juego donde resuelve un problema real.
+
+### Estructuras lineales (primera entrega)
 
 | Estructura | Para qué se usa | Archivo |
 |---|---|---|
-| Cola circular | El orden de los turnos: cuando juega el último jugador, vuelve a empezar el primero | `Comportamiento/cola_circular.gd` |
+| Cola circular | El orden de los turnos: cuando juega el último jugador, vuelve a empezar el primero. También guarda las últimas acciones de cada jugador, para que los bots recuerden cuánto suben los humanos | `Comportamiento/cola_circular.gd` |
 | Pila | El mazo de cartas: solo se puede tomar la carta de arriba | `Logica/baraja.gd` |
 | Cola con prioridad | Decidir quién gana en el showdown y repartir los botes laterales, ordenando por fuerza de mano o por lo aportado | `Comportamiento/cola_prioridad.gd` |
 
-La explicación detallada de por qué y cómo se usó cada una está en el documento de la entrega.
+### Estructuras no lineales (segunda entrega)
 
-## Segunda entrega: bots, modos de juego y Salón de la Fama
-
-La segunda entrega agrega bots y tres estructuras **no lineales**, sin reemplazar las lineales de la primera entrega.
+La segunda entrega agrega bots y estructuras **no lineales** (árboles y diccionarios), sin reemplazar las lineales de la primera entrega.
 
 | Estructura | Para qué se usa | Archivo |
 |---|---|---|
@@ -104,18 +124,16 @@ Resultado en duelos 1 contra 1 (ciegas progresivas como en el juego; el Intermed
 
 **Cómo decide un bot:** el árbol da pesos base, el estilo los multiplica, la dificultad los concentra (exponente) y les agrega ruido, cada acción permitida conserva al menos 2 % y se sortea con un generador aleatorio. Así el bot no es determinista y nunca está 100 % seguro de una jugada.
 
-**Modos de juego**
-- **Clasificatorio:** 1 humano (con usuario y contraseña) contra 4 bots difíciles con estilo sorteado entre los 3 predefinidos. Cuenta para el Salón de la Fama (victoria, derrota o abandono). Termina cuando el humano se queda sin fichas o gana.
-- **Libre:** uno o varios humanos (cada uno con su nombre) y hasta 8 bots, máximo 9 jugadores en total, con dificultad y estilo por bot. No cuenta para el ranking.
-
-**Estilos:** el botón «Estilos de los bots» del menú permite crear, editar, duplicar y eliminar estilos con sliders y una vista previa en vivo de las probabilidades. Los predefinidos no se editan: se duplican.
-
 **Nota sobre las contraseñas:** se guardan con hash y sal, nunca en texto. Los datos viven en la carpeta `user://` de cada computador, así que el ranking es local y el archivo es editable: la protección evita suplantar a otro jugador dentro del juego, no manipular el archivo a mano.
 
 **Demos para la defensa** (se ejecutan con `godot --headless --path . --script res://tests/demos/<archivo>`):
 - `demo_histograma_bots.gd`: la misma situación sorteada 1000 veces por dificultad, con histograma de acciones.
+- `demo_duelos.gd` y `demo_dificultad.gd`: duelos y mesas entre los tres niveles de bots (ver la tabla de dificultad).
 - `demo_bst_vs_avl.gd`: 20 jugadores insertados en orden creciente; altura 20 en un árbol binario simple contra 5 en el AVL.
-- `demo_equilibrio_estilos.gd`: partidas bot contra bot con los 3 estilos (resultado aproximado: agresivo 33 %, conservador 29 %, faroleador 38 %).
+- `demo_equilibrio_estilos.gd`: partidas bot contra bot con los 3 estilos (resultado aproximado: agresivo 29 %, conservador 43 %, faroleador 28 %).
+
+
+La explicación detallada de por qué y cómo se usó cada estructura, con su complejidad algorítmica, está en el documento de la entrega: [`docs/Entrega 2, proyecto Estructuras de datos.pdf`](docs/Entrega%202%2C%20proyecto%20Estructuras%20de%20datos.pdf).
 
 ## Estructura del proyecto
 
@@ -141,51 +159,26 @@ Para la segunda entrega hay más suites (`test_bots`, `test_estilos`, `test_salo
 
 Si todo está bien, al final aparece `fallos: 0`. Si `godot` no funciona como comando, usa la ruta completa al ejecutable.
 
+## Documentación
+
+| Documento | Dónde está |
+|---|---|
+| Documentación en el código | Comentarios `##` en cada archivo y función de `Bots/`, `Comportamiento/`, `Estilos/`, `Logica/`, `SalonFama/` y `UI/` |
+| Manual de usuario | Sección «Manual de usuario» de este README y [`docs/Manual de usuario.pdf`](docs/Manual%20de%20usuario.pdf) |
+| Documento explicativo (estructuras de datos) | [`docs/Entrega 2, proyecto Estructuras de datos.pdf`](docs/Entrega%202%2C%20proyecto%20Estructuras%20de%20datos.pdf) (el de la primera entrega sigue en `docs/`) |
+| Código fuente de los documentos (LaTeX y Markdown) | `docs/fuente/` |
+| Notas de desarrollo de la interfaz | [`docs/Notas de desarrollo.md`](docs/Notas%20de%20desarrollo.md) |
+
 ## Uso de inteligencia artificial
 
 El uso de inteligencia artificial en este proyecto fue de aproximadamente el 80 %. Se usó Claude (Anthropic) para escribir buena parte del código en GDScript, en particular la lógica del juego (turnos, reparto de cartas, evaluación de manos, showdown y botes laterales), para crear las pruebas automáticas, para resolver dudas sobre Git y GitHub y para ayudar con la redacción de la documentación.
 
 El equipo no escribió a mano la implementación completa ni aprendió a fondo la sintaxis de GDScript. Lo que sí hizo fue decidir qué construir, dar instrucciones precisas, revisar lo que se generaba y cuestionarlo. Por ejemplo, se discutió qué estructuras de datos tenían sentido para el juego y cuáles serían forzadas, cómo manejar a los jugadores retirados y eliminados sin sacarlos de la cola, y si cada estructura era realmente necesaria. También se hicieron preguntas hasta entender cómo funciona la lógica del programa.
 
+En la segunda entrega el uso fue similar: el equipo probó el juego, pidió cambios concretos (bots más difíciles, ranking, interfaz y menú) y revisó los resultados; la IA escribió la mayor parte del código y de las pruebas, y ayudó a medir la dificultad de los bots y a redactar la documentación.
+
 ## Videos Entregas
 
 - [Entrega 1](https://drive.google.com/file/d/1YZa4EkOf6QH51I6vR6EutTD8O2deg6do/view?usp=sharing)
-- Pendiente
-- Pendiente
-
-### Fondo del escenario
-
-El escenario (lo que hay detrás de la mesa verde) se dibuja por código en `UI/fondo_escenario.gd`, sin imágenes. Hay 4 temas: salón de casino, noche azul, madera y alfombra, y neón retro. En el **modo libre** la tecla **F** cambia de tema (se recuerda en `Config.tema_fondo`); el **clasificatorio** usa siempre el salón de casino.
-
-### Personajes y distribución de la pantalla
-
-- Cada jugador recibe uno de los 9 personajes fijos (ver «Aspecto de los personajes»), sin repetir en la mesa. El aspecto **no depende del estilo ni de la dificultad** del bot, para que no delate sus jugadas.
-- La interfaz es un HUD superpuesto que no tapa la mesa ni a los jugadores: mis cartas abajo a la izquierda, las cartas de la mesa abajo a la derecha, y los mensajes y botones de acción abajo en el centro. Al terminar la mano, el resultado ocupa el hueco de los botones.
-
-### Pantalla de juego: columna de jugadores y cámara
-
-- **Columna izquierda:** una fila por jugador (cartas, nombre, fichas, D/SB/BB y apuesta en rojo). Las cartas van boca abajo hasta el final de la mano; las propias se ven si eres el único humano, o cuando te toca y pulsas «Ver mis cartas». Los retirados se atenúan y los eliminados desaparecen. La fila se compacta sola de 2 a 9 jugadores.
-- **Escenario con cámara:** el jugador en turno se ve grande y al centro, con sus vecinos (en el orden fijo de la mesa) a los lados, más pequeños y atenuados. Al cambiar el turno la cámara se desliza sin saltos (`mesa.gd`: `_lugar`, `_apuntar_camara`). Los demás jugadores siguen en la columna.
-- **HUD:** acciones abajo a la izquierda, cartas de la mesa abajo a la derecha, bote arriba a la derecha.
-- Pruebas: `tests/test_camara.gd` (82) y `tests/test_layout_mesa.gd` (500).
-
-### Aspecto de los personajes
-
-Hay **9 personajes fijos y sencillos** (`AvatarUI.PERSONAJES`): un chico, una chica de pelo largo, un hombre con afro corto, una señora, un abuelo con bigote, un hombre moreno calvo, una chica con afro, una chica con trenzas y un hombre elegante. A cada jugador le toca uno distinto (como máximo juegan 9), al azar o el que elija, y sin relación con el estilo del bot. Cada personaje tiene además un **color de traje fijo** (1 azul, 2 rojo, 3 verde, 4 morado, 5 café, 6 naranja, 7 turquesa, 8 rosa, 9 gris carbón) que no cambia entre partidas ni según el jugador. Se dibujan por código con cuerpo estrecho, chaqueta con solapas, camisa, cuello, orejas, nariz, ojos con iris, cejas y labios.
-
-
-### Mejoras tras probar el juego
-
-- **Selector numérico fijo** (`UI/contador.gd`): reemplaza al SpinBox, cuyas flechas aparecían al pasar el mouse y cambiaban el ancho de la interfaz. Ahora tiene botones − y + de tamaño fijo, se puede escribir el número, y siempre queda dentro del rango y en múltiplos del paso.
-- **Apuestas en decenas** (`Partida.PASO_APUESTA = 10`): `accion_subir` rechaza montos que no sean decena (salvo el all-in) y los bots redondean sus subidas (`DecisionBot.monto_subida`). El selector de la mesa nunca supera las fichas del jugador.
-- **Turno del humano:** corregido el caso en que el humano abría la mano y no aparecían sus opciones (el panel del resultado anterior seguía visible durante la primera actualización).
-- **Ritmo de juego:** al empezar cada mano hay un reparto animado (`mesa.retardo_reparto`) y los bots esperan 1,8 s antes de actuar (`retardo_bot`).
-- **Estilos predefinidos:** sus valores no se muestran ni se pueden duplicar; solo los estilos propios son visibles y editables.
-- **Formulario de inicio de tamaño fijo:** los contadores quedan arriba y las listas de jugadores y bots van en una zona con scroll de alto fijo, así que al agregar o quitar jugadores nada se mueve.
-- **Showdown:** al terminar la mano se siguen mostrando todos los jugadores de esa mano (también los que se quedan sin fichas, como «Sin fichas») con sus cartas boca arriba, hasta pulsar «Siguiente mano».
-- **Personajes por jugador:** `UI/selector_personaje.gd` (botón que abre una ventana con los 9 personajes) y `Config.personajes` (nombre → índice en `AvatarUI.PERSONAJES`).
-- Pruebas: `tests/test_mejoras.gd`.
-- **Ciegas progresivas (según las fichas iniciales):** la ciega grande inicial es 1/50 de las fichas iniciales (1000 → 10/20; 10 000 → 100/200) y sube de nivel cada 3 manos (`Partida.MANOS_POR_NIVEL`) multiplicándose por los factores de `Partida.FACTORES_CIEGAS` (para 1000 fichas: 10/20, 20/40, 40/80, 60/120, 100/200, 160/320, 250/500, 400/800…). Con 10 000 fichas todo es 10 veces mayor. Así la partida se acaba hacia las 20–25 manos (con 4 bots, en promedio ≈ 25). La mesa muestra «Mano N · Ciegas A/B» arriba y avisa cuando suben. Se desactiva con `ciegas_progresivas = false` (así funciona la primera entrega).
-- **Menú principal cinematográfico y nombre UNAL-In:** fondo 3D construido por código (`UI/fondo_menu3d.gd`), título a la izquierda y opciones debajo (`UI/menu_modos.gd`, `EstiloUI.boton_menu`). Fichas y cartas sin solaparse (colocación por ocupación, apilado exacto). Pruebas: `tests/test_menu.gd`.
-- **Tipografía:** Montserrat (interfaz, fuente por defecto del proyecto) y Playfair Display Black (títulos), ambas con licencia libre SIL OFL (carpeta `fuentes/`, helper `UI/fuentes.gd`).
-- **Sin nombres de personajes:** solo importa la apariencia; la ventana de elección muestra únicamente los dibujos.
+- Entrega 2 (video de máximo 5 minutos): **pendiente.** Reemplazar esta línea por `[Entrega 2](ENLACE_DEL_VIDEO)` cuando esté subido.
+- Entrega 3: pendiente

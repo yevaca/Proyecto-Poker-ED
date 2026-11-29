@@ -1,9 +1,11 @@
 class_name Bote
 extends RefCounted
+## Bote de la mano: total de fichas apostadas y la apuesta mas alta de la ronda.
 
 var total := 0
 var apuesta_actual := 0
 
+## El jugador pone `monto` fichas en el bote y se actualiza la apuesta mas alta.
 func recibir(jugador: Jugador, monto: int) -> bool:
 	if not jugador.apostar(monto):
 		return false
@@ -12,15 +14,18 @@ func recibir(jugador: Jugador, monto: int) -> bool:
 		apuesta_actual = jugador.apuesta_actual
 	return true
 
+## Fichas que le faltan al jugador para igualar la apuesta mas alta.
 func falta_para_igualar(jugador: Jugador) -> int:
 	return apuesta_actual - jugador.apuesta_actual
 
+## El jugador iguala la apuesta (o todo lo que tenga si no le alcanza).
 func igualar(jugador: Jugador) -> bool:
 	var falta: int = falta_para_igualar(jugador)
 	if falta > jugador.fichas:
 		falta = jugador.fichas
 	return recibir(jugador, falta)
 
+## Empieza una ronda de apuestas: pone en cero lo apostado por cada jugador.
 func nueva_ronda(jugadores: Array) -> void:
 	apuesta_actual = 0
 	for j in jugadores:
@@ -45,6 +50,7 @@ func repartir(monto: int, ganadores: Array) -> void:
 	ganadores[0].fichas += resto
 	total -= monto
 
+## Vacia el bote para una mano nueva.
 func reiniciar() -> void:
 	total = 0
 	apuesta_actual = 0

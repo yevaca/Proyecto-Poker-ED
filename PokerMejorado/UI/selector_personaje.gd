@@ -14,6 +14,7 @@ var ventana: PopupPanel
 var nombre_de: Callable = Callable()
 
 
+## Crea el boton "Personaje" con su ventana de eleccion.
 static func crear(indice_inicial: int, color: Color = Color(0.9, 0.72, 0.2)) -> SelectorPersonaje:
 	var s := SelectorPersonaje.new()
 	s.indice = indice_inicial
@@ -68,6 +69,7 @@ func abrir() -> void:
 	ventana.popup_centered()
 
 
+## Cierra la ventana de personajes.
 func cerrar() -> void:
 	if ventana != null and is_instance_valid(ventana):
 		ventana.hide()

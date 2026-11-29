@@ -175,6 +175,7 @@ func _refrescar_lista() -> void:
 			lista.select(i)
 
 
+## Lee los sliders y devuelve los parametros del estilo que se esta editando.
 func params_actuales() -> Dictionary:
 	var p := {}
 	for clave in sliders:

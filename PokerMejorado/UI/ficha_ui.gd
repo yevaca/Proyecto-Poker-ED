@@ -1,5 +1,6 @@
 class_name FichaUI
 extends Control
+## Dibujo de una ficha de poker por codigo.
 ## Ficha de poker dibujada con codigo.
 
 ## [valor, color]: se usan de mayor a menor para representar un monto.
@@ -17,6 +18,7 @@ const DENOMINACIONES := [
 var color: Color = Color.RED
 
 
+## Crea el dibujo de una ficha.
 static func crear(c: Color, tam: float) -> FichaUI:
 	var f: FichaUI = FichaUI.new()
 	f.color = c

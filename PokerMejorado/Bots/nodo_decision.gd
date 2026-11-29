@@ -48,6 +48,7 @@ var tamano: int = Tamano.MINIMO
 var etiqueta := ""
 
 
+## Crea un nodo interno: una pregunta con su umbral y los subarboles de si y no.
 static func preguntar(p: int, u: float, rama_si: NodoDecision, rama_no: NodoDecision) -> NodoDecision:
 	var n := NodoDecision.new()
 	n.pregunta = p
@@ -57,6 +58,7 @@ static func preguntar(p: int, u: float, rama_si: NodoDecision, rama_no: NodoDeci
 	return n
 
 
+## Crea una hoja: los pesos base de retirarse, igualar y subir, y el tamano de la subida.
 static func crear_hoja(retirarse: float, igualar: float, subir: float, t: int, nombre: String) -> NodoDecision:
 	var n := NodoDecision.new()
 	n.es_hoja = true
@@ -99,24 +101,28 @@ static func _responder(p: int, u: float, ctx: ContextoBot) -> bool:
 #  Medidas del arbol (para pruebas y para mostrarlo en la defensa)
 # ---------------------------------------------------------------------------
 
+## Cantidad total de nodos del arbol (internos y hojas).
 func contar_nodos() -> int:
 	if es_hoja:
 		return 1
 	return 1 + si.contar_nodos() + no.contar_nodos()
 
 
+## Cantidad de hojas (situaciones finales) del arbol.
 func contar_hojas() -> int:
 	if es_hoja:
 		return 1
 	return si.contar_hojas() + no.contar_hojas()
 
 
+## Altura del arbol: el maximo de preguntas que hay que responder hasta una hoja.
 func profundidad() -> int:
 	if es_hoja:
 		return 1
 	return 1 + maxi(si.profundidad(), no.profundidad())
 
 
+## Dibuja el arbol como texto con sangria (para depurar y mostrarlo en la defensa).
 func a_texto(nivel: int = 0) -> String:
 	var sangria := "  ".repeat(nivel)
 	if es_hoja:

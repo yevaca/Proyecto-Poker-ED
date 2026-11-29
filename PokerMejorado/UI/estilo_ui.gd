@@ -1,7 +1,9 @@
 class_name EstiloUI
 extends RefCounted
+## Estilos compartidos de la interfaz: botones, tarjetas, titulos y fondo.
 ## Ayudas de estilo compartidas por las pantallas creadas por codigo.
 
+## Pone el fondo cinematografico (mesa 3D oscurecida) detras de una pantalla.
 static func fondo(padre: Control) -> void:
 	# Fondo liso de respaldo + mesa 3D cinematografica + velo oscuro para leer el texto
 	var liso := ColorRect.new()
@@ -41,6 +43,7 @@ static func tarjeta_central(padre: Control, ancho: int = 420) -> VBoxContainer:
 	return caja
 
 
+## Crea un titulo con la tipografia del juego.
 static func titulo(texto: String, tam: int = 36) -> Label:
 	var l := Label.new()
 	l.text = texto
@@ -53,6 +56,7 @@ static func titulo(texto: String, tam: int = 36) -> Label:
 	return l
 
 
+## Crea un boton con el estilo del juego.
 static func boton(texto: String, color: Color) -> Button:
 	var b := Button.new()
 	b.text = texto
@@ -71,6 +75,7 @@ static func boton(texto: String, color: Color) -> Button:
 	return b
 
 
+## Crea una etiqueta roja para mensajes de error.
 static func error(texto: String = "") -> Label:
 	var l := Label.new()
 	l.text = texto

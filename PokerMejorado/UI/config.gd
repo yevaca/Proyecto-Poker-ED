@@ -1,5 +1,6 @@
 class_name Config
 extends RefCounted
+## Configuracion compartida entre pantallas (jugadores, personajes, modo, tema de fondo).
 ## Datos que las pantallas de inicio le pasan a la mesa.
 
 enum Modo { LIBRE, CLASIFICATORIO }
@@ -26,5 +27,6 @@ static var ruta_perfiles: String = Perfiles.RUTA_POR_DEFECTO
 const NOMBRES_BOTS := ["Alfa", "Bravo", "Charlie", "Delta", "Eco", "Foxtrot", "Golf", "Hotel"]
 
 
+## Nombre de un bot a partir de su numero ("Bot " + un nombre de la lista).
 static func nombre_bot(indice: int) -> String:
 	return "Bot " + NOMBRES_BOTS[indice % NOMBRES_BOTS.size()]

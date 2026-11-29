@@ -17,6 +17,7 @@ const P = NodoDecision.Pregunta
 const T = NodoDecision.Tamano
 
 
+## Devuelve el arbol de decision del nivel pedido (Facil, Intermedio o Dificil).
 static func construir(nivel: int) -> NodoDecision:
 	match nivel:
 		Dificultad.Nivel.FACIL: return _facil()

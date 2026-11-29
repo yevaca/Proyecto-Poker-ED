@@ -1,4 +1,5 @@
 extends Control
+## Pantalla del Salon de la Fama: muestra el top 10 y el puesto del usuario (datos del arbol AVL).
 ## Salon de la Fama: top 10 del AVL y puesto del jugador.
 
 func _ready() -> void:
