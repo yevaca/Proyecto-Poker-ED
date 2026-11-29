@@ -1,5 +1,6 @@
 class_name ResultadosArcade
 extends Control
+## Pantalla de resultados al terminar una partida clasificatoria.
 ## Pantalla de resultados estilo arcade al terminar una partida clasificatoria:
 ## letrero grande con contorno, puesto que "cuenta" hasta el valor final y un
 ## mini top 5 del Salon de la Fama con el jugador resaltado.
@@ -9,6 +10,7 @@ signal cerrar
 const AMARILLO := Color(1, 0.85, 0.2)
 
 
+## Crea la pantalla de resultados del clasificatorio.
 static func crear(gano: bool, usuario: String, salon: SalonFama, detalle: String) -> ResultadosArcade:
 	var r := ResultadosArcade.new()
 	r._construir(gano, usuario, salon, detalle)

@@ -26,6 +26,7 @@ func _on_accion(jugador: Jugador, tipo: int, _monto: int) -> void:
 	registrar(jugador.nombre, tipo)
 
 
+## Anota la accion de un jugador en una cola circular con sus ultimas acciones (las mas viejas salen).
 func registrar(nombre: String, tipo: int) -> void:
 	if not _por_jugador.has(nombre):
 		_por_jugador[nombre] = ColaCircular.new(VENTANA)
@@ -35,6 +36,7 @@ func registrar(nombre: String, tipo: int) -> void:
 	cola.encolar(tipo)
 
 
+## Cuantas acciones registradas tiene un jugador.
 func cantidad(nombre: String) -> int:
 	if not _por_jugador.has(nombre):
 		return 0
@@ -60,5 +62,6 @@ func frecuencia_subidas(nombre: String) -> float:
 	return float(subidas) / float(n)
 
 
+## Borra todo el historial (se usa al empezar una partida nueva).
 func olvidar_todo() -> void:
 	_por_jugador.clear()

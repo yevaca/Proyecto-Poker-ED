@@ -1,0 +1,176 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\sloppy
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs,array,enumitem,hyperref}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\hypersetup{hidelinks}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\large Universidad Nacional de Colombia\\Estructuras de Datos\par}
+\vspace{2cm}
+{\LARGE\bfseries Uso de estructuras de datos no lineales\\en un juego de póker\par}
+\vspace{0.6cm}
+{\large Documento explicativo -- Segunda entrega\par}
+\vspace{2cm}
+{\large\textbf{Integrantes}\\[4pt] David Santiago Montiel Rodríguez\\David Santiago Toro Arias\\Jean Carlo Triana Guzmán\par}
+\vspace{1cm}
+{\large\textbf{Docente}\\[4pt] Jonatan Gómez Perdomo\par}
+\vfill
+{\large 28 de noviembre de 2026\par}
+\end{titlepage}
+
+\section{Introducción}
+UNAL-In es un juego de póker Texas Hold'em hecho en Godot con GDScript. La primera entrega usó tres estructuras lineales: una cola circular (turnos), una pila (mazo) y una cola con prioridad (showdown y botes laterales). Esas estructuras siguen en el juego y no se reemplazaron.
+
+En esta segunda entrega se agregaron bots, un modo clasificatorio con ranking y estructuras de datos \emph{no lineales}. Igual que antes, la idea fue usar cada estructura solo donde resolvía un problema real del juego. En cada caso se explica qué es, dónde se usa, por qué encaja, qué alternativa había y cuánto cuesta. Cuando otra alternativa también habría funcionado, se dice abiertamente.
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{3.3cm}L{5.4cm}L{6.6cm}@{}}
+\toprule
+\textbf{Estructura} & \textbf{Para qué se usa} & \textbf{Archivo}\\
+\midrule
+Árbol de decisión & Cómo decide un bot (uno por dificultad: 11, 27 y 45 nodos) & \texttt{Bots/nodo\_decision.gd} y \texttt{Bots/arboles\_decision.gd}\\
+Diccionario de estilos & Estilos de juego de los bots, por nombre & \texttt{Estilos/gestor\_estilos.gd}\\
+Diccionario de perfiles & Usuarios, contraseñas, partidas y victorias & \texttt{SalonFama/perfiles.gd}\\
+Árbol AVL & Ranking del Salón de la Fama & \texttt{SalonFama/arbol\_avl.gd}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Árbol de decisión: cómo piensa un bot}
+\subsection{Qué es}
+Un árbol de decisión es un árbol donde cada nodo interno es una pregunta con dos salidas (sí o no) y cada hoja es una decisión. Para decidir se parte de la raíz, se responde la pregunta de cada nodo y se baja por el lado correspondiente hasta llegar a una hoja. Aquí se implementó con la clase \texttt{NodoDecision}: un nodo interno guarda una pregunta, un umbral y sus dos hijos, y una hoja guarda tres pesos (retirarse, igualar, subir).
+
+\subsection{Dónde se usa}
+Cada bot tiene un árbol según su dificultad. Las preguntas son 13 tipos, por ejemplo: ¿qué tan fuerte es mi mano?, ¿hay algo que igualar?, ¿es grande la apuesta frente al bote?, ¿me conviene igualar según las probabilidades (pot odds)?, ¿en qué etapa estamos?, ¿tengo posición tardía?, ¿cuántos rivales quedan?, ¿tengo una pila corta?, y en el nivel difícil, ¿cuál es mi probabilidad de ganar estimada por simulación?
+
+La hoja no dice «apuesta» o «no apuesta», sino unos \emph{pesos}. A partir de ellos se calcula la probabilidad final así: (1) el \textbf{estilo} del bot multiplica los pesos de retirarse (cautela) y de subir (agresividad); (2) la \textbf{dificultad} concentra los pesos con un exponente y mezcla algo de ruido; (3) cada acción permitida conserva al menos un 2\,\%; y (4) la acción se sortea con esas probabilidades. Por eso un bot nunca es del todo predecible.
+
+\begin{center}
+\begin{tabular}{@{}lcccL{6.4cm}@{}}
+\toprule
+\textbf{Nivel} & \textbf{Nodos} & \textbf{Hojas} & \textbf{Altura} & \textbf{Qué tiene en cuenta}\\
+\midrule
+Fácil & 11 & 6 & 4 & Solo la fuerza de la mano; es tímido y se equivoca seguido\\
+Intermedio & 27 & 14 & 6 & Además pot odds, tamaño de la apuesta y etapa de la mano\\
+Difícil & 45 & 23 & 10 & Además posición, rivales, proyectos, pila corta y probabilidad de ganar simulada\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Por qué encaja}
+La decisión de un bot es una serie de preguntas encadenadas, y un árbol representa justamente eso. Además:
+\begin{itemize}[nosep]
+\item La dificultad se vuelve algo concreto y medible: a mayor dificultad, un árbol con más nodos y más profundo, que distingue más situaciones. No es tan simple como «tengo buena mano, apuesto; si no, no apuesto».
+\item El árbol se puede leer y dibujar (hay un método que lo imprime), lo que permite explicar por qué un bot hizo una jugada.
+\item Cada hoja da probabilidades y no una orden, lo que se combina con el estilo y evita bots predecibles.
+\end{itemize}
+
+\subsection{Qué alternativa había}
+La alternativa era un bloque de condiciones \texttt{if/else} anidadas. Calcula lo mismo, y para un solo bot es más corto de escribir. Se prefirió el árbol porque separa los datos (las preguntas y los pesos) del código que los recorre: el mismo recorrido sirve para los tres niveles y para cualquier árbol nuevo, y cambiar un umbral no obliga a tocar la lógica. También se pudo usar una tabla de reglas, pero no expresa bien las preguntas que dependen de respuestas anteriores.
+
+\subsection{Complejidad algorítmica}
+Decidir recorre un solo camino de la raíz a una hoja, sin visitar el otro lado, así que cuesta $O(h)$, con $h$ la altura del árbol. Con árboles de altura 4, 6 y 10, un bot responde como máximo ese número de preguntas por jugada, sin importar cuántos nodos tenga el árbol. Si el árbol está razonablemente equilibrado, $h$ es del orden de $\log n$. Armar el árbol cuesta $O(n)$ y se hace una vez por bot.
+
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Operación} & \textbf{Costo}\\
+\midrule
+Decidir (recorrer de la raíz a una hoja) & $O(h)$\\
+Contar nodos, hojas o altura & $O(n)$\\
+Construir el árbol & $O(n)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La dificultad Difícil usa además una simulación de Monte Carlo: reparte 100 veces cartas al azar a los rivales y cuenta cuántas veces gana su mano. Eso cuesta $O(m)$ con $m = 100$ simulaciones y toma unos 4 milisegundos por decisión, que no se nota al jugar.
+
+\section{Diccionarios: estilos de juego y perfiles}
+\subsection{Qué es}
+Un diccionario guarda pares \emph{clave--valor} y permite encontrar un valor a partir de su clave sin recorrer los demás. Internamente es una tabla hash: una función convierte la clave en una posición. En Godot es el tipo \texttt{Dictionary}.
+
+\subsection{Dónde se usa}
+\textbf{Estilos de juego.} Un estilo cambia las probabilidades con que un bot se retira, iguala o sube. Está guardado en un diccionario donde la \textbf{clave es el nombre del estilo} y el \textbf{valor son sus parámetros}: agresividad, cautela, farol y azar. Vienen tres predefinidos (agresivo, conservador y faroleador) y el jugador puede crear hasta 10 propios. Se guardan en un archivo JSON.
+
+\textbf{Perfiles.} En el modo clasificatorio cada usuario es una entrada de otro diccionario: la clave es el nombre de usuario y el valor guarda su contraseña (con hash y sal, nunca en texto), sus partidas y sus victorias. Al terminar una partida se buscan en $O(1)$ los datos viejos del usuario para sacarlos del ranking y volver a meterlos actualizados.
+
+\subsection{Por qué encaja}
+Los estilos se piden \emph{por nombre} y pueden crearse, editarse y borrarse en cualquier momento. Un diccionario permite agregar un estilo nuevo solo agregando un valor: no hay que tocar el código ni su lógica. Con condiciones (\texttt{if nombre == "agresivo" ...}) habría que modificar el programa cada vez que haya un estilo nuevo, y los estilos del jugador serían imposibles. Con los perfiles pasa lo mismo: se busca siempre por nombre de usuario.
+
+\subsection{Qué alternativa había}
+Una lista o arreglo de estilos recorrida buscando el nombre funciona, pero cuesta $O(n)$ por búsqueda. Con a lo sumo 13 estilos la diferencia no se nota, y se reconoce abiertamente: aquí el diccionario se eligió más por claridad y por poder agregar valores sin tocar la lógica que por velocidad. En los perfiles, en cambio, el número de usuarios no tiene tope, y ahí el $O(1)$ sí importa.
+
+\subsection{Complejidad algorítmica}
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Operación} & \textbf{Costo}\\
+\midrule
+Insertar, buscar o eliminar un estilo o perfil & $O(1)$ en promedio\\
+Recorrer todos (por ejemplo, para guardar) & $O(n)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+El $O(1)$ es el caso promedio: en el peor caso, si muchas claves chocan en la misma posición de la tabla, el costo sube. Con nombres distintos y pocos datos esto no ocurre en la práctica.
+
+\section{Árbol AVL: el ranking del Salón de la Fama}
+\subsection{Qué es}
+Un árbol binario de búsqueda guarda cada elemento en un nodo, con los menores a la izquierda y los mayores a la derecha, de modo que buscar descarta la mitad del árbol en cada paso. Un árbol AVL es un árbol binario de búsqueda que se \emph{autobalancea}: en cada nodo, la diferencia entre las alturas de sus dos hijos es como máximo uno. Cuando una inserción o un borrado rompe esa regla, el árbol se arregla con \textbf{rotaciones}: dos simples (izquierda-izquierda y derecha-derecha) y dos dobles (izquierda-derecha y derecha-izquierda).
+
+\subsection{Dónde se usa}
+El Salón de la Fama ordena a los jugadores por victorias. La clave de cada nodo es (victorias, partidas, nombre): gana quien tiene más victorias; si empatan, quien jugó menos partidas; y si aún empatan, por nombre. Así no hay claves iguales y el orden es justo. Cada nodo guarda además su altura y el \emph{tamaño} de su subárbol (cuántos nodos tiene). Con eso el árbol responde:
+\begin{itemize}[nosep]
+\item el \textbf{puesto} de un jugador, sumando mientras se baja los nodos mejores que él, sin recorrer todo;
+\item el \textbf{top 10}, con un recorrido en orden inverso (derecha, nodo, izquierda) que se detiene al juntar 10: el mejor es el nodo más a la derecha.
+\end{itemize}
+Después de cada partida clasificatoria se elimina la entrada vieja del jugador y se inserta la nueva.
+
+\subsection{Por qué encaja}
+El ranking cambia después de \emph{cada} partida (alguien sube, baja o entra), y hay que mostrar el top y el puesto en cualquier momento. Un árbol permite insertar y borrar sin reordenar todo, y el AVL garantiza que su altura sea siempre $O(\log n)$. Un árbol binario de búsqueda normal puede degenerar: si los jugadores entran ya ordenados, se convierte en una lista y todo pasa a costar $O(n)$. En la demostración incluida (\texttt{demo\_bst\_vs\_avl.gd}), 20 jugadores insertados en orden creciente dan altura 20 en el árbol simple y altura 5 en el AVL.
+
+\subsection{Qué alternativa había}
+\begin{itemize}[nosep]
+\item \textbf{Arreglo ordenado:} permite buscar rápido, pero insertar o borrar cuesta $O(n)$ por correr los elementos.
+\item \textbf{Árbol binario de búsqueda simple:} es más fácil de escribir, pero puede degenerar, como se vio.
+\item \textbf{Heap (montículo):} da el mejor en $O(1)$, pero no sirve para el puesto de un jugador cualquiera ni para listar el top ordenado sin sacar todo.
+\end{itemize}
+Con pocos jugadores cualquiera de estas opciones habría funcionado; el AVL se eligió porque el ranking puede crecer y porque da inserción, borrado, puesto y top con buen costo.
+
+\subsection{Complejidad algorítmica}
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Operación} & \textbf{Costo}\\
+\midrule
+Insertar, eliminar o buscar & $O(\log n)$\\
+Puesto de un jugador & $O(\log n)$\\
+Top $N$ (recorrido en orden inverso) & $O(\log n + N)$\\
+Rotación (simple o doble) & $O(1)$\\
+Altura del árbol & $O(\log n)$ garantizado\\
+\bottomrule
+\end{tabular}
+\end{center}
+La altura de un AVL con $n$ nodos es a lo sumo $1{,}44\log_2 n$. Cada inserción hace a lo sumo una rotación (simple o doble) para arreglar el balance, y un borrado puede hacer una por cada nivel que sube.
+
+\section{Cómo trabajan juntas}
+En una partida clasificatoria, el diccionario de perfiles valida al usuario; el diccionario de estilos sortea el estilo de cada bot y el árbol de decisión de su dificultad lo hace decidir cada jugada, con la cola circular marcando los turnos, la pila repartiendo las cartas y la cola con prioridad decidiendo el ganador. Al terminar, el perfil se actualiza en $O(1)$ y el AVL reubica al jugador en $O(\log n)$, con lo que el Salón de la Fama queda al día.
+
+\section{Conclusión}
+Las estructuras no lineales resolvieron problemas distintos del juego: el árbol de decisión da bots con distinta inteligencia y poco predecibles, el diccionario permite agregar estilos y usuarios como datos y sin tocar la lógica, y el AVL mantiene un ranking que cambia todo el tiempo con costo logarítmico garantizado. En cada caso se analizó qué alternativas había y se reconoció cuando otra habría bastado, como los estilos con pocos datos, para elegir la estructura que mejor se adapta y no solo la que se puede usar.
+
+\section{Uso de inteligencia artificial}
+Igual que en la primera entrega, se usó ampliamente una herramienta de inteligencia artificial (Claude, de Anthropic), y es importante decirlo con honestidad. Se usó para escribir buena parte del código en GDScript (bots, árboles de decisión, estilos, Salón de la Fama, interfaz y menú en 3D), para crear las pruebas automáticas, para medir la dificultad de los bots con partidas simuladas, para resolver dudas de Git y GitHub y para ayudar con la redacción de la documentación.
+
+El uso no consistió en pedir que se hiciera todo sin más. El equipo decidió qué construir, probó el juego y pidió cambios concretos (por ejemplo, que los bots se retiraran menos, que el nivel difícil se notara más y cómo debía verse el ranking), cuestionó propuestas y pidió que cada concepto se explicara hasta entenderlo. También hay que reconocer lo que no se hizo: no se escribió a mano la implementación completa ni se aprendió a fondo la sintaxis de GDScript. Lo que sí se buscó fue entender el diseño y poder justificar por qué cada estructura se usa donde se usa, responsabilidad que sigue siendo de quienes entregan el trabajo.
+\end{document}

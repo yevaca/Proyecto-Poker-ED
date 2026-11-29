@@ -24,14 +24,17 @@ func _init(capacidad: int = 9) -> void:
 	_datos.resize(capacidad)
 
 
+## Verdadero si no hay elementos.
 func esta_vacia() -> bool:
 	return _cantidad == 0
 
 
+## Verdadero si el arreglo de tamano fijo esta lleno.
 func esta_llena() -> bool:
 	return _cantidad == _capacidad
 
 
+## Cantidad de elementos en la cola.
 func tamano() -> int:
 	return _cantidad
 

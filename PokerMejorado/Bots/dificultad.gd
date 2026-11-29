@@ -9,6 +9,7 @@ extends RefCounted
 enum Nivel { FACIL, INTERMEDIO, DIFICIL }
 
 
+## Nombre legible del nivel (Facil, Intermedio, Dificil).
 static func nombre(n: int) -> String:
 	match n:
 		Nivel.FACIL: return "Fácil"

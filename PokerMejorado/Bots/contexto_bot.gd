@@ -41,6 +41,7 @@ func equidad_estimada() -> float:
 	return clampf(0.30 + 0.62 * fuerza + 0.6 * potencial - 0.05 * float(maxi(rivales_activos - 1, 0)), 0.0, 1.0)
 
 
+## Completa los datos que se calculan a partir de los basicos: pot odds, fraccion de pila comprometida, pila en ciegas, etc.
 func calcular_derivados() -> void:
 	pot_odds = float(a_igualar) / float(bote + a_igualar) if (bote + a_igualar) > 0 else 0.0
 	ratio_apuesta = float(a_igualar) / float(maxi(bote, 1))
@@ -93,6 +94,7 @@ static func simular_equidad(mano: Array, mesa: Array, rivales: int, muestras: in
 	return puntos / float(muestras)
 
 
+## Arma el contexto de decision de un bot mirando la partida: sus cartas, la mesa, el bote, las posiciones y, si se pide, la equidad simulada.
 static func desde_partida(p: Partida, j: Jugador, historial: HistorialAcciones = null, muestras: int = 0, rng: RandomNumberGenerator = null) -> ContextoBot:
 	var c := ContextoBot.new()
 	var mesa: Array = p.mesa.obtener_cartas()

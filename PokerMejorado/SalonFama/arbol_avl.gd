@@ -23,14 +23,17 @@ var raiz: NodoAVL = null
 var rotaciones := 0 # contador, solo para mostrar en la defensa
 
 
+## Cantidad de jugadores en el arbol.
 func tamano() -> int:
 	return _tam(raiz)
 
 
+## Altura del arbol (siempre O(log n)).
 func altura() -> int:
 	return _alt(raiz)
 
 
+## Verdadero si no hay jugadores.
 func esta_vacio() -> bool:
 	return raiz == null
 

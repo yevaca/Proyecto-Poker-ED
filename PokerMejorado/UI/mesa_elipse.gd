@@ -1,5 +1,6 @@
 class_name MesaElipse
 extends Control
+## Elipse de la mesa: calcula las posiciones de los jugadores a su alrededor.
 ## Mesa dibujada como una elipse achatada (falsa perspectiva): sombra, borde de
 ## madera y fieltro con un degradado radial hecho con elipses concentricas.
 
@@ -7,6 +8,7 @@ var centro := Vector2(576, 250)
 var radios := Vector2(430, 150)
 
 
+## Fija el tamano y el centro de la elipse de la mesa.
 func fijar(c: Vector2, r: Vector2) -> void:
 	centro = c
 	radios = r

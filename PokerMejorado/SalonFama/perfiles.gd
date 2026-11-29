@@ -25,10 +25,12 @@ const ITERACIONES := 2000
 var perfiles := {}
 
 
+## Verdadero si el usuario existe. O(1) (diccionario).
 func existe(nombre: String) -> bool:
 	return nombre in perfiles
 
 
+## Cantidad de usuarios registrados.
 func cantidad() -> int:
 	return perfiles.size()
 
@@ -41,6 +43,7 @@ func obtener(nombre: String) -> Dictionary:
 	return {"partidas": p["partidas"], "victorias": p["victorias"]}
 
 
+## Mensaje de error si el nombre de usuario no es valido, o vacio si esta bien.
 func validar_nombre(nombre: String) -> String:
 	var n := nombre.strip_edges()
 	if n.length() < MIN_NOMBRE or n.length() > MAX_NOMBRE:
@@ -51,6 +54,7 @@ func validar_nombre(nombre: String) -> String:
 	return ""
 
 
+## Hash con sal e iteraciones de la contrasena (nunca se guarda en texto).
 static func hash_clave(clave: String, sal: String) -> String:
 	var h := sal + clave
 	for i in range(ITERACIONES):
@@ -96,6 +100,7 @@ func sumar_partida(nombre: String, gano: bool) -> Dictionary:
 	return antes
 
 
+## Escribe los perfiles en un archivo JSON. Devuelve falso si falla.
 func guardar(ruta: String = RUTA_POR_DEFECTO) -> bool:
 	var f := FileAccess.open(ruta, FileAccess.WRITE)
 	if f == null:

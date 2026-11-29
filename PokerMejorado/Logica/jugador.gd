@@ -36,6 +36,7 @@ func _init(n: String, f: int) -> void:
 	mano = Mano.new()
 
 
+## Descuenta fichas del jugador y las suma a su apuesta. Falso si no le alcanzan.
 func apostar(monto: int) -> bool:
 	if monto < 0 or monto > fichas:
 		return false
@@ -47,6 +48,7 @@ func apostar(monto: int) -> bool:
 	return true
 
 
+## Pone en cero lo apostado en la ronda actual.
 func reiniciar_apuesta() -> void:
 	apuesta_actual = 0
 
@@ -57,6 +59,7 @@ func retirarse() -> void:
 	puede_actuar = false
 
 
+## Verdadero si se quedo sin fichas estando en la mano.
 func esta_all_in() -> bool:
 	return en_mano and fichas == 0
 

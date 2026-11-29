@@ -55,6 +55,7 @@ static func _nuevo(agresividad: float, cautela: float, farol: float, azar: float
 	}
 
 
+## Nombres de los estilos que vienen con el juego (no se editan).
 static func nombres_predefinidos() -> Array:
 	return ["agresivo", "conservador", "faroleador"]
 
@@ -63,14 +64,17 @@ static func nombres_predefinidos() -> Array:
 #  Consultas
 # ---------------------------------------------------------------------------
 
+## Verdadero si hay un estilo con ese nombre. O(1) (diccionario).
 func existe(nombre: String) -> bool:
 	return nombre in estilos
 
 
+## Cantidad de estilos guardados.
 func cantidad() -> int:
 	return estilos.size()
 
 
+## Lista de los nombres de todos los estilos.
 func nombres() -> Array:
 	return estilos.keys()
 
@@ -82,6 +86,7 @@ func obtener(nombre: String) -> Dictionary:
 	return (estilos[nombre] as Dictionary).duplicate()
 
 
+## Verdadero si el estilo es uno de los del juego.
 func es_predefinido(nombre: String) -> bool:
 	return nombre in estilos and bool(estilos[nombre]["predefinido"])
 
@@ -90,6 +95,7 @@ func es_predefinido(nombre: String) -> bool:
 #  Validaciones. Devuelven "" si todo esta bien o el motivo del error.
 # ---------------------------------------------------------------------------
 
+## Devuelve un mensaje de error si el nombre no sirve, o vacio si esta bien.
 func validar_nombre(nombre: String) -> String:
 	var n := nombre.strip_edges()
 	if n.is_empty():
@@ -105,6 +111,7 @@ func validar_nombre(nombre: String) -> String:
 	return ""
 
 
+## Devuelve un mensaje de error si algun parametro esta fuera de su rango.
 static func validar_parametros(p: Dictionary) -> String:
 	for clave in RANGOS:
 		if not (clave in p):
@@ -122,6 +129,7 @@ static func validar_parametros(p: Dictionary) -> String:
 #  Operaciones
 # ---------------------------------------------------------------------------
 
+## Agrega un estilo nuevo al diccionario. O(1).
 func crear(nombre: String, p: Dictionary) -> String:
 	if estilos.size() >= MAX_ESTILOS:
 		return "Se alcanzó el máximo de %d estilos. Elimina alguno." % MAX_ESTILOS
@@ -167,6 +175,7 @@ func duplicar(nombre: String, nombre_copia: String) -> String:
 	return crear(nombre_copia, estilos[nombre])
 
 
+## Quita un estilo propio del diccionario. O(1).
 func eliminar(nombre: String) -> String:
 	if not (nombre in estilos):
 		return "El estilo «%s» no existe." % nombre

@@ -1,5 +1,6 @@
 class_name Bot
 extends RefCounted
+## Un bot: une su dificultad (arbol), su estilo (diccionario de multiplicadores) y su generador aleatorio.
 ## Cerebro de un jugador controlado por el computador: une el arbol de su
 ## dificultad, su estilo y un generador de numeros aleatorios propio.
 

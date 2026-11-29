@@ -1,9 +1,11 @@
 class_name CartaUI
 extends PanelContainer
+## Dibujo de una carta por codigo (boca arriba o boca abajo).
 ## Dibuja una carta con codigo (sin imagenes).
 
 var boca_arriba: bool = true
 
+## Crea la imagen de una carta, boca arriba o boca abajo.
 static func crear(c: Carta, boca_arriba: bool = true, tamano: Vector2 = Vector2(70, 100)) -> CartaUI:
 	var ui: CartaUI = CartaUI.new()
 	ui._configurar(c, boca_arriba, tamano)

@@ -91,6 +91,7 @@ func _set_cara(v: int) -> void: cara = v; queue_redraw()
 func _set_bandera(v: bool) -> void: bandera = v; queue_redraw()
 
 
+## Crea el dibujo de un personaje con su color de traje y su alto.
 static func crear(_nombre: String, c: Color, alto: float, _bot: bool = false) -> AvatarUI:
 	var a := AvatarUI.new()
 	a.color = c
@@ -173,6 +174,7 @@ static func siguiente_libre(actual: int, dir: int, usados: Array) -> int:
 	return actual
 
 
+## Aplica un personaje (peinado, piel, traje fijo) al dibujo.
 func aplicar_aspecto(d: Dictionary) -> void:
 	complexion = clampi(int(d.get("complexion", 0)), 0, 2)
 	peinado = int(d.get("peinado", 0))
@@ -680,6 +682,7 @@ func _adelantar(t: Tween, transcurrido: float) -> void:
 		t.custom_step(transcurrido)
 
 
+## Anima al personaje segun su accion (retirarse, igualar, subir o all-in).
 func animar(tipo: int, transcurrido: float = 0.0) -> void:
 	_detener()
 	var t := _tween

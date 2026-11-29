@@ -19,6 +19,7 @@ func _init(ruta_perfiles: String = Perfiles.RUTA_POR_DEFECTO) -> void:
 	reconstruir()
 
 
+## Vuelve a armar el arbol AVL desde los perfiles guardados.
 func reconstruir() -> void:
 	arbol = ArbolAVL.new()
 	var nombres: Array = perfiles.perfiles.keys()
@@ -50,6 +51,7 @@ func registrar_resultado(nombre: String, gano: bool) -> void:
 	perfiles.guardar(ruta)
 
 
+## Los mejores `cantidad` jugadores del ranking (puesto, nombre, victorias, partidas).
 func top(cantidad: int = 10) -> Array:
 	return arbol.top(cantidad)
 

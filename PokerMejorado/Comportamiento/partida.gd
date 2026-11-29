@@ -84,16 +84,19 @@ func _init(nombres: Array, fichas_iniciales: int, c_pequena: int = 10, c_grande:
 #  Consultas
 # ============================================================================
 
+## Jugador al que le toca actuar (el frente de la cola de turnos).
 func jugador_actual() -> Jugador:
 	if fase == Fase.SHOWDOWN or fase == Fase.FIN_MANO:
 		return null
 	return turnos.ver_frente()
 
 
+## Fichas que le faltan al jugador actual para igualar la apuesta.
 func monto_para_igualar(j: Jugador) -> int:
 	return mini(bote.falta_para_igualar(j), j.fichas)
 
 
+## Verdadero si el jugador actual puede pasar (nadie ha subido).
 func puede_hacer_check(j: Jugador) -> bool:
 	return bote.falta_para_igualar(j) == 0
 
@@ -103,10 +106,12 @@ func subida_minima() -> int:
 	return bote.apuesta_actual + incremento_minimo
 
 
+## Verdadero si solo queda un jugador con fichas.
 func hay_ganador_partida() -> bool:
 	return _contar_en_partida() <= 1
 
 
+## El ultimo jugador con fichas, o null si aun hay varios.
 func ganador_partida() -> Jugador:
 	for j in jugadores:
 		if j.en_partida:
@@ -114,6 +119,7 @@ func ganador_partida() -> Jugador:
 	return null
 
 
+## Nombre de la fase actual (preflop, flop, turn, river).
 func nombre_fase() -> String:
 	match fase:
 		Fase.PREFLOP: return "preflop"
@@ -233,6 +239,7 @@ func _poner_ciegas() -> void:
 #  Acciones de los jugadores (las llama la interfaz)
 # ============================================================================
 
+## El jugador actual se retira de la mano.
 func accion_fold() -> bool:
 	var j := jugador_actual()
 	if j == null:
@@ -279,6 +286,7 @@ func accion_subir(total: int) -> bool:
 	return true
 
 
+## El jugador actual apuesta todas sus fichas.
 func accion_all_in() -> bool:
 	var j := jugador_actual()
 	if j == null:
