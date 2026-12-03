@@ -154,6 +154,8 @@ func test_partida_reglas() -> void:
 	var r := p.acusar()
 	check(r["mintio"] == miente, "revelacion correcta")
 	check(r["perdedor"] == (p.jugadores[0] if miente else p.jugadores[1]), "pierde quien corresponde")
+	check(r["tirador"] == (p.jugadores[1] if miente else p.jugadores[0]), "dispara quien gano la acusacion")
+	check(r["tirador"] != r["perdedor"], "nadie se dispara a si mismo")
 	check(p.fase == GrafoEstados.Fase.DISPARO, "fase disparo")
 	p.disparar()
 	check(p.fase == GrafoEstados.Fase.TURNO and p.ronda == 2, "nueva ronda")

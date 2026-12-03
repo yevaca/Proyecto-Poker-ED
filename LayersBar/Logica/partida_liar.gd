@@ -7,8 +7,9 @@ extends RefCounted
 ##    mesa, O acusas de mentiroso al jugador anterior. Con la mano vacia debes acusar.
 ##  - Al acusar se revelan las ultimas cartas del acusado: si todas valen (el
 ##    comodin vale siempre) pierde el acusador; si no, pierde el acusado.
-##  - El perdedor aprieta el gatillo de SU revolver (6 camaras, 1 bang). Si sale
-##    el bang queda eliminado. Gana el ultimo en pie.
+##  - El que gana la acusacion (el acusador si acerto, o el acusado si decia la
+##    verdad) es el TIRADOR: toma la pistola del perdedor, le apunta y aprieta el
+##    gatillo (6 camaras, 1 bang). Si sale el bang el perdedor queda eliminado. Gana el ultimo en pie.
 ##
 ## Estructuras: MazoLiar (pila), ColaCircular (turnos), Revolver (cola FIFO),
 ## GrafoSospecha (memoria de los bots) y GrafoEstados (fases de la ronda).
@@ -34,7 +35,8 @@ var sospecha: GrafoSospecha
 var estados := GrafoEstados.new()
 var fase: int = GrafoEstados.Fase.REPARTO
 var rng := RandomNumberGenerator.new()
-var perdedor: JugadorLiar = null        # quien debe disparar
+var perdedor: JugadorLiar = null        # quien recibe el disparo (su pistola y sus camaras)
+var tirador: JugadorLiar = null         # quien gano la acusacion y aprieta el gatillo
 var ganador: JugadorLiar = null
 var ronda := 0
 var por_tipo := 6
@@ -109,6 +111,7 @@ func _nueva_ronda() -> void:
 	mazo.barajar(rng)
 	jugadas.clear()
 	perdedor = null
+	tirador = null
 	for j in jugadores:
 		j.mano.clear()
 	for j in vivos():
@@ -169,13 +172,14 @@ func acusar() -> Dictionary:
 			mintio = true
 	sospecha.observar(acusado.id, mintio)
 	perdedor = acusado if mintio else acusador
+	tirador = acusador if mintio else acusado
 	revelacion.emit(ultima["cartas"], mintio)
 	_ir_a(GrafoEstados.Fase.DISPARO)
 	return {"acusador": acusador, "acusado": acusado, "cartas": ultima["cartas"],
-			"mintio": mintio, "perdedor": perdedor}
+			"mintio": mintio, "perdedor": perdedor, "tirador": tirador}
 
 
-## El perdedor aprieta el gatillo. Si sale el bang queda eliminado. Despues
+## El tirador (ganador de la acusacion) aprieta el gatillo contra el perdedor. Si sale el bang queda eliminado. Despues
 ## empieza otra ronda (o termina la partida). Devuelve true si salio el bang.
 func disparar() -> bool:
 	assert(fase == GrafoEstados.Fase.DISPARO)

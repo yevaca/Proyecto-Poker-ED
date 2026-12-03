@@ -114,13 +114,12 @@ func _construir() -> void:
 	cuerpo.position = Vector3(0, 0.55, 0.05)
 	silla.add_child(cuerpo)
 	_m(capsula(0.25, 0.78), _d["ropa"], Vector3(0, 0.36, 0), cuerpo)
-	for lado in [-1, 1]:
+	for lado in [-1, 1]:   # brazos colgando a los costados
 		var b := Node3D.new()
-		b.position = Vector3(0.3 * lado, 0.6, 0)
+		b.position = Vector3(0.31 * lado, 0.68, 0)
 		cuerpo.add_child(b)
-		_m(capsula(0.065, 0.5), _d["ropa"].darkened(0.08), Vector3(0.04 * lado, -0.2, -0.08), b).rotation_degrees.z = 8 * lado
-		_m(esfera(0.1), Color("fafafa"), Vector3(0.07 * lado, -0.47, -0.17), b)   # mano redonda (guante liso)
-		b.rotation_degrees.x = -55
+		_m(capsula(0.065, 0.5), _d["ropa"].darkened(0.08), Vector3(0.015 * lado, -0.26, 0), b).rotation_degrees.z = 3 * lado
+		_m(esfera(0.1), Color("fafafa"), Vector3(0.03 * lado, -0.56, 0), b)   # mano redonda (guante liso)
 		brazos.append(b)
 	# --- cabeza ---
 	cabeza = Node3D.new()
@@ -208,7 +207,7 @@ func caer() -> void:
 	t.tween_property(silla, "rotation_degrees:x", 100.0, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(silla, "position:y", -0.15, 0.7)
 	for b in brazos:
-		t.tween_property(b, "rotation_degrees:x", -150.0, 0.4)
+		t.tween_property(b, "rotation_degrees:x", 150.0, 0.4)
 
 
 ## Brinquitos de alegria con los brazos arriba.
@@ -218,7 +217,13 @@ func festejar() -> void:
 		t.tween_property(cuerpo, "position:y", 0.75, 0.15)
 		t.tween_property(cuerpo, "position:y", 0.55, 0.15)
 	for b in brazos:
-		b.rotation_degrees.x = -160.0
+		b.rotation_degrees.x = 160.0
+
+
+## Levanta el brazo derecho apuntando al frente (quien dispara) o lo baja.
+func apuntar_brazo(si: bool) -> void:
+	var t := create_tween()
+	t.tween_property(brazos[1], "rotation_degrees:x", 90.0 if si else 0.0, 0.4)
 
 
 ## Cierra (o abre) los ojos del todo, p. ej. cuando le apuntan.

@@ -26,9 +26,9 @@ func _init() -> void:
 	cam.look_at_from_position(Vector3(-0.2, 1.9, 0.9), Vector3(-0.73, 1.0, -1.0))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_arma.png")
-	sala.apuntar_a_cabeza(2, 0.05)
+	sala.apuntar_a_cabeza(2, 4, 0.05)
 	cam.fov = 45
-	cam.look_at_from_position(Vector3(0.6, 2.3, 0.4), Vector3(-1.9, 1.7, -2.3))
+	cam.look_at_from_position(Vector3(-0.2, 2.6, 4.2), Vector3(0.6, 1.5, -0.6))
 	await create_timer(0.3).timeout
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_apunta.png")
@@ -39,4 +39,8 @@ func _init() -> void:
 	cam.look_at_from_position(Vector3(5.5, 2.2, 0), Vector3(-8, 2.4, -1.0))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_pared_izq.png")
+	cam.fov = 40
+	cam.look_at_from_position(Vector3(-4.4, 2.2, -3.0), Vector3(-5.6, 2.15, -6.5))
+	await process_frame
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_afiche.png")
 	quit()
