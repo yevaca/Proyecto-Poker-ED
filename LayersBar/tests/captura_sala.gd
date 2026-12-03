@@ -21,4 +21,22 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_cerca.png")
+	# Arma de cerca, apuntando a un personaje y carteles.
+	cam.fov = 35
+	cam.look_at_from_position(Vector3(-0.2, 1.9, 0.9), Vector3(-0.73, 1.0, -1.0))
+	await process_frame
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_arma.png")
+	sala.apuntar_a_cabeza(2, 0.05)
+	cam.fov = 45
+	cam.look_at_from_position(Vector3(0.6, 2.3, 0.4), Vector3(-1.9, 1.7, -2.3))
+	await create_timer(0.3).timeout
+	await process_frame
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_apunta.png")
+	cam.fov = 70
+	cam.look_at_from_position(Vector3(0, 2.2, 1.5), Vector3(0, 2.4, -6.0))
+	await process_frame
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_carteles.png")
+	cam.look_at_from_position(Vector3(5.5, 2.2, 0), Vector3(-8, 2.4, -1.0))
+	await process_frame
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_pared_izq.png")
 	quit()

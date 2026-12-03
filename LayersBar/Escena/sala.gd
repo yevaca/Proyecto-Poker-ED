@@ -5,6 +5,8 @@ extends Node3D
 ## ambos es el chiste. Todo se arma por codigo: formas basicas, texturas
 ## generadas con ruido (mugre, manchas, goteras) y luces con parpadeo.
 ##
+## Cada jugador tiene su propia pistola realista sobre la mesa.
+##
 ## Efectos extra (niebla volumetrica, oclusion ambiental, brillo) se activan en el
 ## modo grafico potente; en el modo compatible simplemente no se ven.
 
@@ -16,9 +18,10 @@ const FONDO := 6.5       # medio largo (z)
 const ALTURA := 4.2
 
 var personajes: Array = []     # Personaje por asiento
-var revolver: Node3D
-var cilindro: Node3D
-var bandera: Node3D            # la banderita "BANG!"
+var foco_suspenso: SpotLight3D  # luz dramatica sobre quien va a disparar
+var armas: Array = []          # Pistola de cada jugador
+var _pos_reposo: Array = []
+var _rot_reposo: Array = []
 var lampara: SpotLight3D
 var _t := 0.0
 var _sig_parpadeo := 2.0
@@ -34,7 +37,6 @@ func construir(n: int, disenos: Array) -> void:
 	_mobiliario()
 	_decoracion()
 	_polvo()
-	_revolver()
 	for i in range(n):
 		var p := Personaje.new(disenos[i])
 		var ang := PI / 2.0 + TAU * float(i) / float(n)
@@ -42,6 +44,7 @@ func construir(n: int, disenos: Array) -> void:
 		p.rotation.y = atan2(p.position.x, p.position.z)   # su cara esta en -z: mira al centro
 		add_child(p)
 		personajes.append(p)
+	_armas(n)
 	set_process(true)
 
 
@@ -282,15 +285,7 @@ func _mobiliario() -> void:
 
 
 func _decoracion() -> void:
-	# Cartel de cumpleanos caido y carteles satiricos en la pared del fondo.
-	_cartel("¡FELIZ CUMPLE", Vector3(-1.9, 3.65, -FONDO + 0.05), 0.0, 110, Color("d9c27a"))
-	_cartel("AÑOS!", Vector3(1.9, 3.4, -FONDO + 0.05), -18.0, 110, Color("d9c27a"))
-	var izq := _cartel("¡DIVERSIÓN PARA TODA LA FAMILIA!", Vector3(-ANCHO + 0.06, 2.4, 0.0), 2.0, 60, Color("e6e0cf"))
-	izq.rotation_degrees.y = 90
-	var der := _cartel("PROHIBIDO LLORAR", Vector3(ANCHO - 0.06, 2.4, 0.0), -3.0, 70, Color("c9604a"))
-	der.rotation_degrees.y = -90
-	var der2 := _cartel("(no se aceptan reclamos)", Vector3(ANCHO - 0.06, 2.0, 0.0), -3.0, 32, Color("a8a290"))
-	der2.rotation_degrees.y = -90
+	_carteles()
 	# Guirnalda de munequitos de papel, caida en curva.
 	var torso := Personaje.caja(0.12, 0.2, 0.01)
 	var cab := Personaje.esfera(0.06)
@@ -356,18 +351,188 @@ func _decoracion() -> void:
 	add_child(mmi)
 
 
-func _cartel(texto: String, pos: Vector3, rot_z: float, tam: int, c: Color) -> Label3D:
+func _fuente(nombre: String) -> Font:
+	return load("res://fuentes/carteles/%s.woff2" % nombre)
+
+
+## Pone `nodo` sobre una pared: "fondo", "izq" o "der". `u` es la posicion a lo
+## largo de la pared y `y` la altura.
+func _pared(nodo: Node3D, pared: String, u: float, y: float, sobre: float = 0.05) -> void:
+	add_child(nodo)
+	match pared:
+		"fondo":
+			nodo.position = Vector3(u, y, -FONDO + sobre)
+		"izq":
+			nodo.position = Vector3(-ANCHO + sobre, y, u)
+			nodo.rotation_degrees.y = 90
+		"der":
+			nodo.position = Vector3(ANCHO - sobre, y, u)
+			nodo.rotation_degrees.y = -90
+
+
+func _carteles() -> void:
+	# Pancarta de cumpleanos, rota: una mitad cuelga de lado y la otra caida.
+	_pared(Cartel.crear("¡FELIZ CUMPLE", _fuente("pacifico"), 4.2, 0.62, 0.35, 4.0,
+			Color("d4a62a"), Color("7a1530"), Color("3a2a10"), true), "fondo", -3.3, 3.55)
+	_pared(Cartel.crear("AÑOS!", _fuente("pacifico"), 1.7, 0.62, 0.1, -38.0,
+			Color("d4a62a"), Color("7a1530"), Color("3a2a10")), "fondo", 1.2, 3.0)
+	# Cartel de madera con tipografia de historieta, arqueado hacia arriba.
+	_pared(Cartel.crear("¡DIVERSIÓN PARA TODA LA FAMILIA!", _fuente("bangers"), 5.2, 0.7, -0.25, 1.5,
+			Color("2d86c4"), Color("ffe14a"), Color("10304a")), "izq", 0.3, 3.0)
+	# Letrero escrito a mano con marcador, muy caido.
+	_pared(Cartel.crear("PROHIBIDO LLORAR", _fuente("permanent-marker"), 3.6, 0.7, 0.55, -3.0,
+			Color("efe6d0"), Color("c0281f"), Color("5a4a30"), true), "der", 0.2, 3.1)
+	_pared(Cartel.crear("(no se aceptan reclamos)", _fuente("special-elite"), 2.6, 0.32, 0.0, 6.0,
+			Color("c8c1ae"), Color("2a2a2a"), Color("5a4a30")), "der", 0.3, 2.2)
+	_pared(Cartel.crear("HOY: PIZZA GRATIS*", _fuente("chewy"), 2.8, 0.55, 0.15, -5.0,
+			Color("e8a03a"), Color("ffffff"), Color("4a2a10")), "izq", -4.0, 2.6)
+	_pared(Cartel.crear("*no hay pizza", _fuente("special-elite"), 1.3, 0.26, 0.0, -2.0,
+			Color("c8c1ae"), Color("2a2a2a"), Color("5a4a30")), "izq", -3.4, 2.15)
+	# Carteles de "se busca" (cada uno con su cara dibujada y su gracia).
+	var datos := [
+		["fondo", -5.6, 2.1, -4.0, 0, "El que tiene la bala", "RECOMPENSA: 1 PIZZA"],
+		["fondo", 5.4, 2.2, 5.0, 1, "Tío Beto (mentiroso)", "RECOMPENSA: UN ABRAZO"],
+		["izq", 3.8, 2.0, 3.0, 2, "Quien se robó el pastel", "RECOMPENSA: PASTEL"],
+		["izq", -1.2, 1.9, -6.0, 4, "El payaso (no vino)", "RECOMPENSA: NINGUNA"],
+		["der", -3.6, 2.0, -3.0, 3, "Alguien con cartas buenas", "RECOMPENSA: UNA RONDA MÁS"],
+		["der", 4.0, 2.1, 6.0, 1, "Cumpleañero fugitivo", "RECOMPENSA: UN GLOBO"],
+	]
+	for d in datos:
+		_pared(_afiche(d[5], d[6], d[4], d[3]), d[0], d[1], d[2])
+	# Reloj detenido, letrero de salida y cuadro de "empleado del mes".
+	_pared(_reloj(), "izq", -2.6, 3.3)
+	_pared(_salida(), "der", -5.2, 3.5)
+	_pared(_empleado_mes(), "fondo", -6.4, 2.3)
+
+
+## Cartel de "se busca": papel envejecido, cara dibujada en tinta y tres textos.
+func _afiche(nombre: String, premio: String, cara: int, inclinacion: float) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.rotation_degrees.z = inclinacion
+	var papel := MeshInstance3D.new()
+	papel.mesh = Personaje.caja(1.05, 1.45, 0.01)
+	var t_papel := _tex_tela(Color("c9ad7a"), Color("6b4a24"))
+	var m_papel := _mat_tex(t_papel, Vector3(1, 1, 1), 0.95)
+	m_papel.emission_enabled = true
+	m_papel.emission_texture = t_papel
+	m_papel.emission_energy_multiplier = 0.35
+	papel.material_override = m_papel
+	raiz.scale = Vector3.ONE * 1.35
+	raiz.add_child(papel)
+	var tinta := Color("3a2a1a")
+	_texto_en(raiz, "SE BUSCA", "rye", Vector3(0, 0.54, 0.008), 0.0036, tinta)
+	_texto_en(raiz, nombre, "special-elite", Vector3(0, -0.22, 0.008), 0.0017, tinta)
+	_texto_en(raiz, premio, "chewy", Vector3(0, -0.52, 0.008), 0.0021, Color("7a1f1f"))
+	# Retrato: cabeza ovalada, ojos y boca, con un rasgo distinto por cartel.
+	var cab := Personaje.esfera(0.26)
+	var m_tinta := Personaje._mat(tinta, 0.9)
+	var m_piel := Personaje._mat(Color("e2c690"), 0.9)
+	_forma(raiz, cab, m_piel, Vector3(0, 0.12, 0.012), Vector3(1.0, 1.2, 0.02))
+	for l in [-1, 1]:
+		_forma(raiz, Personaje.esfera(0.035), m_tinta, Vector3(0.09 * l, 0.17, 0.02), Vector3(1, 1.3, 0.1))
+	_forma(raiz, Personaje.arco(0.16, 0.03, 0.02), m_tinta, Vector3(0, 0.0, 0.02), Vector3.ONE)
+	match cara:
+		0:   # sombrero vaquero
+			_forma(raiz, Personaje.esfera(0.42), m_tinta, Vector3(0, 0.37, 0.014), Vector3(1.0, 0.16, 0.05))
+			_forma(raiz, Personaje.esfera(0.2), m_tinta, Vector3(0, 0.44, 0.014), Vector3(1.0, 0.9, 0.05))
+		1:   # bigote enorme
+			_forma(raiz, Personaje.arco(0.3, -0.04, 0.05), m_tinta, Vector3(0, 0.06, 0.02), Vector3.ONE)
+		2:   # dos coletas
+			for l in [-1, 1]:
+				_forma(raiz, Personaje.esfera(0.09), m_tinta, Vector3(0.3 * l, 0.2, 0.014), Vector3(1, 1.4, 0.05))
+		3:   # nariz grande y calvo
+			_forma(raiz, Personaje.esfera(0.06), m_tinta, Vector3(0, 0.1, 0.022), Vector3(1, 1.3, 0.1))
+		4:   # pelo parado
+			for k in range(5):
+				_forma(raiz, Personaje.esfera(0.05), m_tinta, Vector3(-0.16 + 0.08 * k, 0.38 + 0.04 * (k % 2), 0.014), Vector3(0.7, 2.0, 0.05))
+	# Esquina doblada.
+	var dob := MeshInstance3D.new()
+	dob.mesh = Personaje.caja(0.16, 0.16, 0.012)
+	dob.material_override = Personaje._mat(Color("a88c5a"), 0.9)
+	dob.position = Vector3(0.45, -0.64, 0.012)
+	dob.rotation_degrees.z = 45
+	raiz.add_child(dob)
+	return raiz
+
+
+func _forma(padre: Node3D, mesh: Mesh, mat: Material, pos: Vector3, esc: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.scale = esc
+	padre.add_child(mi)
+	return mi
+
+
+func _texto_en(padre: Node3D, texto: String, fuente: String, pos: Vector3, pixel: float, c: Color) -> void:
 	var l := Label3D.new()
 	l.text = texto
-	l.font_size = tam
-	l.pixel_size = 0.01
+	l.font = _fuente(fuente)
+	l.font_size = 64
+	l.pixel_size = pixel
 	l.modulate = c
-	l.outline_size = 10
-	l.outline_modulate = Color("120c0c")
+	l.outline_size = 0
 	l.position = pos
-	l.rotation_degrees.z = rot_z
-	add_child(l)
-	return l
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.width = 900.0 if pixel < 0.003 else 500.0
+	padre.add_child(l)
+
+
+func _reloj() -> Node3D:
+	var r := Node3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.42
+	c.bottom_radius = 0.42
+	c.height = 0.05
+	_forma(r, c, Personaje._mat(Color("e8e0c8"), 0.5), Vector3.ZERO, Vector3.ONE).rotation_degrees.x = 90
+	var aro := TorusMesh.new()
+	aro.inner_radius = 0.4
+	aro.outer_radius = 0.46
+	_forma(r, aro, Personaje._mat(Color("3a2a1c"), 0.6), Vector3(0, 0, 0.0), Vector3.ONE).rotation_degrees.x = 90
+	var negro := Personaje._mat(Color("1a1a1a"), 0.6)
+	_forma(r, Personaje.caja(0.03, 0.28, 0.01), negro, Vector3(0.0, 0.12, 0.03), Vector3.ONE)    # minutero (12)
+	var h := _forma_ret(r, Personaje.caja(0.035, 0.2, 0.01), negro, Vector3(0.1, -0.05, 0.03))
+	h.rotation_degrees.z = 55
+	_texto_en(r, "¡HORA DE LA FIESTA!", "chewy", Vector3(0, -0.62, 0.0), 0.0022, Color("e8e0c8"))
+	return r
+
+
+func _forma_ret(padre: Node3D, mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	padre.add_child(mi)
+	return mi
+
+
+func _salida() -> Node3D:
+	var r := Node3D.new()
+	var m := Personaje._mat(Color("1fa84f"), 0.4)
+	m.emission_enabled = true
+	m.emission = Color("1fa84f")
+	m.emission_energy_multiplier = 1.4
+	_forma(r, Personaje.caja(0.9, 0.34, 0.06), m, Vector3.ZERO, Vector3.ONE)
+	_texto_en(r, "SALIDA", "fredoka", Vector3(0, 0, 0.04), 0.0032, Color("ffffff"))
+	var om := OmniLight3D.new()
+	om.light_color = Color("3dff7a")
+	om.light_energy = 0.5
+	om.omni_range = 3.0
+	om.position = Vector3(0, -0.2, 0.4)
+	r.add_child(om)
+	return r
+
+
+func _empleado_mes() -> Node3D:
+	var r := Node3D.new()
+	_forma(r, Personaje.caja(0.95, 1.2, 0.04), Personaje._mat(Color("4a3020"), 0.7), Vector3.ZERO, Vector3.ONE)
+	_forma(r, Personaje.caja(0.8, 1.05, 0.02), Personaje._mat(Color("d9cfb8"), 0.9), Vector3(0, 0, 0.03), Vector3.ONE)
+	_texto_en(r, "EMPLEADO DEL MES", "fredoka", Vector3(0, 0.38, 0.045), 0.0032, Color("2a2a2a"))
+	_forma(r, Personaje.esfera(0.2), Personaje._mat(Color("8a8a8a"), 0.9), Vector3(0, 0.05, 0.045), Vector3(1, 1.2, 0.05))   # silueta
+	_texto_en(r, "(vacante)", "special-elite", Vector3(0, -0.42, 0.045), 0.0022, Color("2a2a2a"))
+	return r
+
 
 
 func _polvo() -> void:
@@ -402,87 +567,73 @@ func _polvo() -> void:
 
 
 # ---------------------------------------------------------------------------
-#  Revolver de juguete (colores vivos: tambien contrasta con el salon)
+#  Una pistola por jugador (realista), sobre la mesa frente a su dueno
 # ---------------------------------------------------------------------------
 
-func _revolver() -> void:
-	revolver = Node3D.new()
-	revolver.position = Vector3(0, ALTO_MESA + 0.2, 0)
-	revolver.scale = Vector3.ONE * 1.3
-	add_child(revolver)
-	var cuerpo := MeshInstance3D.new()
-	cuerpo.mesh = Personaje.caja(0.12, 0.16, 0.5)
-	cuerpo.material_override = Personaje._mat(Color("2b8cff"), 0.3)
-	cuerpo.position = Vector3(0, 0, 0.1)
-	revolver.add_child(cuerpo)
-	var cano := CylinderMesh.new()
-	cano.top_radius = 0.035
-	cano.bottom_radius = 0.035
-	cano.height = 0.45
-	var c := MeshInstance3D.new()
-	c.mesh = cano
-	c.material_override = Personaje._mat(Color("e8e8e8"), 0.3)
-	c.rotation_degrees.x = 90
-	c.position = Vector3(0, 0.04, -0.35)
-	revolver.add_child(c)
-	var m := MeshInstance3D.new()
-	m.mesh = Personaje.caja(0.1, 0.25, 0.1)
-	m.material_override = Personaje._mat(Color("ff3b3b"), 0.3)
-	m.position = Vector3(0, -0.15, 0.3)
-	m.rotation_degrees.x = -15
-	revolver.add_child(m)
-	cilindro = Node3D.new()
-	revolver.add_child(cilindro)
-	var tam := CylinderMesh.new()
-	tam.top_radius = 0.11
-	tam.bottom_radius = 0.11
-	tam.height = 0.2
-	var tm := MeshInstance3D.new()
-	tm.mesh = tam
-	tm.material_override = Personaje._mat(Color("ffd60a"), 0.3)
-	tm.rotation_degrees.x = 90
-	cilindro.add_child(tm)
-	var hueco := CylinderMesh.new()
-	hueco.top_radius = 0.025
-	hueco.bottom_radius = 0.025
-	hueco.height = 0.21
-	for i in range(6):
-		var a := TAU * float(i) / 6.0
-		var h := MeshInstance3D.new()
-		h.mesh = hueco
-		h.material_override = Personaje._mat(Color("222222"), 0.8)
-		h.rotation_degrees.x = 90
-		h.position = Vector3(cos(a) * 0.065, sin(a) * 0.065, 0)
-		cilindro.add_child(h)
-	# Banderita "BANG!" que sale del canon.
-	bandera = Node3D.new()
-	bandera.position = Vector3(0, 0.04, -0.58)
-	bandera.scale = Vector3.ZERO
-	revolver.add_child(bandera)
-	var tl := MeshInstance3D.new()
-	tl.mesh = Personaje.caja(0.7, 0.4, 0.02)
-	var mt := Personaje._mat(Color("ff2e63"), 0.4)
-	mt.emission_enabled = true
-	mt.emission = Color("ff2e63")
-	tl.material_override = mt
-	tl.position = Vector3(0, 0.25, 0)
-	bandera.add_child(tl)
-	var lb := Label3D.new()
-	lb.text = "¡BANG!"
-	lb.font_size = 96
-	lb.pixel_size = 0.004
-	lb.modulate = Color("fff200")
-	lb.outline_size = 16
-	lb.position = Vector3(0, 0.25, 0.02)
-	bandera.add_child(lb)
+func _armas(n: int) -> void:
+	for i in range(n):
+		var p: Node3D = personajes[i]
+		var u := Vector3(p.position.x, 0, p.position.z).normalized()
+		var arma := Pistola.new()
+		arma.scale = Vector3.ONE * 1.4
+		arma.position = u * 1.25 + Vector3(0, ALTO_MESA + 0.1, 0)
+		arma.basis = Basis(Vector3.UP, atan2(u.x, u.z)) * Basis(Vector3.FORWARD, deg_to_rad(90))
+		add_child(arma)
+		armas.append(arma)
+		_pos_reposo.append(arma.position)
+		_rot_reposo.append(arma.basis)
 
 
-## Apunta el revolver hacia un asiento (gira alrededor del eje vertical).
-func apuntar_a(asiento: int, duracion: float = 0.6) -> void:
-	var p: Node3D = personajes[asiento]
-	var ang := atan2(-p.position.x, -p.position.z)    # el canon apunta a -z local
-	var t := create_tween()
-	t.tween_property(revolver, "rotation:y", ang, duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+## Posicion de la sien del personaje `i` y direccion desde la que le apuntan.
+func _sien(i: int) -> Dictionary:
+	var p: Node3D = personajes[i]
+	var cabeza := p.position + Vector3(0, 1.75, 0)
+	var u := Vector3(p.position.x, 0, p.position.z).normalized()
+	var lado := Vector3(-u.z, 0, u.x)          # a su derecha/izquierda
+	var pos := cabeza + lado * 0.62 + Vector3(0, 0.0, 0) - u * 0.1
+	var d := (cabeza - pos).normalized()
+	return {"pos": pos, "yaw": atan2(-d.x, -d.z)}
+
+
+## El arma del jugador `i` sube y apunta a su sien (suspenso del disparo).
+func apuntar_a_cabeza(i: int, duracion: float = 0.9) -> Tween:
+	var datos := _sien(i)
+	var arma: Pistola = armas[i]
+	_iluminar(i)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(arma, "position", datos["pos"], duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	var q := Basis(Vector3.UP, datos["yaw"]).get_rotation_quaternion()
+	t.tween_property(arma, "quaternion", q, duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	(personajes[i] as Personaje).cerrar_ojos(true)
+	return t
+
+
+## Foco de teatro sobre el jugador que se va a disparar (apaga un poco el resto).
+func _iluminar(i: int) -> void:
+	if foco_suspenso == null:
+		foco_suspenso = SpotLight3D.new()
+		foco_suspenso.spot_range = 9.0
+		foco_suspenso.spot_angle = 16.0
+		foco_suspenso.light_energy = 14.0
+		foco_suspenso.light_color = Color("fff0d0")
+		add_child(foco_suspenso)
+	var p: Node3D = personajes[i]
+	var u := Vector3(p.position.x, 0, p.position.z).normalized()
+	foco_suspenso.look_at_from_position(Vector3(0, 3.6, 0) + u * 0.4, p.position + Vector3(0, 1.7, 0) - u * 0.1, Vector3.UP)
+	foco_suspenso.visible = true
+
+
+## Vuelve el arma a su lugar sobre la mesa.
+func bajar_arma(i: int, duracion: float = 0.6) -> Tween:
+	var arma: Pistola = armas[i]
+	var t := create_tween().set_parallel(true)
+	t.tween_property(arma, "position", _pos_reposo[i], duracion).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(arma, "quaternion", (_rot_reposo[i] as Basis).get_rotation_quaternion(), duracion)
+	arma.ocultar_bandera()
+	if foco_suspenso:
+		foco_suspenso.visible = false
+	(personajes[i] as Personaje).cerrar_ojos(false)
+	return t
 
 
 func _process(dt: float) -> void:

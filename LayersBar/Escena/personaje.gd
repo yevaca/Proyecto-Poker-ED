@@ -156,17 +156,17 @@ func _peinado() -> void:
 		_m(esfera(r), c, pos, cabeza, 0.7).scale = esc
 	match int(_d["peinado"]):
 		0:   # corto con flequillo de lado
-			casco.call(0.4, Vector3(0, 0.1, 0.07), Vector3(1.0, 0.95, 1.0))
-			casco.call(0.18, Vector3(-0.17, 0.27, -0.2), Vector3(1.2, 0.6, 0.8))
+			casco.call(0.38, Vector3(0, 0.18, 0.12), Vector3(1.0, 0.95, 1.02))
+			casco.call(0.16, Vector3(-0.15, 0.36, -0.14), Vector3(1.3, 0.6, 0.8))
 		1:   # media melena
-			casco.call(0.4, Vector3(0, 0.1, 0.08), Vector3(1.0, 0.95, 1.0))
-			_m(capsula(0.2, 0.55), c, Vector3(0, -0.12, 0.22), cabeza, 0.7)
+			casco.call(0.38, Vector3(0, 0.18, 0.12), Vector3(1.0, 0.95, 1.02))
+			_m(capsula(0.2, 0.55), c, Vector3(0, -0.12, 0.24), cabeza, 0.7)
 		2:   # dos coletas
-			casco.call(0.4, Vector3(0, 0.1, 0.08), Vector3(1.0, 0.95, 1.0))
+			casco.call(0.38, Vector3(0, 0.18, 0.12), Vector3(1.0, 0.95, 1.02))
 			for l in [-1, 1]:
 				_m(capsula(0.09, 0.5), c, Vector3(0.36 * l, -0.12, 0.08), cabeza, 0.7)
 		3:   # rizos (afro)
-			casco.call(0.48, Vector3(0, 0.13, 0.08), Vector3(1.0, 0.9, 1.0))
+			casco.call(0.46, Vector3(0, 0.28, 0.16), Vector3(1.0, 0.92, 1.0))
 		4:   # casi calvo, canoso a los lados
 			for l in [-1, 1]:
 				casco.call(0.15, Vector3(0.3 * l, 0.0, 0.1), Vector3(0.6, 1.0, 1.0))
@@ -219,6 +219,13 @@ func festejar() -> void:
 		t.tween_property(cuerpo, "position:y", 0.55, 0.15)
 	for b in brazos:
 		b.rotation_degrees.x = -160.0
+
+
+## Cierra (o abre) los ojos del todo, p. ej. cuando le apuntan.
+func cerrar_ojos(si: bool) -> void:
+	for pa in parpados:
+		pa.scale.y = 1.0 if si else 0.05
+		pa.position.y = 0.035 if si else 0.1
 
 
 func parpadear() -> void:
