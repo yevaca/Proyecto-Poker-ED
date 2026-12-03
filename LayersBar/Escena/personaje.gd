@@ -1,129 +1,176 @@
 class_name Personaje
 extends Node3D
-## Personaje estilo "Mii" armado solo con formas basicas (esferas, capsulas,
-## cajas): cuerpo, cabeza, ojos, boca, pelo y brazos. Cuatro disenos propios
-## (colores y peinados distintos). Se sienta en una silla y mira al centro.
+## Personaje con estetica de avatar de consola de juegos de fiesta (estilo "Mii"),
+## de diseno PROPIO: cabeza grande y lisa, ojos de punto, cejas marcadas, nariz
+## pequena, sonrisa simple, manos redondas sin dedos, colores planos y limpios.
+## Cinco disenos distintos (piel, pelo, ropa, forma de cara, cejas y nariz), sin
+## accesorios. Se arma con formas basicas y se sienta en una silla.
 ##
-## Animaciones (con Tween): susto, alivio, caida de la silla y festejo.
+## Animaciones (Tween): susto, alivio, caida de la silla, festejo y parpadeo.
 
 const DISENOS := [
-	{"piel": Color("ffd2a8"), "ropa": Color("ff5a7a"), "pelo": Color("3b2416"), "peinado": 0},
-	{"piel": Color("e8b08a"), "ropa": Color("3fb4ff"), "pelo": Color("f2c230"), "peinado": 1},
-	{"piel": Color("ffe0c4"), "ropa": Color("7ed957"), "pelo": Color("d6336c"), "peinado": 2},
-	{"piel": Color("b9785a"), "ropa": Color("ffa630"), "pelo": Color("1c1c24"), "peinado": 3},
-	{"piel": Color("f7c9a0"), "ropa": Color("a06bff"), "pelo": Color("8a4b1f"), "peinado": 0},
+	{"piel": Color("f6c9a4"), "ropa": Color("e8453c"), "pantalon": Color("2f3140"), "pelo": Color("3a2416"), "peinado": 0, "cara": Vector3(1.0, 1.0, 0.95), "ceja": 1.0, "nariz": 1.0},
+	{"piel": Color("e0a57d"), "ropa": Color("2d7fd3"), "pantalon": Color("3b3a46"), "pelo": Color("e5b53a"), "peinado": 1, "cara": Vector3(1.08, 0.97, 0.95), "ceja": 0.7, "nariz": 0.8},
+	{"piel": Color("fbe0cc"), "ropa": Color("3fae5a"), "pantalon": Color("4b3b5c"), "pelo": Color("b53a6a"), "peinado": 2, "cara": Vector3(0.96, 1.06, 0.95), "ceja": 0.8, "nariz": 0.7},
+	{"piel": Color("a86b4a"), "ropa": Color("f0a02b"), "pantalon": Color("26262e"), "pelo": Color("17171c"), "peinado": 3, "cara": Vector3(1.04, 1.0, 0.95), "ceja": 1.3, "nariz": 1.3},
+	{"piel": Color("eab894"), "ropa": Color("8b5fd6"), "pantalon": Color("2c3e50"), "pelo": Color("8a8d93"), "peinado": 4, "cara": Vector3(1.0, 1.04, 0.95), "ceja": 1.1, "nariz": 1.1},
 ]
 
 var diseno := 0
-var cuerpo: Node3D          # todo lo que se inclina al caer
+var cuerpo: Node3D          # torso + cabeza + brazos (pivote en la cadera)
 var cabeza: Node3D
 var boca: MeshInstance3D
 var parpados: Array = []
 var brazos: Array = []
+var piernas: Array = []
 var silla: Node3D
 var _tween: Tween
+var _d: Dictionary
 
 
 func _init(p_diseno: int = 0) -> void:
 	diseno = p_diseno % DISENOS.size()
+	_d = DISENOS[diseno]
 	_construir()
 
 
-static func _mat(c: Color, brillo: float = 0.55) -> StandardMaterial3D:
+static func _mat(c: Color, rough: float = 0.5) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
-	m.roughness = brillo
+	m.roughness = rough
 	return m
 
 
-func _malla(mesh: Mesh, c: Color, pos: Vector3, padre: Node3D) -> MeshInstance3D:
+func _m(mesh: Mesh, c: Color, pos: Vector3, padre: Node3D, rough: float = 0.5) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = _mat(c)
+	mi.material_override = _mat(c, rough)
 	mi.position = pos
 	padre.add_child(mi)
 	return mi
 
 
-func _construir() -> void:
-	var d: Dictionary = DISENOS[diseno]
-	# --- silla ---
-	silla = Node3D.new()
-	add_child(silla)
-	var madera := Color("8a5a3c")
-	_malla(_caja(0.7, 0.08, 0.7), madera, Vector3(0, 0.45, 0), silla)
-	_malla(_caja(0.7, 0.8, 0.08), madera, Vector3(0, 0.9, 0.31), silla)
-	for dx in [-0.3, 0.3]:
-		for dz in [-0.3, 0.3]:
-			_malla(_caja(0.07, 0.45, 0.07), madera.darkened(0.2), Vector3(dx, 0.22, dz), silla)
-	# --- cuerpo (pivote en la cadera, para inclinarlo al caer) ---
-	cuerpo = Node3D.new()
-	cuerpo.position = Vector3(0, 0.55, 0)
-	silla.add_child(cuerpo)
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.27
-	torso.height = 0.85
-	_malla(torso, d["ropa"], Vector3(0, 0.4, 0), cuerpo)
-	for lado in [-1, 1]:   # brazos
-		var b := Node3D.new()
-		b.position = Vector3(0.32 * lado, 0.65, 0)
-		cuerpo.add_child(b)
-		var m := CapsuleMesh.new()
-		m.radius = 0.09
-		m.height = 0.55
-		_malla(m, d["ropa"].darkened(0.1), Vector3(0, -0.2, -0.1), b)
-		_malla(_esfera(0.1), d["piel"], Vector3(0, -0.5, -0.2), b)
-		b.rotation_degrees.x = -50
-		brazos.append(b)
-	# --- cabeza ---
-	cabeza = Node3D.new()
-	cabeza.position = Vector3(0, 1.15, 0)
-	cuerpo.add_child(cabeza)
-	_malla(_esfera(0.34), d["piel"], Vector3.ZERO, cabeza)
-	for lado in [-1, 1]:
-		_malla(_esfera(0.075), Color.WHITE, Vector3(0.14 * lado, 0.05, -0.29), cabeza)
-		_malla(_esfera(0.04), Color("1b1b1b"), Vector3(0.14 * lado, 0.05, -0.355), cabeza)
-		var p := _malla(_esfera(0.082), d["piel"], Vector3(0.14 * lado, 0.05, -0.292), cabeza)
-		p.scale = Vector3(1, 0.05, 1)    # parpado (abierto = aplastado)
-		p.position.y = 0.13
-		parpados.append(p)
-		_malla(_esfera(0.05), Color("ff8fa3"), Vector3(0.22 * lado, -0.08, -0.25), cabeza).scale = Vector3(1, 0.6, 0.4)  # mejilla
-	var bc := SphereMesh.new()
-	bc.radius = 0.09
-	bc.height = 0.18
-	boca = _malla(bc, Color("8c1c2c"), Vector3(0, -0.14, -0.31), cabeza)
-	boca.scale = Vector3(1.0, 0.35, 0.35)
-	_peinado(d)
-
-
-func _peinado(d: Dictionary) -> void:
-	var c: Color = d["pelo"]
-	match d["peinado"]:
-		0:   # casquete
-			var m := _malla(_esfera(0.36), c, Vector3(0, 0.08, 0.04), cabeza)
-			m.scale = Vector3(1, 0.8, 1)
-		1:   # copete
-			_malla(_esfera(0.35), c, Vector3(0, 0.1, 0.05), cabeza).scale = Vector3(1, 0.7, 1)
-			_malla(_esfera(0.16), c, Vector3(0, 0.36, -0.1), cabeza)
-		2:   # dos colitas
-			_malla(_esfera(0.35), c, Vector3(0, 0.1, 0.05), cabeza).scale = Vector3(1, 0.75, 1)
-			for l in [-1, 1]:
-				_malla(_esfera(0.14), c, Vector3(0.36 * l, 0.1, 0.1), cabeza)
-		3:   # afro
-			_malla(_esfera(0.46), c, Vector3(0, 0.15, 0.1), cabeza)
-
-
-func _esfera(r: float) -> SphereMesh:
+static func esfera(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
+	s.radial_segments = 32
+	s.rings = 16
 	return s
 
 
-func _caja(x: float, y: float, z: float) -> BoxMesh:
+static func capsula(r: float, h: float) -> CapsuleMesh:
+	var c := CapsuleMesh.new()
+	c.radius = r
+	c.height = h
+	return c
+
+
+static func caja(x: float, y: float, z: float) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = Vector3(x, y, z)
 	return b
+
+
+## Cinta curva (para sonrisas y cejas): arco de `ancho` con `curva` (positivo =
+## sonrisa) y grosor `g`, en el plano XY mirando a -Z.
+static func arco(ancho: float, curva: float, g: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var n := 12
+	for i in range(n + 1):
+		var t := float(i) / n * 2.0 - 1.0
+		var x := t * ancho * 0.5
+		var y := -curva * (1.0 - t * t)    # extremos arriba, centro abajo = sonrisa
+		st.set_normal(Vector3(0, 0, -1))
+		st.add_vertex(Vector3(x, y + g * 0.5, 0))
+		st.set_normal(Vector3(0, 0, -1))
+		st.add_vertex(Vector3(x, y - g * 0.5, 0))
+	return st.commit()
+
+
+func _construir() -> void:
+	# --- silla de madera de restaurante ---
+	silla = Node3D.new()
+	add_child(silla)
+	var madera := Color("6b4430")
+	_m(caja(0.62, 0.07, 0.62), madera, Vector3(0, 0.46, 0), silla, 0.9)
+	_m(caja(0.62, 0.7, 0.07), madera, Vector3(0, 0.85, 0.29), silla, 0.9)
+	for dx in [-0.27, 0.27]:
+		for dz in [-0.27, 0.27]:
+			_m(caja(0.06, 0.46, 0.06), madera.darkened(0.25), Vector3(dx, 0.23, dz), silla, 0.9)
+	# --- piernas sentadas: muslo horizontal y espinilla hacia abajo ---
+	for lado in [-1, 1]:
+		var p := Node3D.new()
+		p.position = Vector3(0.13 * lado, 0.58, 0.05)
+		silla.add_child(p)
+		_m(capsula(0.1, 0.5), _d["pantalon"], Vector3(0, 0, -0.2), p).rotation_degrees.x = 90
+		var esp := _m(capsula(0.09, 0.5), _d["pantalon"], Vector3(0, -0.22, -0.42), p)
+		_m(esfera(0.11), Color("e8e8e8"), Vector3(0, -0.46, -0.45), p).scale = Vector3(1, 0.7, 1.3)  # zapato
+		piernas.append(p)
+		esp.name = "esp"
+	# --- cuerpo ---
+	cuerpo = Node3D.new()
+	cuerpo.position = Vector3(0, 0.55, 0.05)
+	silla.add_child(cuerpo)
+	_m(capsula(0.25, 0.78), _d["ropa"], Vector3(0, 0.36, 0), cuerpo)
+	for lado in [-1, 1]:
+		var b := Node3D.new()
+		b.position = Vector3(0.3 * lado, 0.6, 0)
+		cuerpo.add_child(b)
+		_m(capsula(0.065, 0.5), _d["ropa"].darkened(0.08), Vector3(0.04 * lado, -0.2, -0.08), b).rotation_degrees.z = 8 * lado
+		_m(esfera(0.1), Color("fafafa"), Vector3(0.07 * lado, -0.47, -0.17), b)   # mano redonda (guante liso)
+		b.rotation_degrees.x = -55
+		brazos.append(b)
+	# --- cabeza ---
+	cabeza = Node3D.new()
+	cabeza.position = Vector3(0, 1.1, 0)
+	cuerpo.add_child(cabeza)
+	var cara: MeshInstance3D = _m(esfera(0.36), _d["piel"], Vector3.ZERO, cabeza, 0.4)
+	cara.scale = _d["cara"]
+	for lado in [-1, 1]:
+		var ojo := _m(esfera(0.035), Color("111111"), Vector3(0.12 * lado, 0.02, -0.335), cabeza, 0.2)
+		ojo.scale = Vector3(1, 1.5, 0.5)
+		var pa := _m(esfera(0.045), _d["piel"], Vector3(0.12 * lado, 0.1, -0.33), cabeza, 0.4)
+		pa.scale = Vector3(1, 0.05, 0.6)     # parpado: abierto = aplastado
+		parpados.append(pa)
+		var ce := MeshInstance3D.new()
+		ce.mesh = arco(0.16 * _d["ceja"], -0.012, 0.035 * _d["ceja"])
+		ce.material_override = _mat(_d["pelo"].darkened(0.2), 0.6)
+		ce.position = Vector3(0.12 * lado, 0.1, -0.345)
+		ce.rotation_degrees.z = -8 * lado
+		cabeza.add_child(ce)
+	var nar := _m(esfera(0.04 * _d["nariz"]), _d["piel"].darkened(0.12), Vector3(0, -0.04, -0.36), cabeza, 0.4)
+	nar.scale = Vector3(1, 0.8, 0.8)
+	boca = MeshInstance3D.new()
+	boca.mesh = arco(0.16, 0.04, 0.03)
+	boca.material_override = _mat(Color("7a1f2b"), 0.4)
+	boca.position = Vector3(0, -0.15, -0.335)
+	cabeza.add_child(boca)
+	_peinado()
+
+
+func _peinado() -> void:
+	var c: Color = _d["pelo"]
+	var casco := func(r: float, pos: Vector3, esc: Vector3) -> void:
+		_m(esfera(r), c, pos, cabeza, 0.7).scale = esc
+	match int(_d["peinado"]):
+		0:   # corto con flequillo de lado
+			casco.call(0.4, Vector3(0, 0.1, 0.07), Vector3(1.0, 0.95, 1.0))
+			casco.call(0.18, Vector3(-0.17, 0.27, -0.2), Vector3(1.2, 0.6, 0.8))
+		1:   # media melena
+			casco.call(0.4, Vector3(0, 0.1, 0.08), Vector3(1.0, 0.95, 1.0))
+			_m(capsula(0.2, 0.55), c, Vector3(0, -0.12, 0.22), cabeza, 0.7)
+		2:   # dos coletas
+			casco.call(0.4, Vector3(0, 0.1, 0.08), Vector3(1.0, 0.95, 1.0))
+			for l in [-1, 1]:
+				_m(capsula(0.09, 0.5), c, Vector3(0.36 * l, -0.12, 0.08), cabeza, 0.7)
+		3:   # rizos (afro)
+			casco.call(0.48, Vector3(0, 0.13, 0.08), Vector3(1.0, 0.9, 1.0))
+		4:   # casi calvo, canoso a los lados
+			for l in [-1, 1]:
+				casco.call(0.15, Vector3(0.3 * l, 0.0, 0.1), Vector3(0.6, 1.0, 1.0))
+			casco.call(0.25, Vector3(0, 0.22, 0.2), Vector3(1.2, 0.5, 1.0))
 
 
 func _nuevo_tween() -> Tween:
@@ -133,49 +180,47 @@ func _nuevo_tween() -> Tween:
 	return _tween
 
 
-## Ojos y boca abiertos de susto, con temblor.
+## Sorpresa exagerada: boca en "o" y temblor de cabeza.
 func susto() -> void:
-	boca.scale = Vector3(0.8, 1.1, 0.5)
+	boca.mesh = arco(0.1, 0.0, 0.1)
 	var t := _nuevo_tween()
 	for i in range(8):
 		t.tween_property(cabeza, "rotation_degrees:z", 6.0 if i % 2 == 0 else -6.0, 0.04)
 	t.tween_property(cabeza, "rotation_degrees:z", 0.0, 0.05)
 
 
-## Suspiro de alivio (click sin bala): cabeza hacia abajo y sonrisa.
+## Alivio (click sin bala): suspiro con la cabeza hacia abajo.
 func alivio() -> void:
-	boca.scale = Vector3(1.3, 0.3, 0.35)
+	boca.mesh = arco(0.2, 0.06, 0.03)
 	var t := _nuevo_tween()
-	t.tween_property(cabeza, "rotation_degrees:x", 25.0, 0.3)
+	t.tween_property(cabeza, "rotation_degrees:x", 22.0, 0.3)
 	t.tween_property(cabeza, "rotation_degrees:x", 0.0, 0.4)
 
 
 func normal() -> void:
-	boca.scale = Vector3(1.0, 0.35, 0.35)
+	boca.mesh = arco(0.16, 0.04, 0.03)
 	cabeza.rotation_degrees = Vector3.ZERO
 
 
-## Se cae de espaldas de la silla (bang de bandera, nada de sangre).
+## Se cae de espaldas con la silla (la bandera de "BANG", nada de sangre).
 func caer() -> void:
 	var t := _nuevo_tween().set_parallel(true)
 	t.tween_property(silla, "rotation_degrees:x", 100.0, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(silla, "position:y", -0.15, 0.7)
-	t.tween_property(silla, "position:z", position.z * 0.0 + 0.5, 0.7)
 	for b in brazos:
 		t.tween_property(b, "rotation_degrees:x", -150.0, 0.4)
 
 
-## Brinquito de alegria (gano o sobrevivio).
+## Brinquitos de alegria con los brazos arriba.
 func festejar() -> void:
 	var t := _nuevo_tween()
 	for i in range(3):
-		t.tween_property(cuerpo, "position:y", 0.8, 0.15)
+		t.tween_property(cuerpo, "position:y", 0.75, 0.15)
 		t.tween_property(cuerpo, "position:y", 0.55, 0.15)
 	for b in brazos:
 		b.rotation_degrees.x = -160.0
 
 
-## Parpadeo.
 func parpadear() -> void:
 	var t := create_tween()
 	for p in parpados:
@@ -184,7 +229,7 @@ func parpadear() -> void:
 		t.parallel().tween_property(p, "scale:y", 0.05, 0.08).set_delay(0.08)
 
 
-## Resalta al jugador que tiene el turno (se asoma un poco).
+## Resalta al jugador con el turno.
 func resaltar(si: bool) -> void:
 	var t := create_tween()
-	t.tween_property(cuerpo, "scale", Vector3.ONE * (1.08 if si else 1.0), 0.15)
+	t.tween_property(cuerpo, "scale", Vector3.ONE * (1.07 if si else 1.0), 0.15)
