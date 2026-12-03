@@ -149,27 +149,98 @@ func _construir() -> void:
 	_peinado()
 
 
+## Pelo de cada diseno. Casi todos se arman con un "casco" de pelo que sigue la
+## forma EXACTA de la cabeza y termina en una linea de nacimiento limpia (ver
+## _casco_pelo); luego se le agregan detalles (coletas, rizos, etc.).
 func _peinado() -> void:
 	var c: Color = _d["pelo"]
-	var casco := func(r: float, pos: Vector3, esc: Vector3) -> void:
-		_m(esfera(r), c, pos, cabeza, 0.7).scale = esc
+	var f: Vector3 = _d["cara"]
+	var rad := Vector3(0.36 * f.x, 0.36 * f.y, 0.36 * f.z)      # radios de la cabeza
+	# Orejas (las ve quien lleva el pelo corto).
+	if int(_d["peinado"]) in [0, 4]:
+		for l in [-1, 1]:
+			var o := _m(esfera(0.06), _d["piel"], Vector3(rad.x * 0.98 * l, -0.02, 0.03), cabeza, 0.4)
+			o.scale = Vector3(0.5, 1.0, 0.8)
 	match int(_d["peinado"]):
-		0:   # corto con flequillo de lado
-			casco.call(0.38, Vector3(0, 0.18, 0.12), Vector3(1.0, 0.95, 1.02))
-			casco.call(0.16, Vector3(-0.15, 0.36, -0.14), Vector3(1.3, 0.6, 0.8))
+		0:   # corto con raya al lado
+			_casco_pelo(rad, c, {"puff": 1.07, "frente": 58.0, "lados": 84.0, "nuca": 104.0, "raya": 14.0})
 		1:   # media melena
-			casco.call(0.38, Vector3(0, 0.18, 0.12), Vector3(1.0, 0.95, 1.02))
-			_m(capsula(0.2, 0.55), c, Vector3(0, -0.12, 0.24), cabeza, 0.7)
+			_casco_pelo(rad, c, {"puff": 1.1, "frente": 57.0, "lados": 118.0, "nuca": 135.0, "raya": -8.0})
 		2:   # dos coletas
-			casco.call(0.38, Vector3(0, 0.18, 0.12), Vector3(1.0, 0.95, 1.02))
+			_casco_pelo(rad, c, {"puff": 1.08, "frente": 56.0, "lados": 94.0, "nuca": 128.0})
 			for l in [-1, 1]:
-				_m(capsula(0.09, 0.5), c, Vector3(0.36 * l, -0.12, 0.08), cabeza, 0.7)
+				var co := _m(capsula(0.085, 0.5), c, Vector3(rad.x * 0.95 * l, -0.12, 0.1), cabeza, 0.6)
+				co.rotation_degrees.z = -14 * l
+				var pu := _m(esfera(0.085), c, Vector3(rad.x * 0.88 * l, 0.12, 0.1), cabeza, 0.6)
+				pu.scale = Vector3(1, 1, 1)
 		3:   # rizos (afro)
-			casco.call(0.46, Vector3(0, 0.28, 0.16), Vector3(1.0, 0.92, 1.0))
-		4:   # casi calvo, canoso a los lados
-			for l in [-1, 1]:
-				casco.call(0.15, Vector3(0.3 * l, 0.0, 0.1), Vector3(0.6, 1.0, 1.0))
-			casco.call(0.25, Vector3(0, 0.22, 0.2), Vector3(1.2, 0.5, 1.0))
+			_casco_pelo(rad, c, {"puff": 1.42, "frente": 50.0, "lados": 104.0, "nuca": 138.0, "ondas": 0.05, "borde": 1.12})
+		4:   # calvo arriba, canoso a los lados
+			_casco_pelo(rad, c, {"puff": 1.06, "frente": 78.0, "lados": 108.0, "nuca": 120.0, "minimo": 76.0, "atras": true})
+
+
+## Casco de pelo: la mitad de arriba de un elipsoide un poco mayor que la cabeza,
+## recortada por una LINEA DE NACIMIENTO (angulo desde la coronilla) que depende
+## de hacia donde mire: `frente`, `lados` y `nuca` en grados. Cerca del borde el
+## casco baja hasta tocar la cabeza, asi no queda flotando ni se ve "pegado".
+##   puff   grosor/volumen del pelo      raya   asimetria de la linea de la frente
+##   minimo angulo desde donde empieza (deja la coronilla pelada)
+##   atras  solo detras de las orejas (calvo arriba)
+##   ondas  rizos/abultamientos          borde  grosor en el borde (1 = a ras)
+func _casco_pelo(rad: Vector3, color: Color, cfg: Dictionary) -> void:
+	var puff: float = cfg.get("puff", 1.08)
+	var th_f: float = deg_to_rad(cfg.get("frente", 60.0))
+	var th_l: float = deg_to_rad(cfg.get("lados", 90.0))
+	var th_n: float = deg_to_rad(cfg.get("nuca", 110.0))
+	var th_0: float = deg_to_rad(cfg.get("minimo", 0.0))
+	var raya: float = deg_to_rad(cfg.get("raya", 0.0))
+	var ondas: float = cfg.get("ondas", 0.0)
+	var borde: float = cfg.get("borde", 1.015)
+	var cols := 56
+	var filas := 16
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts: Array = []
+	var nrm: Array = []
+	var vacia: Array = []      # columnas sin pelo (grosor casi cero)
+	for j in range(cols + 1):
+		var ph := TAU * float(j) / cols            # 0 = frente (-z), PI/2 = +x
+		var cf := cos(ph)
+		var lim := th_l
+		if cfg.get("atras", false):
+			lim = lerpf(th_0, th_n, smoothstep(-0.15, 0.45, -cf))      # solo herradura detras de las orejas
+		elif cf >= 0.0:
+			lim = lerpf(th_l, th_f + raya * sin(ph), pow(cf, 0.8))
+		else:
+			lim = lerpf(th_l, th_n, pow(-cf, 0.8))
+		var fila: Array = []
+		var nfila: Array = []
+		for i in range(filas + 1):
+			var u := float(i) / filas
+			var th := lerpf(th_0, lim, u)
+			var k := lerpf(puff, borde, smoothstep(0.55, 1.0, u))
+			if ondas > 0.0:
+				k += ondas * sin(ph * 9.0) * sin(th * 9.0) * (1.0 - smoothstep(0.8, 1.0, u))
+			var pos := Vector3(rad.x * k * sin(th) * sin(ph), rad.y * k * cos(th), -rad.z * k * sin(th) * cos(ph))
+			fila.append(pos)
+			nfila.append(Vector3(pos.x / (rad.x * rad.x), pos.y / (rad.y * rad.y), pos.z / (rad.z * rad.z)).normalized())
+		pts.append(fila)
+		nrm.append(nfila)
+		vacia.append(lim - th_0 < 0.06)
+	for j in range(cols):
+		if vacia[j] or vacia[j + 1]:
+			continue
+		for i in range(filas):
+			var idx := [[j, i], [j, i + 1], [j + 1, i + 1], [j, i], [j + 1, i + 1], [j + 1, i]]
+			for q in idx:
+				st.set_normal(nrm[q[0]][q[1]])
+				st.add_vertex(pts[q[0]][q[1]])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := _mat(color, 0.55)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	cabeza.add_child(mi)
 
 
 func _nuevo_tween() -> Tween:
