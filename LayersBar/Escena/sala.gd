@@ -20,6 +20,7 @@ const ALTURA := 4.2
 var personajes: Array = []     # Personaje por asiento
 var foco_suspenso: SpotLight3D  # luz dramatica sobre quien va a disparar
 var _tirador := -1
+var pizza: Node3D              # la rebanada del centro (el premio)
 var armas: Array = []          # Pistola de cada jugador
 var _pos_reposo: Array = []
 var _rot_reposo: Array = []
@@ -35,6 +36,7 @@ func construir(n: int, disenos: Array) -> void:
 	_cuarto()
 	_mesa()
 	_lampara()
+	_pizza()
 	_mobiliario()
 	_decoracion()
 	_polvo()
@@ -154,6 +156,18 @@ func _ambiente() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	# Luces calidas en las cuatro esquinas (con su aplique visible) para que no queden negras.
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var pos := Vector3(sx * (ANCHO - 0.7), 2.6, sz * (FONDO - 0.7))
+			var o2 := OmniLight3D.new()
+			o2.position = pos + Vector3(-sx * 0.3, -0.2, -sz * 0.3)
+			o2.light_color = Color("ffb35c") if (sx * sz) > 0 else Color("ff8fb0")
+			o2.light_energy = 1.4
+			o2.omni_range = 7.0
+			o2.shadow_enabled = false
+			add_child(o2)
+			_aplique(pos, o2.light_color)
 	# Dos luces de color tenues y sucias en los costados.
 	for datos in [[Color("c0407a"), Vector3(-5.5, 3.0, 1.0)], [Color("2fa7a0"), Vector3(5.5, 3.0, -1.0)]]:
 		var o := OmniLight3D.new()
@@ -162,6 +176,61 @@ func _ambiente() -> void:
 		o.light_energy = 1.1
 		o.omni_range = 9.0
 		add_child(o)
+
+
+## Lamparita de pared (esfera luminosa con soporte) en una esquina.
+func _aplique(pos: Vector3, c: Color) -> void:
+	var soporte := _pieza(Personaje.caja(0.12, 0.3, 0.12), Color("2a2420"), pos + Vector3(0, -0.1, 0), 0.7)
+	soporte.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bulbo := _pieza(Personaje.esfera(0.15), c, pos + Vector3(0, 0.15, 0), 0.3)
+	bulbo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat: StandardMaterial3D = bulbo.material_override
+	mat.emission_enabled = true
+	mat.emission = c
+	mat.emission_energy_multiplier = 2.5
+
+
+## La rebanada de pizza que se disputan: sobre un plato, al centro de la mesa.
+## Colores vivos y un brillo propio para que sea lo mas apetecible de la sala.
+func _pizza() -> void:
+	var raiz := Node3D.new()
+	raiz.position = Vector3(0, ALTO_MESA + 0.075, 0)
+	add_child(raiz)
+	var plato := CylinderMesh.new()
+	plato.top_radius = 0.42
+	plato.bottom_radius = 0.34
+	plato.height = 0.03
+	plato.radial_segments = 40
+	_forma(raiz, plato, Personaje._mat(Color("f2efe6"), 0.25), Vector3(0, 0.015, 0), Vector3.ONE)
+	var rebanada := Node3D.new()
+	rebanada.position = Vector3(0, 0.05, 0.02)
+	rebanada.rotation_degrees.y = 12
+	raiz.add_child(rebanada)
+	var queso := Personaje._mat(Color("f7b733"), 0.35)
+	queso.emission_enabled = true
+	queso.emission = Color("f79a1c")
+	queso.emission_energy_multiplier = 0.35
+	var tri := PrismMesh.new()
+	tri.size = Vector3(0.5, 0.55, 0.035)
+	_forma(rebanada, tri, queso, Vector3.ZERO, Vector3.ONE).rotation_degrees.x = -90        # triangulo plano, punta hacia -z
+	_forma(rebanada, Personaje.capsula(0.035, 0.5), Personaje._mat(Color("c98a3c"), 0.6), Vector3(0, 0.005, 0.27), Vector3.ONE).rotation_degrees.z = 90   # corteza
+	var peperoni := Personaje._mat(Color("b3261e"), 0.4)
+	var cil := CylinderMesh.new()
+	cil.top_radius = 0.052
+	cil.bottom_radius = 0.052
+	cil.height = 0.012
+	for pos in [Vector3(0, 0.02, 0.12), Vector3(-0.09, 0.02, 0.02), Vector3(0.09, 0.02, 0.03), Vector3(0.0, 0.02, -0.1)]:
+		_forma(rebanada, cil, peperoni, pos, Vector3.ONE)
+	var aceituna := Personaje._mat(Color("1c2a18"), 0.5)
+	for pos in [Vector3(-0.05, 0.022, 0.2), Vector3(0.07, 0.022, 0.16), Vector3(0.0, 0.022, -0.02)]:
+		_forma(rebanada, Personaje.esfera(0.018), aceituna, pos, Vector3(1, 0.5, 1))
+	var luz := OmniLight3D.new()
+	luz.position = Vector3(0, 0.45, 0)
+	luz.light_color = Color("ffc060")
+	luz.light_energy = 0.9
+	luz.omni_range = 1.6
+	raiz.add_child(luz)
+	pizza = raiz
 
 
 func _lampara() -> void:
@@ -389,14 +458,12 @@ func _carteles() -> void:
 			Color("e8a03a"), Color("ffffff"), Color("4a2a10")), "izq", -4.0, 2.6)
 	_pared(Cartel.crear("*no hay pizza", _fuente("special-elite"), 1.3, 0.26, 0.0, -2.0,
 			Color("c8c1ae"), Color("2a2a2a"), Color("5a4a30")), "izq", -3.4, 2.15)
-	# Carteles de DESAPARECIDOS (cada uno con su cara, su nombre y su gracia).
+	# Carteles de DESAPARECIDOS (pocos, cada uno con su cara y su gracia).
 	var datos := [
-		["fondo", -5.6, 2.15, -3.0, 0, "TÍO BETO", "Visto por última vez: acusando a todo el mundo. Si lo ve, no le crea."],
-		["fondo", 5.4, 2.2, 4.0, 1, "LUCÍA", "Última vez: dijo «tengo un as». Si la ve, acúsela."],
-		["izq", 4.0, 2.0, 3.0, 2, "PEPE EL PAYASO", "Salió por más globos. Hace 3 años."],
-		["izq", -1.0, 1.9, -4.0, 4, "DON RAMIRO", "«Voy al baño y vuelvo.» Hace 9 rondas."],
-		["der", -3.6, 2.0, -2.0, 3, "EL CUMPLEAÑERO", "Última vez: soplando las velas. Responde a «Nico»."],
-		["der", 4.0, 2.1, 5.0, 1, "MARTINA", "Pidió «una ronda más». No ha vuelto."],
+		["fondo", -5.6, 2.15, -3.0, 0, "PEPE EL PAYASO", "Salió por más globos. Hace 3 años."],
+		["fondo", 5.4, 2.2, 4.0, 2, "MARTINA", "Salió a comprar pizza. No ha vuelto."],
+		["izq", 3.6, 2.0, 3.0, 4, "DON RAMIRO", "«Voy al baño y vuelvo.» Hace 9 años."],
+		["der", -2.4, 2.0, -3.0, 1, "EL CUMPLEAÑERO", "Última vez: soplando las velas."],
 	]
 	for d in datos:
 		_pared(_afiche(d[5], d[6], d[4], d[3]), d[0], d[1], d[2])
@@ -708,6 +775,8 @@ func bajar_arma(i: int, duracion: float = 0.6) -> Tween:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if pizza:
+		pizza.rotation.y = _t * 0.35
 	# La lampara parpadea de vez en cuando, como bombillo viejo.
 	_sig_parpadeo -= dt
 	if _sig_parpadeo <= 0.0:

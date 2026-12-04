@@ -9,11 +9,25 @@ extends Node3D
 ## Animaciones (Tween): susto, alivio, caida de la silla, festejo y parpadeo.
 
 const DISENOS := [
-	{"piel": Color("f6c9a4"), "ropa": Color("e8453c"), "pantalon": Color("2f3140"), "pelo": Color("3a2416"), "peinado": 0, "cara": Vector3(1.0, 1.0, 0.95), "ceja": 1.0, "nariz": 1.0},
-	{"piel": Color("e0a57d"), "ropa": Color("2d7fd3"), "pantalon": Color("3b3a46"), "pelo": Color("e5b53a"), "peinado": 1, "cara": Vector3(1.08, 0.97, 0.95), "ceja": 0.7, "nariz": 0.8},
-	{"piel": Color("fbe0cc"), "ropa": Color("3fae5a"), "pantalon": Color("4b3b5c"), "pelo": Color("b53a6a"), "peinado": 2, "cara": Vector3(0.96, 1.06, 0.95), "ceja": 0.8, "nariz": 0.7},
-	{"piel": Color("a86b4a"), "ropa": Color("f0a02b"), "pantalon": Color("26262e"), "pelo": Color("17171c"), "peinado": 3, "cara": Vector3(1.04, 1.0, 0.95), "ceja": 1.3, "nariz": 1.3},
-	{"piel": Color("eab894"), "ropa": Color("8b5fd6"), "pantalon": Color("2c3e50"), "pelo": Color("8a8d93"), "peinado": 4, "cara": Vector3(1.0, 1.04, 0.95), "ceja": 1.1, "nariz": 1.1},
+	# Cada diseno cambia: piel, pelo, ropa, forma de la cara y los RASGOS: ojos (tamano
+	# `ojo`, inclinacion `ojo_inc` y separacion `ojo_sep`), cejas (grosor `ceja`, largo
+	# `ceja_len`, angulo `ceja_ang`), nariz (escala `nariz`) y boca (ancho, curva de
+	# la sonrisa y grosor). `arrugas` solo para el mayor.
+	{"piel": Color("f6c9a4"), "ropa": Color("e8453c"), "pantalon": Color("2f3140"), "pelo": Color("3a2416"), "peinado": 0,
+		"cara": Vector3(1.0, 1.0, 0.95), "ojo": Vector2(1.0, 1.5), "ojo_inc": 0.0, "ojo_sep": 0.12,
+		"ceja": 1.0, "ceja_len": 1.0, "ceja_ang": 8.0, "nariz": Vector3(1.0, 0.8, 0.8), "boca": Vector3(0.16, 0.04, 0.03)},
+	{"piel": Color("e0a57d"), "ropa": Color("2d7fd3"), "pantalon": Color("3b3a46"), "pelo": Color("e5b53a"), "peinado": 1,
+		"cara": Vector3(1.08, 0.97, 0.95), "ojo": Vector2(1.35, 1.75), "ojo_inc": 0.0, "ojo_sep": 0.135,
+		"ceja": 0.45, "ceja_len": 1.15, "ceja_ang": 4.0, "nariz": Vector3(0.7, 1.15, 0.8), "boca": Vector3(0.25, 0.07, 0.035)},
+	{"piel": Color("fbe0cc"), "ropa": Color("3fae5a"), "pantalon": Color("4b3b5c"), "pelo": Color("b53a6a"), "peinado": 2,
+		"cara": Vector3(0.96, 1.06, 0.95), "ojo": Vector2(1.35, 0.55), "ojo_inc": 14.0, "ojo_sep": 0.125,
+		"ceja": 0.5, "ceja_len": 1.0, "ceja_ang": 12.0, "nariz": Vector3(0.55, 0.55, 0.55), "boca": Vector3(0.1, 0.03, 0.025)},
+	{"piel": Color("a86b4a"), "ropa": Color("f0a02b"), "pantalon": Color("26262e"), "pelo": Color("17171c"), "peinado": 3,
+		"cara": Vector3(1.04, 1.0, 0.95), "ojo": Vector2(0.75, 1.1), "ojo_inc": 0.0, "ojo_sep": 0.135,
+		"ceja": 1.5, "ceja_len": 1.1, "ceja_ang": 6.0, "nariz": Vector3(1.75, 0.6, 0.9), "boca": Vector3(0.15, 0.008, 0.032)},
+	{"piel": Color("eab894"), "ropa": Color("8b5fd6"), "pantalon": Color("2c3e50"), "pelo": Color("8a8d93"), "peinado": 4,
+		"cara": Vector3(1.0, 1.04, 0.95), "ojo": Vector2(0.85, 0.8), "ojo_inc": -12.0, "ojo_sep": 0.12,
+		"ceja": 1.2, "ceja_len": 1.35, "ceja_ang": -4.0, "nariz": Vector3(0.8, 2.3, 1.0), "boca": Vector3(0.12, 0.0, 0.025), "arrugas": true},
 ]
 
 var diseno := 0
@@ -74,7 +88,7 @@ static func caja(x: float, y: float, z: float) -> BoxMesh:
 
 ## Cinta curva (para sonrisas y cejas): arco de `ancho` con `curva` (positivo =
 ## sonrisa) y grosor `g`, en el plano XY mirando a -Z.
-static func arco(ancho: float, curva: float, g: float) -> ArrayMesh:
+static func arco(ancho: float, curva: float, g: float, radio_z: float = 0.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var n := 12
@@ -82,10 +96,13 @@ static func arco(ancho: float, curva: float, g: float) -> ArrayMesh:
 		var t := float(i) / n * 2.0 - 1.0
 		var x := t * ancho * 0.5
 		var y := -curva * (1.0 - t * t)    # extremos arriba, centro abajo = sonrisa
+		var z := 0.0
+		if radio_z > 0.0:                  # se curva siguiendo la cabeza
+			z = radio_z - sqrt(maxf(radio_z * radio_z - x * x, 0.0))
 		st.set_normal(Vector3(0, 0, -1))
-		st.add_vertex(Vector3(x, y + g * 0.5, 0))
+		st.add_vertex(Vector3(x, y + g * 0.5, z))
 		st.set_normal(Vector3(0, 0, -1))
-		st.add_vertex(Vector3(x, y - g * 0.5, 0))
+		st.add_vertex(Vector3(x, y - g * 0.5, z))
 	return st.commit()
 
 
@@ -127,31 +144,92 @@ func _construir() -> void:
 	cuerpo.add_child(cabeza)
 	var cara: MeshInstance3D = _m(esfera(0.36), _d["piel"], Vector3.ZERO, cabeza, 0.4)
 	cara.scale = _d["cara"]
+	var f: Vector3 = _d["cara"]
+	var rad := Vector3(0.36 * f.x, 0.36 * f.y, 0.36 * f.z)
+	var ojo_t: Vector2 = _d["ojo"]
+	var oy := 0.02
+	var mat_ceja := _mat(_d["pelo"].darkened(0.2), 0.6)
 	for lado in [-1, 1]:
-		var ojo := _m(esfera(0.035), Color("111111"), Vector3(0.12 * lado, 0.02, -0.335), cabeza, 0.2)
-		ojo.scale = Vector3(1, 1.5, 0.5)
-		var pa := _m(esfera(0.045), _d["piel"], Vector3(0.12 * lado, 0.1, -0.33), cabeza, 0.4)
+		var ox: float = _d["ojo_sep"] * lado
+		var ojo := _m(esfera(0.035), Color("111111"), Vector3(ox, oy, _sz(rad, ox, oy) - 0.004), cabeza, 0.2)
+		ojo.scale = Vector3(ojo_t.x, ojo_t.y, 0.5)
+		ojo.rotation_degrees.z = _d["ojo_inc"] * lado
+		var pa := _m(esfera(0.05 * maxf(ojo_t.x, maxf(ojo_t.y * 0.67, 1.0))), _d["piel"],
+				Vector3(ox, oy + 0.075, _sz(rad, ox, oy + 0.075) - 0.003), cabeza, 0.4)
 		pa.scale = Vector3(1, 0.05, 0.6)     # parpado: abierto = aplastado
+		pa.set_meta("y_abierto", oy + 0.075)
+		pa.set_meta("y_cerrado", oy + 0.01)
 		parpados.append(pa)
+		var cy: float = oy + 0.035 * ojo_t.y + 0.045
 		var ce := MeshInstance3D.new()
-		ce.mesh = arco(0.16 * _d["ceja"], -0.012, 0.035 * _d["ceja"])
-		ce.material_override = _mat(_d["pelo"].darkened(0.2), 0.6)
-		ce.position = Vector3(0.12 * lado, 0.1, -0.345)
-		ce.rotation_degrees.z = -8 * lado
+		ce.mesh = arco(0.16 * _d["ceja_len"], -0.012, 0.03 * _d["ceja"], 0.32)
+		ce.material_override = mat_ceja
+		ce.position = Vector3(ox, cy, _sz(rad, ox, cy) - 0.004)
+		ce.rotation_degrees.z = -_d["ceja_ang"] * lado
 		cabeza.add_child(ce)
-	var nar := _m(esfera(0.04 * _d["nariz"]), _d["piel"].darkened(0.12), Vector3(0, -0.04, -0.36), cabeza, 0.4)
-	nar.scale = Vector3(1, 0.8, 0.8)
+	var ne: Vector3 = _d["nariz"]
+	var nar := _m(esfera(0.04), _d["piel"].darkened(0.12), Vector3(0, -0.04 - 0.02 * (ne.y - 1.0), _sz(rad, 0, -0.04) - 0.012 * ne.z), cabeza, 0.4)
+	nar.scale = ne
+	var bo: Vector3 = _d["boca"]
 	boca = MeshInstance3D.new()
-	boca.mesh = arco(0.16, 0.04, 0.03)
+	boca.mesh = arco(bo.x, bo.y, bo.z, 0.32)
 	boca.material_override = _mat(Color("7a1f2b"), 0.4)
-	boca.position = Vector3(0, -0.15, -0.335)
+	boca.position = Vector3(0, -0.15, _sz(rad, 0, -0.15) - 0.004)
 	cabeza.add_child(boca)
+	if _d.get("arrugas", false):
+		_arrugas(rad)
 	_peinado()
 
 
 ## Pelo de cada diseno. Casi todos se arman con un "casco" de pelo que sigue la
 ## forma EXACTA de la cabeza y termina en una linea de nacimiento limpia (ver
 ## _casco_pelo); luego se le agregan detalles (coletas, rizos, etc.).
+## z de la superficie de la cara en (x, y) (la cara mira hacia -z).
+func _sz(rad: Vector3, x: float, y: float) -> float:
+	return -rad.z * sqrt(maxf(0.0, 1.0 - pow(x / rad.x, 2.0) - pow(y / rad.y, 2.0)))
+
+
+## Linea fina oscura sobre la piel (arrugas).
+func _linea(rad: Vector3, x: float, y: float, ancho: float, curva: float, rot: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = arco(ancho, curva, 0.009, 0.32)
+	mi.material_override = _mat(_d["piel"].darkened(0.38), 0.7)
+	mi.position = Vector3(x, y, _sz(rad, x, y) - 0.003)
+	mi.rotation_degrees.z = rot
+	cabeza.add_child(mi)
+
+
+## Arrugas del mayor: frente, patas de gallo, ojeras y lineas de la sonrisa.
+func _arrugas(rad: Vector3) -> void:
+	for k in range(3):
+		_linea(rad, 0.0, 0.2 + 0.06 * k, 0.26 - 0.04 * k, 0.012, 0.0)
+	for l in [-1, 1]:
+		var sep: float = _d["ojo_sep"]
+		for k in range(3):
+			_linea(rad, (sep + 0.1) * l, 0.02 + 0.025 * (k - 1), 0.05, 0.0, 22.0 * (k - 1) * l)
+		_linea(rad, sep * l, -0.035, 0.09, -0.012, 0.0)                    # ojera
+		_linea(rad, 0.1 * l, -0.09, 0.1, 0.022, 72.0 * l)                  # linea de la sonrisa
+
+
+func _punto(rad: Vector3, k: float, th: float, ph: float) -> Vector3:
+	return Vector3(rad.x * k * sin(th) * sin(ph), rad.y * k * cos(th), -rad.z * k * sin(th) * cos(ph))
+
+
+## Pico de pelo (cono) clavado en la cabeza, apuntando hacia `dir`.
+func _punta(pos: Vector3, dir: Vector3, largo: float, ancho: float, color: Color) -> void:
+	var cono := CylinderMesh.new()
+	cono.top_radius = 0.0
+	cono.bottom_radius = ancho
+	cono.height = largo
+	cono.radial_segments = 10
+	var mi := MeshInstance3D.new()
+	mi.mesh = cono
+	mi.material_override = _mat(color, 0.55)
+	var d := dir.normalized()
+	mi.transform = Transform3D(Basis(Quaternion(Vector3.UP, d)), pos + d * largo * 0.4)
+	cabeza.add_child(mi)
+
+
 func _peinado() -> void:
 	var c: Color = _d["pelo"]
 	var f: Vector3 = _d["cara"]
@@ -166,6 +244,25 @@ func _peinado() -> void:
 			_casco_pelo(rad, c, {"puff": 1.07, "frente": 58.0, "lados": 84.0, "nuca": 104.0, "raya": 14.0})
 		1:   # media melena
 			_casco_pelo(rad, c, {"puff": 1.1, "frente": 57.0, "lados": 118.0, "nuca": 135.0, "raya": -8.0})
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 11
+			for i in range(24):          # picos en la coronilla
+				var th := deg_to_rad(rng.randf_range(8.0, 62.0))
+				var ph := rng.randf() * TAU
+				if cos(ph) > 0.4:
+					th = minf(th, deg_to_rad(42.0))
+				var pt := _punto(rad, 1.07, th, ph)
+				var n := Vector3(pt.x / (rad.x * rad.x), pt.y / (rad.y * rad.y), pt.z / (rad.z * rad.z)).normalized()
+				_punta(pt, n + Vector3(0, 0.25, 0), 0.17, 0.055, c)
+			for i in range(7):           # flequillo en picos hacia adelante
+				var ph := deg_to_rad(-48.0 + 16.0 * i)
+				var pt := _punto(rad, 1.06, deg_to_rad(54.0), ph)
+				_punta(pt, Vector3(sin(ph) * 0.5, -0.25, -1.0), 0.14, 0.05, c)
+			for i in range(12):          # puntas picudas en el borde de abajo
+				var ph := deg_to_rad(70.0 + 18.0 * i)
+				var pt := _punto(rad, 1.1, deg_to_rad(114.0), ph)
+				var n2 := Vector3(pt.x / (rad.x * rad.x), 0.0, pt.z / (rad.z * rad.z)).normalized()
+				_punta(pt, n2 * 0.6 + Vector3(0, -1.0, 0), 0.15, 0.05, c)
 		2:   # dos coletas
 			_casco_pelo(rad, c, {"puff": 1.08, "frente": 56.0, "lados": 94.0, "nuca": 128.0})
 			for l in [-1, 1]:
@@ -174,7 +271,22 @@ func _peinado() -> void:
 				var pu := _m(esfera(0.085), c, Vector3(rad.x * 0.88 * l, 0.12, 0.1), cabeza, 0.6)
 				pu.scale = Vector3(1, 1, 1)
 		3:   # rizos (afro)
-			_casco_pelo(rad, c, {"puff": 1.42, "frente": 50.0, "lados": 104.0, "nuca": 138.0, "ondas": 0.05, "borde": 1.12})
+			_casco_pelo(rad, c, {"puff": 1.3, "frente": 52.0, "lados": 104.0, "nuca": 136.0, "ondas": 0.035, "borde": 1.02})
+			var rg := RandomNumberGenerator.new()
+			rg.seed = 5
+			for i in range(40):          # rizos sueltos que rompen la silueta de casco
+				var th := deg_to_rad(rg.randf_range(18.0, 102.0))
+				var ph := rg.randf() * TAU
+				if cos(ph) > 0.35 and th > deg_to_rad(44.0):
+					th = deg_to_rad(rg.randf_range(18.0, 44.0))
+				var k := 1.26 if th < deg_to_rad(70.0) else 1.16
+				_m(esfera(rg.randf_range(0.085, 0.12)), c, _punto(rad, k, th, ph), cabeza, 0.6)
+			for i in range(11):          # rizos pequenos en la linea de la frente
+				var ph := deg_to_rad(-60.0 + 12.0 * i)
+				_m(esfera(0.055), c, _punto(rad, 1.06, deg_to_rad(55.0), ph), cabeza, 0.6)
+			for i in range(14):          # y en el borde de atras
+				var ph := deg_to_rad(75.0 + 15.0 * i)
+				_m(esfera(0.07), c, _punto(rad, 1.07, deg_to_rad(124.0), ph), cabeza, 0.6)
 		4:   # calvo arriba, canoso a los lados
 			_casco_pelo(rad, c, {"puff": 1.06, "frente": 78.0, "lados": 108.0, "nuca": 120.0, "minimo": 76.0, "atras": true})
 
@@ -252,7 +364,7 @@ func _nuevo_tween() -> Tween:
 
 ## Sorpresa exagerada: boca en "o" y temblor de cabeza.
 func susto() -> void:
-	boca.mesh = arco(0.1, 0.0, 0.1)
+	boca.mesh = arco(0.1, 0.0, 0.1, 0.32)
 	var t := _nuevo_tween()
 	for i in range(8):
 		t.tween_property(cabeza, "rotation_degrees:z", 6.0 if i % 2 == 0 else -6.0, 0.04)
@@ -261,14 +373,19 @@ func susto() -> void:
 
 ## Alivio (click sin bala): suspiro con la cabeza hacia abajo.
 func alivio() -> void:
-	boca.mesh = arco(0.2, 0.06, 0.03)
+	boca.mesh = arco(_d["boca"].x * 1.2, 0.06, 0.03, 0.32)
 	var t := _nuevo_tween()
 	t.tween_property(cabeza, "rotation_degrees:x", 22.0, 0.3)
 	t.tween_property(cabeza, "rotation_degrees:x", 0.0, 0.4)
 
 
+func _boca_normal() -> void:
+	var bo: Vector3 = _d["boca"]
+	boca.mesh = arco(bo.x, bo.y, bo.z, 0.32)
+
+
 func normal() -> void:
-	boca.mesh = arco(0.16, 0.04, 0.03)
+	_boca_normal()
 	cabeza.rotation_degrees = Vector3.ZERO
 
 
@@ -301,7 +418,7 @@ func apuntar_brazo(si: bool) -> void:
 func cerrar_ojos(si: bool) -> void:
 	for pa in parpados:
 		pa.scale.y = 1.0 if si else 0.05
-		pa.position.y = 0.035 if si else 0.1
+		pa.position.y = pa.get_meta("y_cerrado") if si else pa.get_meta("y_abierto")
 
 
 func parpadear() -> void:
