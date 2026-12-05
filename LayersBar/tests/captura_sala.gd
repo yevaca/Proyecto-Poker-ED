@@ -32,15 +32,16 @@ func _init() -> void:
 	await create_timer(0.3).timeout
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_apunta.png")
-	cam.fov = 70
-	cam.look_at_from_position(Vector3(0, 2.2, 1.5), Vector3(0, 2.4, -6.0))
+	cam.fov = 55
+	cam.look_at_from_position(Vector3(-1.2, 1.8, 0.6), Vector3(-3.7, 1.5, -4.4))
 	await process_frame
-	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_carteles.png")
-	cam.look_at_from_position(Vector3(5.5, 2.2, 0), Vector3(-8, 2.4, -1.0))
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_puesto.png")
+	cam.fov = 60
+	cam.look_at_from_position(Vector3(0, 2.4, 2.0), Vector3(6.0, 3.2, -10.0))
 	await process_frame
-	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_pared_izq.png")
-	cam.fov = 40
-	cam.look_at_from_position(Vector3(-4.4, 2.2, -3.0), Vector3(-5.6, 2.15, -6.5))
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_puente.png")
+	cam.fov = 45
+	cam.look_at_from_position(Vector3(3.2, 1.9, 5.0), Vector3(5.2, 1.8, 1.6))
 	await process_frame
-	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_afiche.png")
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_poste.png")
 	quit()

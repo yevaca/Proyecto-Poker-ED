@@ -142,12 +142,44 @@ func _construir() -> void:
 
 
 func _silla_madera() -> void:
-	var madera := Color("6b4430")
-	_m(caja(0.62, 0.07, 0.62), madera, Vector3(0, 0.46, 0), silla, 0.9)
-	_m(caja(0.62, 0.7, 0.07), madera, Vector3(0, 0.85, 0.29), silla, 0.9)
-	for dx in [-0.27, 0.27]:
-		for dz in [-0.27, 0.27]:
-			_m(caja(0.06, 0.46, 0.06), madera.darkened(0.25), Vector3(dx, 0.23, dz), silla, 0.9)
+	silla.add_child(butaco(Color("d63a24")))
+
+
+## Butaco de plastico de los puestos de comida callejeros (rojo, con tapa de
+## trama tejida, patas abiertas y un aro inferior). La parte de arriba queda a
+## 0.495 m del piso (a escala 1). `ancho` va en x y `prof` en z.
+static func butaco(color: Color, escala: float = 1.0, ancho: float = 0.46, prof: float = 0.4) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.scale = Vector3.ONE * escala
+	var oscuro := color.darkened(0.25)
+	var piezas := [
+		[caja(ancho, 0.06, prof), color, Vector3(0, 0.465, 0), 0.35],                       # tapa
+		[caja(ancho + 0.03, 0.03, prof + 0.03), color, Vector3(0, 0.43, 0), 0.35],          # borde que sobresale
+		[caja(ancho - 0.04, 0.07, prof - 0.04), color, Vector3(0, 0.395, 0), 0.4],          # faldon
+	]
+	for k in range(6):                                                                      # trama tejida de la tapa
+		var x := -ancho / 2.0 + 0.06 + k * (ancho - 0.12) / 5.0
+		piezas.append([caja(0.025, 0.008, prof - 0.1), oscuro, Vector3(x, 0.497, 0), 0.5])
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var pata := MeshInstance3D.new()
+			pata.mesh = caja(0.065, 0.37, 0.065)
+			pata.material_override = _mat(color, 0.4)
+			pata.position = Vector3(sx * (ancho / 2.0 - 0.025 + 0.015), 0.185, sz * (prof / 2.0 - 0.025 + 0.015))
+			pata.rotation_degrees = Vector3(sz * -4.0, 0, sx * 4.0)                          # patas abiertas
+			raiz.add_child(pata)
+			piezas.append([caja(0.085, 0.02, 0.085), oscuro, Vector3(sx * (ancho / 2.0 + 0.004), 0.01, sz * (prof / 2.0 + 0.004)), 0.6])   # tacos
+	piezas.append([caja(ancho + 0.02, 0.04, 0.03), oscuro, Vector3(0, 0.12, prof / 2.0 + 0.01), 0.4])      # travesanos de abajo
+	piezas.append([caja(ancho + 0.02, 0.04, 0.03), oscuro, Vector3(0, 0.12, -prof / 2.0 - 0.01), 0.4])
+	piezas.append([caja(0.03, 0.04, prof + 0.02), oscuro, Vector3(ancho / 2.0 + 0.01, 0.12, 0), 0.4])
+	piezas.append([caja(0.03, 0.04, prof + 0.02), oscuro, Vector3(-ancho / 2.0 - 0.01, 0.12, 0), 0.4])
+	for d in piezas:
+		var mi := MeshInstance3D.new()
+		mi.mesh = d[0]
+		mi.material_override = _mat(d[1], d[3])
+		mi.position = d[2]
+		raiz.add_child(mi)
+	return raiz
 
 
 # ---------------------------------------------------------------------------
@@ -532,9 +564,9 @@ func _vestir() -> void:
 			cintura.radial_segments = 28
 			_prenda(cintura, c1, Vector3(0, 0.0, 0.005), Vector3.ZERO, 0.3).scale = Vector3(_w * 1.03, 1, 1.04)   # banda inferior
 			# tote bag de tela colgada de la silla
-			_m(caja(0.3, 0.34, 0.07), Color("efe6cf"), Vector3(0.36, 0.7, 0.34), silla, 0.9)
-			_m(caja(0.03, 0.4, 0.02), Color("efe6cf"), Vector3(0.36, 1.02, 0.34), silla, 0.9)
-			_m(esfera(0.07), Color("c0392b"), Vector3(0.36, 0.7, 0.38), silla, 0.7).scale = Vector3(1, 1, 0.12)
+			_m(caja(0.3, 0.34, 0.1), Color("efe6cf"), Vector3(0.5, 0.17, 0.1), silla, 0.9)           # tote en el piso, junto al butaco
+			_m(caja(0.03, 0.3, 0.02), Color("efe6cf"), Vector3(0.5, 0.45, 0.1), silla, 0.9)
+			_m(esfera(0.07), Color("c0392b"), Vector3(0.5, 0.17, -0.055), silla, 0.7).scale = Vector3(1, 1, 0.12)
 		"artes":
 			# cuello alto oversize verde oliva, collar largo con dije y tote con libro
 			var rollo := TorusMesh.new()
@@ -552,9 +584,9 @@ func _vestir() -> void:
 			for sgn in [-1, 1]:
 				_prenda(capsula(0.008, 0.28), Color("d9b44a"), Vector3(0.07 * sgn * _w, 0.58, _zt(0.07, 0.58, 0.272) - 0.012), Vector3(0, 0, -16 * sgn), 0.2)   # cadena en V
 			_prenda(esfera(0.034), Color("d9b44a"), Vector3(0, 0.44, _zt(0, 0.44, 0.272) - 0.016), Vector3.ZERO, 0.2).scale = Vector3(1, 1.2, 0.5)
-			_m(caja(0.3, 0.34, 0.07), c2, Vector3(-0.36, 0.7, 0.34), silla, 0.9)
-			_m(caja(0.03, 0.4, 0.02), c2, Vector3(-0.36, 1.02, 0.34), silla, 0.9)
-			_m(caja(0.12, 0.05, 0.06), Color("b3392b"), Vector3(-0.36, 0.9, 0.34), silla, 0.7)      # libro asomando
+			_m(caja(0.3, 0.34, 0.1), c2, Vector3(-0.5, 0.17, 0.1), silla, 0.9)                       # tote en el piso, junto al butaco
+			_m(caja(0.03, 0.3, 0.02), c2, Vector3(-0.5, 0.45, 0.1), silla, 0.9)
+			_m(caja(0.12, 0.05, 0.06), Color("b3392b"), Vector3(-0.5, 0.36, 0.1), silla, 0.7)       # libro asomando
 		"tierna":
 			# sueter pastel con cuello bobo, botones, corazon y falda plisada
 			for sgn in [-1, 1]:
