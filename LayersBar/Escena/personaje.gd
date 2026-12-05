@@ -1,33 +1,43 @@
 class_name Personaje
 extends Node3D
 ## Personaje con estetica de avatar de consola de juegos de fiesta (estilo "Mii"),
-## de diseno PROPIO: cabeza grande y lisa, ojos de punto, cejas marcadas, nariz
-## pequena, sonrisa simple, manos redondas sin dedos, colores planos y limpios.
-## Cinco disenos distintos (piel, pelo, ropa, forma de cara, cejas y nariz), sin
-## accesorios. Se arma con formas basicas y se sienta en una silla.
+## de diseno PROPIO: cabeza grande y lisa, ojos de punto, cejas, nariz, boca
+## simple, manos redondas blancas, colores planos y limpios.
+##
+## Cinco ESTEREOTIPOS de estudiante de la Universidad Nacional, cada uno con su
+## cuerpo, ropa, peinado y rasgos propios (la ropa se arma como parte del cuerpo:
+## mangas sobre los brazos, bata sobre el torso, falda sobre los muslos...):
+##   0 el metachero de la cresta     3 la alterna de sociologia
+##   1 el nerd de ingenieria         4 la chica tierna de economia
+##   2 la gomela de medicina
 ##
 ## Animaciones (Tween): susto, alivio, caida de la silla, festejo y parpadeo.
 
 const DISENOS := [
-	# Cada diseno cambia: piel, pelo, ropa, forma de la cara y los RASGOS: ojos (tamano
-	# `ojo`, inclinacion `ojo_inc` y separacion `ojo_sep`), cejas (grosor `ceja`, largo
-	# `ceja_len`, angulo `ceja_ang`), nariz (escala `nariz`) y boca (ancho, curva de
-	# la sonrisa y grosor). `arrugas` solo para el mayor.
-	{"piel": Color("f6c9a4"), "ropa": Color("e8453c"), "pantalon": Color("2f3140"), "pelo": Color("3a2416"), "peinado": 0,
-		"cara": Vector3(1.0, 1.0, 0.95), "ojo": Vector2(1.0, 1.5), "ojo_inc": 0.0, "ojo_sep": 0.12,
-		"ceja": 1.0, "ceja_len": 1.0, "ceja_ang": 8.0, "nariz": Vector3(1.0, 0.8, 0.8), "boca": Vector3(0.16, 0.04, 0.03)},
-	{"piel": Color("e0a57d"), "ropa": Color("2d7fd3"), "pantalon": Color("3b3a46"), "pelo": Color("e5b53a"), "peinado": 1,
-		"cara": Vector3(1.08, 0.97, 0.95), "ojo": Vector2(1.35, 1.75), "ojo_inc": 0.0, "ojo_sep": 0.135,
-		"ceja": 0.45, "ceja_len": 1.15, "ceja_ang": 4.0, "nariz": Vector3(0.7, 1.15, 0.8), "boca": Vector3(0.25, 0.07, 0.035)},
-	{"piel": Color("fbe0cc"), "ropa": Color("3fae5a"), "pantalon": Color("4b3b5c"), "pelo": Color("b53a6a"), "peinado": 2,
-		"cara": Vector3(0.96, 1.06, 0.95), "ojo": Vector2(1.35, 0.55), "ojo_inc": 14.0, "ojo_sep": 0.125,
-		"ceja": 0.5, "ceja_len": 1.0, "ceja_ang": 12.0, "nariz": Vector3(0.55, 0.55, 0.55), "boca": Vector3(0.1, 0.03, 0.025)},
-	{"piel": Color("a86b4a"), "ropa": Color("f0a02b"), "pantalon": Color("26262e"), "pelo": Color("17171c"), "peinado": 3,
-		"cara": Vector3(1.04, 1.0, 0.95), "ojo": Vector2(0.75, 1.1), "ojo_inc": 0.0, "ojo_sep": 0.135,
-		"ceja": 1.5, "ceja_len": 1.1, "ceja_ang": 6.0, "nariz": Vector3(1.75, 0.6, 0.9), "boca": Vector3(0.15, 0.008, 0.032)},
-	{"piel": Color("eab894"), "ropa": Color("8b5fd6"), "pantalon": Color("2c3e50"), "pelo": Color("8a8d93"), "peinado": 4,
-		"cara": Vector3(1.0, 1.04, 0.95), "ojo": Vector2(0.85, 0.8), "ojo_inc": -12.0, "ojo_sep": 0.12,
-		"ceja": 1.2, "ceja_len": 1.35, "ceja_ang": -4.0, "nariz": Vector3(0.8, 2.3, 1.0), "boca": Vector3(0.12, 0.0, 0.025), "arrugas": true},
+	# Rasgos: ojos (`ojo` tamano, `ojo_inc` inclinacion, `ojo_sep` separacion), cejas
+	# (`ceja` grosor, `ceja_len` largo, `ceja_ang` angulo), `nariz` (escala 3D) y `boca`
+	# (ancho, curva de sonrisa, grosor). `cuerpo` = ancho del torso.
+	{"id": "metachero", "piel": Color("e3b58e"), "ropa": Color("1b1b20"), "ropa2": Color("e8e8e8"), "pantalon": Color("2c3550"),
+		"pelo": Color("55e04a"), "peinado": 0, "cuerpo": 1.08, "cara": Vector3(1.02, 1.0, 0.95),
+		"ojo": Vector2(1.0, 1.0), "ojo_inc": 8.0, "ojo_sep": 0.125, "ceja": 1.2, "ceja_len": 1.1, "ceja_ang": -12.0,
+		"nariz": Vector3(1.2, 0.9, 0.9), "boca": Vector3(0.15, 0.012, 0.03), "boca_color": Color("7a2a30")},
+	{"id": "nerd", "piel": Color("f3d2b5"), "ropa": Color("86b4e6"), "ropa2": Color("f5f5f5"), "pantalon": Color("3d4454"),
+		"pelo": Color("3a2a1c"), "peinado": 1, "cuerpo": 0.84, "cara": Vector3(0.98, 1.04, 0.95),
+		"ojo": Vector2(0.9, 1.2), "ojo_inc": 0.0, "ojo_sep": 0.12, "ceja": 0.8, "ceja_len": 0.95, "ceja_ang": 6.0,
+		"nariz": Vector3(0.8, 1.25, 0.9), "boca": Vector3(0.12, 0.03, 0.025), "boca_color": Color("7a1f2b"), "gafas": true},
+	{"id": "gomela", "piel": Color("e9b48e"), "ropa": Color("f6f6f6"), "ropa2": Color("f08cb4"), "pantalon": Color("3a4a6e"),
+		"pelo": Color("e0b45a"), "peinado": 2, "cuerpo": 0.9, "cara": Vector3(0.96, 1.05, 0.95),
+		"ojo": Vector2(1.4, 1.5), "ojo_inc": 0.0, "ojo_sep": 0.13, "ceja": 0.45, "ceja_len": 1.0, "ceja_ang": 10.0,
+		"nariz": Vector3(0.6, 0.95, 0.7), "boca": Vector3(0.19, 0.05, 0.034), "boca_color": Color("d9486a"), "pestanas": true, "rubor": 0.5},
+	{"id": "alterna", "piel": Color("b8805c"), "ropa": Color("d9a53a"), "ropa2": Color("f2ead8"), "pantalon": Color("6c7d9c"),
+		"pelo": Color("2fb3a8"), "peinado": 3, "cuerpo": 1.0, "cara": Vector3(1.04, 1.0, 0.95),
+		"ojo": Vector2(1.2, 0.8), "ojo_inc": 6.0, "ojo_sep": 0.13, "ceja": 1.3, "ceja_len": 1.2, "ceja_ang": 0.0,
+		"nariz": Vector3(1.0, 0.8, 0.9), "boca": Vector3(0.14, 0.03, 0.03), "boca_color": Color("7a1f2b"), "pecas": true},
+	{"id": "tierna", "piel": Color("fde3d0"), "ropa": Color("f6e08a"), "ropa2": Color("ffffff"), "pantalon": Color("f4a8c4"),
+		"pelo": Color("c58f5e"), "peinado": 4, "cuerpo": 0.92, "cara": Vector3(1.1, 0.98, 0.95),
+		"ojo": Vector2(1.55, 1.9), "ojo_inc": 0.0, "ojo_sep": 0.13, "ceja": 0.4, "ceja_len": 0.8, "ceja_ang": 14.0,
+		"nariz": Vector3(0.5, 0.5, 0.5), "boca": Vector3(0.11, 0.05, 0.025), "boca_color": Color("c9485e"),
+		"brillo": true, "rubor": 1.0, "pestanas": true},
 ]
 
 var diseno := 0
@@ -40,11 +50,13 @@ var piernas: Array = []
 var silla: Node3D
 var _tween: Tween
 var _d: Dictionary
+var _w := 1.0               # ancho del torso
 
 
 func _init(p_diseno: int = 0) -> void:
 	diseno = p_diseno % DISENOS.size()
 	_d = DISENOS[diseno]
+	_w = _d["cuerpo"]
 	_construir()
 
 
@@ -107,38 +119,149 @@ static func arco(ancho: float, curva: float, g: float, radio_z: float = 0.0) -> 
 
 
 func _construir() -> void:
-	# --- silla de madera de restaurante ---
 	silla = Node3D.new()
 	add_child(silla)
+	_silla_madera()
+	_piernas()
+	cuerpo = Node3D.new()
+	cuerpo.position = Vector3(0, 0.55, 0.05)
+	silla.add_child(cuerpo)
+	_torso_y_brazos()
+	_cabeza_y_cara()
+	_vestir()
+	_peinado()
+
+
+func _silla_madera() -> void:
 	var madera := Color("6b4430")
 	_m(caja(0.62, 0.07, 0.62), madera, Vector3(0, 0.46, 0), silla, 0.9)
 	_m(caja(0.62, 0.7, 0.07), madera, Vector3(0, 0.85, 0.29), silla, 0.9)
 	for dx in [-0.27, 0.27]:
 		for dz in [-0.27, 0.27]:
 			_m(caja(0.06, 0.46, 0.06), madera.darkened(0.25), Vector3(dx, 0.23, dz), silla, 0.9)
-	# --- piernas sentadas: muslo horizontal y espinilla hacia abajo ---
+
+
+# ---------------------------------------------------------------------------
+#  Piernas y zapatos (muslo horizontal sobre la silla, espinilla hacia abajo)
+# ---------------------------------------------------------------------------
+
+func _piernas() -> void:
+	var id: String = _d["id"]
+	var pant: Color = _d["pantalon"]
+	var piel: Color = _d["piel"]
+	var rt := 0.1
+	var rs := 0.09
+	match id:
+		"alterna": rt = 0.125; rs = 0.115      # pantalon ancho
+		"nerd", "gomela": rt = 0.088; rs = 0.078
+		"tierna": rt = 0.095; rs = 0.07
 	for lado in [-1, 1]:
 		var p := Node3D.new()
-		p.position = Vector3(0.13 * lado, 0.58, 0.05)
+		p.position = Vector3(0.13 * lado * maxf(_w, 0.9), 0.58, 0.05)
 		silla.add_child(p)
-		_m(capsula(0.1, 0.5), _d["pantalon"], Vector3(0, 0, -0.2), p).rotation_degrees.x = 90
-		var esp := _m(capsula(0.09, 0.5), _d["pantalon"], Vector3(0, -0.22, -0.42), p)
-		_m(esfera(0.11), Color("e8e8e8"), Vector3(0, -0.46, -0.45), p).scale = Vector3(1, 0.7, 1.3)  # zapato
+		var c_muslo := pant
+		var r_muslo := rt
+		if id == "gomela":
+			c_muslo = _d["ropa"]; r_muslo = rt + 0.025        # la bata cubre los muslos
+		elif id == "tierna":
+			c_muslo = pant; r_muslo = rt + 0.035              # la falda cubre los muslos
+		_m(capsula(r_muslo, 0.5), c_muslo, Vector3(0, 0, -0.2), p).rotation_degrees.x = 90
+		if id == "tierna":
+			_m(capsula(rs, 0.5), piel, Vector3(0, -0.22, -0.42), p)
+			_m(capsula(rs + 0.01, 0.4), Color("ffffff"), Vector3(0, -0.27, -0.42), p)       # calcetas largas
+		else:
+			_m(capsula(rs, 0.5), pant, Vector3(0, -0.22, -0.42), p)
+		if id == "metachero":                                 # jean roto: se ve la rodilla
+			var rod := _m(esfera(0.07), piel, Vector3(0, 0.055, -0.41), p, 0.5)
+			rod.scale = Vector3(1.0, 0.45, 0.7)
+			for k in range(3):
+				_m(caja(0.012, 0.004, 0.05), pant.lightened(0.25), Vector3(-0.035 + 0.035 * k, 0.082, -0.41), p)   # hilos
+		_zapato(p, id)
 		piernas.append(p)
-		esp.name = "esp"
-	# --- cuerpo ---
-	cuerpo = Node3D.new()
-	cuerpo.position = Vector3(0, 0.55, 0.05)
-	silla.add_child(cuerpo)
-	_m(capsula(0.25, 0.78), _d["ropa"], Vector3(0, 0.36, 0), cuerpo)
-	for lado in [-1, 1]:   # brazos colgando a los costados
+
+
+func _zapato(p: Node3D, id: String) -> void:
+	var pie := Vector3(0, -0.47, -0.47)
+	match id:
+		"metachero":    # botas negras de suela gruesa
+			_m(capsula(0.105, 0.3), Color("17171b"), Vector3(0, -0.34, -0.43), p, 0.6)
+			_m(esfera(0.11), Color("17171b"), pie, p, 0.6).scale = Vector3(1, 0.75, 1.5)
+			_m(caja(0.21, 0.05, 0.38), Color("d8d8d8"), Vector3(0, -0.545, -0.5), p, 0.8)
+		"nerd":         # zapatos de cuero cafe
+			_m(esfera(0.1), Color("5a3a24"), pie, p, 0.35).scale = Vector3(1, 0.65, 1.45)
+			_m(caja(0.19, 0.03, 0.34), Color("2a1a10"), Vector3(0, -0.535, -0.5), p, 0.8)
+		"gomela":       # tenis blancos de moda
+			_m(esfera(0.105), Color("fafafa"), pie, p, 0.4).scale = Vector3(1, 0.7, 1.5)
+			_m(caja(0.2, 0.04, 0.36), Color("e8e8e8"), Vector3(0, -0.54, -0.5), p, 0.8)
+			_m(caja(0.205, 0.012, 0.12), Color("f08cb4"), Vector3(0, -0.5, -0.5), p, 0.8)
+		"alterna":      # converse altos negros con puntera blanca
+			_m(capsula(0.1, 0.24), Color("1b1b20"), Vector3(0, -0.38, -0.43), p, 0.7)
+			_m(esfera(0.108), Color("1b1b20"), pie, p, 0.7).scale = Vector3(1, 0.72, 1.45)
+			_m(esfera(0.085), Color("f5f5f5"), Vector3(0, -0.49, -0.58), p, 0.6).scale = Vector3(1.15, 0.7, 0.9)
+			_m(caja(0.21, 0.04, 0.37), Color("f5f5f5"), Vector3(0, -0.54, -0.5), p, 0.8)
+		"tierna":       # zapatitos de correa
+			_m(esfera(0.095), Color("e87aa6"), pie, p, 0.35).scale = Vector3(1, 0.65, 1.4)
+			_m(caja(0.16, 0.02, 0.03), Color("f6d0e0"), Vector3(0, -0.45, -0.43), p, 0.5)
+			_m(caja(0.18, 0.03, 0.32), Color("b34a72"), Vector3(0, -0.525, -0.48), p, 0.8)
+
+
+# ---------------------------------------------------------------------------
+#  Torso y brazos
+# ---------------------------------------------------------------------------
+
+## z de la superficie del torso (capsula de radio r escalada _w en x) a la
+## altura y y distancia lateral x, para poner prendas a ras del cuerpo.
+func _zt(x: float, y: float, r: float = 0.25) -> float:
+	var yy := 0.0
+	if y > 0.5:
+		yy = y - 0.5
+	elif y < 0.22:
+		yy = 0.22 - y
+	var xx := x / _w
+	return -sqrt(maxf(0.0, r * r - yy * yy - xx * xx))
+
+
+func _torso_y_brazos() -> void:
+	var id: String = _d["id"]
+	var color_torso: Color = _d["ropa"]
+	if id == "gomela":
+		color_torso = _d["ropa2"]                  # debajo de la bata: blusa rosa
+	var t := _m(capsula(0.25, 0.78), color_torso, Vector3(0, 0.36, 0), cuerpo)
+	t.scale = Vector3(_w, 1, 1)
+	# brazos: mangas largas (el color de la prenda) o cortas (antebrazo = piel)
+	var corta := id in ["metachero", "nerd"]
+	var radio := 0.065
+	if id == "alterna":
+		radio = 0.088                                # sueter holgado
+	var manga: Color = _d["ropa"]
+	for lado in [-1, 1]:
 		var b := Node3D.new()
-		b.position = Vector3(0.31 * lado, 0.68, 0)
+		b.position = Vector3((0.25 * _w + 0.06) * lado, 0.68, 0)
 		cuerpo.add_child(b)
-		_m(capsula(0.065, 0.5), _d["ropa"].darkened(0.08), Vector3(0.015 * lado, -0.26, 0), b).rotation_degrees.z = 3 * lado
-		_m(esfera(0.1), Color("fafafa"), Vector3(0.03 * lado, -0.56, 0), b)   # mano redonda (guante liso)
+		_m(esfera(radio + 0.012), manga, Vector3.ZERO, b)                    # hombro
+		if corta:
+			_m(capsula(radio + 0.005, 0.26), manga, Vector3(0.01 * lado, -0.11, 0), b)
+			_m(capsula(0.055, 0.34), _d["piel"], Vector3(0.02 * lado, -0.35, 0), b)
+		else:
+			_m(capsula(radio, 0.5), manga, Vector3(0.015 * lado, -0.26, 0), b).rotation_degrees.z = 3 * lado
+		_m(esfera(0.1), Color("fafafa"), Vector3(0.03 * lado, -0.56, 0), b)   # mano redonda (guante blanco)
+		if id == "metachero":                                                   # muñequera de cuero con tachas
+			_m(CylinderMesh.new(), Color("141416"), Vector3(0.03 * lado, -0.47, 0), b, 0.5)
+			var cm: MeshInstance3D = b.get_child(b.get_child_count() - 1)
+			(cm.mesh as CylinderMesh).top_radius = 0.063
+			(cm.mesh as CylinderMesh).bottom_radius = 0.063
+			(cm.mesh as CylinderMesh).height = 0.06
+			for k in range(3):
+				var a := deg_to_rad(-60.0 + 60.0 * k)
+				_m(esfera(0.01), Color("d0d0d8"), Vector3(0.03 * lado + 0.064 * sin(a), -0.47, -0.064 * cos(a)), b, 0.2)
 		brazos.append(b)
-	# --- cabeza ---
+
+
+# ---------------------------------------------------------------------------
+#  Cabeza y cara
+# ---------------------------------------------------------------------------
+
+func _cabeza_y_cara() -> void:
 	cabeza = Node3D.new()
 	cabeza.position = Vector3(0, 1.1, 0)
 	cuerpo.add_child(cabeza)
@@ -149,14 +272,19 @@ func _construir() -> void:
 	var ojo_t: Vector2 = _d["ojo"]
 	var oy := 0.02
 	var mat_ceja := _mat(_d["pelo"].darkened(0.2), 0.6)
+	if _d["id"] == "metachero":
+		mat_ceja = _mat(Color("1b1b1b"), 0.6)
 	for lado in [-1, 1]:
 		var ox: float = _d["ojo_sep"] * lado
 		var ojo := _m(esfera(0.035), Color("111111"), Vector3(ox, oy, _sz(rad, ox, oy) - 0.004), cabeza, 0.2)
 		ojo.scale = Vector3(ojo_t.x, ojo_t.y, 0.5)
 		ojo.rotation_degrees.z = _d["ojo_inc"] * lado
+		if _d.get("brillo", false):                  # brillito en el ojo (cara tierna)
+			var br := _m(esfera(0.011), Color.WHITE, Vector3(ox + 0.012 * lado, oy + 0.02, _sz(rad, ox, oy) - 0.03), cabeza, 0.1)
+			br.scale = Vector3(1, 1, 0.5)
 		var pa := _m(esfera(0.05 * maxf(ojo_t.x, maxf(ojo_t.y * 0.67, 1.0))), _d["piel"],
 				Vector3(ox, oy + 0.075, _sz(rad, ox, oy + 0.075) - 0.003), cabeza, 0.4)
-		pa.scale = Vector3(1, 0.05, 0.6)     # parpado: abierto = aplastado
+		pa.scale = Vector3(1, 0.05, 0.6)             # parpado: abierto = aplastado
 		pa.set_meta("y_abierto", oy + 0.075)
 		pa.set_meta("y_cerrado", oy + 0.01)
 		parpados.append(pa)
@@ -167,23 +295,257 @@ func _construir() -> void:
 		ce.position = Vector3(ox, cy, _sz(rad, ox, cy) - 0.004)
 		ce.rotation_degrees.z = -_d["ceja_ang"] * lado
 		cabeza.add_child(ce)
+		if _d.get("pestanas", false):                # pestanas en la esquina externa
+			for k in range(3):
+				var a := deg_to_rad(15.0 + 25.0 * k)
+				var la := MeshInstance3D.new()
+				la.mesh = arco(0.045, 0.0, 0.009, 0.32)
+				la.material_override = _mat(Color("111111"), 0.6)
+				var lx: float = ox + lado * (0.03 * ojo_t.x + 0.02 * cos(a))
+				var ly: float = oy + 0.022 * ojo_t.y + 0.022 * sin(a)
+				la.position = Vector3(lx, ly, _sz(rad, lx, ly) - 0.005)
+				la.rotation_degrees.z = rad_to_deg(a) * lado
+				cabeza.add_child(la)
+		if _d.get("rubor", 0.0) > 0.0:               # mejillas sonrosadas
+			var rb: float = _d["rubor"]
+			var rx: float = 0.2 * lado
+			var rubor := _m(esfera(0.05), Color("ff8fa6"), Vector3(rx, -0.08, _sz(rad, rx, -0.08) - 0.002), cabeza, 0.5)
+			rubor.scale = Vector3(1.3 * rb + 0.4, 0.9 * rb + 0.3, 0.12)
+		if _d.get("pecas", false):                   # pecas sobre la nariz y mejillas
+			for k in range(5):
+				var px: float = (0.04 + 0.025 * k) * lado
+				var py: float = -0.045 + 0.012 * ((k * 7) % 3)
+				_m(esfera(0.008), _d["piel"].darkened(0.3), Vector3(px, py, _sz(rad, px, py) - 0.001), cabeza, 0.8)
 	var ne: Vector3 = _d["nariz"]
 	var nar := _m(esfera(0.04), _d["piel"].darkened(0.12), Vector3(0, -0.04 - 0.02 * (ne.y - 1.0), _sz(rad, 0, -0.04) - 0.012 * ne.z), cabeza, 0.4)
 	nar.scale = ne
 	var bo: Vector3 = _d["boca"]
 	boca = MeshInstance3D.new()
 	boca.mesh = arco(bo.x, bo.y, bo.z, 0.32)
-	boca.material_override = _mat(Color("7a1f2b"), 0.4)
+	boca.material_override = _mat(_d["boca_color"], 0.4)
 	boca.position = Vector3(0, -0.15, _sz(rad, 0, -0.15) - 0.004)
 	cabeza.add_child(boca)
-	if _d.get("arrugas", false):
-		_arrugas(rad)
-	_peinado()
+	if _d.get("gafas", false):
+		_gafas(rad)
 
 
-## Pelo de cada diseno. Casi todos se arman con un "casco" de pelo que sigue la
-## forma EXACTA de la cabeza y termina en una linea de nacimiento limpia (ver
-## _casco_pelo); luego se le agregan detalles (coletas, rizos, etc.).
+## Lentes redondos de montura oscura: aros alrededor de los ojos, puente y patillas.
+func _gafas(rad: Vector3) -> void:
+	var mont := Color("20232a")
+	var ojo_t: Vector2 = _d["ojo"]
+	for lado in [-1, 1]:
+		var ox: float = _d["ojo_sep"] * lado
+		var aro := TorusMesh.new()
+		aro.inner_radius = 0.058
+		aro.outer_radius = 0.07
+		aro.rings = 28
+		var mi := MeshInstance3D.new()
+		mi.mesh = aro
+		mi.material_override = _mat(mont, 0.4)
+		mi.rotation_degrees.x = 90
+		mi.position = Vector3(ox, 0.02, _sz(rad, ox, 0.02) - 0.012)
+		mi.scale = Vector3(1, 0.5, 1)
+		cabeza.add_child(mi)
+		# patilla hacia la oreja
+		var x0: float = ox + lado * 0.068
+		var z0: float = _sz(rad, x0, 0.03)
+		var x1: float = lado * rad.x * 0.985
+		var z1 := 0.03
+		var largo := Vector2(x1 - x0, z1 - z0).length()
+		var pat := _m(caja(0.012, 0.012, largo), mont, Vector3((x0 + x1) / 2.0, 0.03, (z0 + z1) / 2.0 - 0.006), cabeza, 0.4)
+		pat.rotation.y = atan2(x1 - x0, z1 - z0)
+	_m(caja(0.04, 0.012, 0.012), mont, Vector3(0, 0.035, _sz(rad, 0, 0.035) - 0.015), cabeza, 0.4)   # puente
+
+
+# ---------------------------------------------------------------------------
+#  Ropa: prendas armadas sobre el cuerpo (a ras del torso, sin flotar)
+# ---------------------------------------------------------------------------
+
+func _prenda(mesh: Mesh, color: Color, pos: Vector3, rot: Vector3 = Vector3.ZERO, rough: float = 0.7) -> MeshInstance3D:
+	var mi := _m(mesh, color, pos, cuerpo, rough)
+	mi.rotation_degrees = rot
+	return mi
+
+
+func _vestir() -> void:
+	var id: String = _d["id"]
+	var c1: Color = _d["ropa"]
+	var c2: Color = _d["ropa2"]
+	match id:
+		"metachero":
+			# camiseta de banda: aro con una X sobre el pecho, y cinturon con hebilla
+			var aro := TorusMesh.new()
+			aro.inner_radius = 0.062
+			aro.outer_radius = 0.072
+			var r := _prenda(aro, c2, Vector3(0, 0.46, _zt(0, 0.46) - 0.004), Vector3(90, 0, 0), 0.8)
+			r.scale = Vector3(1, 0.4, 1)
+			for sgn in [-1, 1]:
+				var x := _prenda(arco(0.115, 0.0, 0.014, 0.25), c2, Vector3(0, 0.46, _zt(0, 0.46) - 0.006), Vector3(0, 0, 45 * sgn), 0.8)
+			var cinto := TorusMesh.new()
+			cinto.inner_radius = 0.246
+			cinto.outer_radius = 0.262
+			_prenda(cinto, Color("0e0e10"), Vector3(0, 0.03, 0), Vector3.ZERO, 0.5).scale = Vector3(_w, 1, 1)
+			_prenda(caja(0.06, 0.05, 0.012), Color("c9c9d2"), Vector3(0, 0.03, -0.258), Vector3.ZERO, 0.2)
+		"nerd":
+			# camisa de botones: cuello, botones, bolsillo con lapiceros y cinturon
+			for sgn in [-1, 1]:
+				_prenda(caja(0.095, 0.035, 0.03), c2, Vector3(0.055 * sgn * _w, 0.7, _zt(0.055 * sgn, 0.7) - 0.01), Vector3(0, 0, -35 * sgn), 0.7)
+			for k in range(4):
+				_prenda(esfera(0.012), c2, Vector3(0, 0.58 - 0.14 * k, _zt(0, 0.58 - 0.14 * k) - 0.003), Vector3.ZERO, 0.4)
+			_prenda(caja(0.09, 0.1, 0.01), c1.darkened(0.08), Vector3(-0.1 * _w, 0.46, _zt(-0.1, 0.46) - 0.004), Vector3.ZERO, 0.7)
+			for k in range(3):
+				var lap := CylinderMesh.new()
+				lap.top_radius = 0.0055
+				lap.bottom_radius = 0.0055
+				lap.height = 0.07
+				_prenda(lap, [Color("d93030"), Color("2a5ad9"), Color("1a1a1a")][k], Vector3((-0.123 + 0.022 * k) * _w, 0.5, _zt(-0.1, 0.46) - 0.012))
+			var cinto := TorusMesh.new()
+			cinto.inner_radius = 0.246
+			cinto.outer_radius = 0.26
+			_prenda(cinto, Color("4a3220"), Vector3(0, 0.03, 0), Vector3.ZERO, 0.5).scale = Vector3(_w, 1, 1)
+			_prenda(caja(0.05, 0.04, 0.012), Color("d9c15a"), Vector3(0, 0.03, -0.256), Vector3.ZERO, 0.2)
+		"gomela":
+			# bata blanca abierta sobre blusa rosa, con solapas, bolsillo y estetoscopio
+			var bata := _prenda(capsula(0.275, 0.82), c1, Vector3(0, 0.33, 0.005), Vector3.ZERO, 0.8)
+			bata.scale = Vector3(_w * 1.04, 1, 1.04)
+			_prenda(caja(0.15 * _w, 0.5, 0.012), c2, Vector3(0, 0.42, _zt(0, 0.42, 0.275) - 0.003), Vector3.ZERO, 0.7)       # blusa visible
+			for sgn in [-1, 1]:
+				_prenda(caja(0.1, 0.22, 0.02), c1, Vector3(0.085 * sgn * _w, 0.6, _zt(0.085 * sgn, 0.6, 0.275) - 0.007), Vector3(0, 0, 28 * sgn), 0.8)
+			_prenda(caja(0.1, 0.09, 0.012), c1.darkened(0.06), Vector3(0.14 * _w, 0.2, _zt(0.14, 0.2, 0.275) - 0.004), Vector3.ZERO, 0.8)
+			var cadera := CylinderMesh.new()
+			cadera.top_radius = 0.265
+			cadera.bottom_radius = 0.3
+			cadera.height = 0.16
+			cadera.radial_segments = 28
+			_prenda(cadera, c1, Vector3(0, 0.0, 0.0), Vector3.ZERO, 0.8).scale = Vector3(_w, 1, 1)
+			# estetoscopio: aro en el cuello, dos tubos y la campana
+			var cuello := TorusMesh.new()
+			cuello.inner_radius = 0.175
+			cuello.outer_radius = 0.195
+			_prenda(cuello, Color("23232a"), Vector3(0, 0.66, 0.0), Vector3.ZERO, 0.4).scale = Vector3(_w, 1, 1)
+			for sgn in [-1, 1]:
+				_prenda(capsula(0.011, 0.34), Color("23232a"), Vector3(0.06 * sgn * _w, 0.47, _zt(0.06, 0.47, 0.275) - 0.014), Vector3(0, 0, -10 * sgn), 0.4)
+			var camp := CylinderMesh.new()
+			camp.top_radius = 0.032
+			camp.bottom_radius = 0.032
+			camp.height = 0.018
+			_prenda(camp, Color("c9ccd4"), Vector3(0.0, 0.29, _zt(0, 0.29, 0.275) - 0.014), Vector3(90, 0, 0), 0.2)
+		"alterna":
+			# cardigan holgado mostaza sobre camiseta crema a rayas, con bolsillos
+			var card := _prenda(capsula(0.28, 0.84), c1, Vector3(0, 0.33, 0.006), Vector3.ZERO, 0.9)
+			card.scale = Vector3(_w * 1.06, 1, 1.07)
+			_prenda(caja(0.16 * _w, 0.52, 0.012), c2, Vector3(0, 0.4, _zt(0, 0.4, 0.28) - 0.004), Vector3.ZERO, 0.9)
+			for k in range(3):
+				_prenda(caja(0.16 * _w, 0.022, 0.016), Color("b5483a"), Vector3(0, 0.24 + 0.13 * k, _zt(0, 0.24 + 0.13 * k, 0.28) - 0.005), Vector3.ZERO, 0.9)
+			for sgn in [-1, 1]:
+				_prenda(caja(0.075, 0.2, 0.02), c1, Vector3(0.1 * sgn * _w, 0.6, _zt(0.1, 0.6, 0.28) - 0.008), Vector3(0, 0, 20 * sgn), 0.9)
+				_prenda(caja(0.1, 0.1, 0.012), c1.darkened(0.12), Vector3(0.17 * sgn * _w, 0.1, _zt(0.17, 0.1, 0.28) - 0.004), Vector3.ZERO, 0.9)
+			var dobladillo := CylinderMesh.new()
+			dobladillo.top_radius = 0.28
+			dobladillo.bottom_radius = 0.315
+			dobladillo.height = 0.12
+			dobladillo.radial_segments = 28
+			_prenda(dobladillo, c1, Vector3(0, 0.01, 0.006), Vector3.ZERO, 0.9).scale = Vector3(_w * 1.06, 1, 1.07)
+			# bolsa de tela colgada del espaldar de la silla
+			var bolsa := _m(caja(0.3, 0.34, 0.07), Color("efe6cf"), Vector3(0.36, 0.7, 0.34), silla, 0.9)
+			_m(caja(0.03, 0.4, 0.02), Color("efe6cf"), Vector3(0.36, 1.02, 0.34), silla, 0.9)
+			_m(esfera(0.07), Color("c0392b"), Vector3(0.36, 0.7, 0.38), silla, 0.7).scale = Vector3(1, 1, 0.12)
+		"tierna":
+			# sueter pastel con cuello bobo, botones, corazon y falda plisada
+			for sgn in [-1, 1]:
+				_prenda(esfera(0.05), c2, Vector3(0.07 * sgn * _w, 0.68, _zt(0.07, 0.68) - 0.012), Vector3.ZERO, 0.8).scale = Vector3(1.5, 0.55, 1.0)
+			for k in range(3):
+				_prenda(esfera(0.012), c2, Vector3(0, 0.56 - 0.12 * k, _zt(0, 0.56 - 0.12 * k) - 0.003), Vector3.ZERO, 0.4)
+			for sgn in [-1, 1]:
+				_prenda(esfera(0.022), Color("f06a92"), Vector3(0.019 * sgn, 0.47, _zt(0.019, 0.47) - 0.003), Vector3.ZERO, 0.6).scale = Vector3(1, 1, 0.4)
+			var pris := PrismMesh.new()
+			pris.size = Vector3(0.062, 0.055, 0.01)
+			_prenda(pris, Color("f06a92"), Vector3(0, 0.438, _zt(0, 0.438) - 0.003), Vector3(0, 0, 180), 0.6)
+			var falda := CylinderMesh.new()
+			falda.top_radius = 0.265
+			falda.bottom_radius = 0.37
+			falda.height = 0.2
+			falda.radial_segments = 20          # pocas caras = pliegues
+			_prenda(falda, _d["pantalon"], Vector3(0, -0.04, 0.0), Vector3.ZERO, 0.8).scale = Vector3(_w, 1, 1)
+
+
+# ---------------------------------------------------------------------------
+#  Peinados (cada uno se arma sobre la forma exacta de la cabeza)
+# ---------------------------------------------------------------------------
+
+func _normal_en(rad: Vector3, pt: Vector3) -> Vector3:
+	return Vector3(pt.x / (rad.x * rad.x), pt.y / (rad.y * rad.y), pt.z / (rad.z * rad.z)).normalized()
+
+
+func _oreja(rad: Vector3, lado: int) -> void:
+	var o := _m(esfera(0.06), _d["piel"], Vector3(rad.x * 0.98 * lado, -0.02, 0.03), cabeza, 0.4)
+	o.scale = Vector3(0.5, 1.0, 0.8)
+
+
+func _lazo(pos: Vector3, color: Color, lado: int) -> void:
+	for s in [-1, 1]:
+		var ala := _m(esfera(0.05), color, pos + Vector3(0.045 * s, 0.0, 0.0), cabeza, 0.5)
+		ala.scale = Vector3(1.5, 0.95, 0.5)
+		ala.rotation_degrees.z = 22 * s
+	_m(esfera(0.026), color.darkened(0.2), pos, cabeza, 0.5)
+
+
+func _peinado() -> void:
+	var c: Color = _d["pelo"]
+	var f: Vector3 = _d["cara"]
+	var rad := Vector3(0.36 * f.x, 0.36 * f.y, 0.36 * f.z)
+	match String(_d["id"]):
+		"metachero":
+			# lados rapados (barba de pelo oscura) y cresta verde de picos de frente a nuca
+			for l in [-1, 1]:
+				_oreja(rad, l)
+			_casco_pelo(rad, c.darkened(0.55), {"puff": 1.012, "frente": 64.0, "lados": 78.0, "nuca": 98.0, "borde": 1.005})
+			for i in range(15):
+				var s := -1.0 + 2.0 * float(i) / 14.0
+				var th := deg_to_rad(6.0 + (abs(s) * 46.0 if s < 0.0 else s * 104.0))   # al frente solo hasta la linea de la frente
+				var ph := 0.0 if s < 0.0 else PI
+				var pt := _punto(rad, 1.01, th, ph)
+				var n := _normal_en(rad, pt)
+				var largo := lerpf(0.33, 0.17, abs(s))
+				_punta(pt, n + Vector3(0, 0.45, 0), largo, 0.062, c)
+			# aretico de plata
+			_m(esfera(0.017), Color("d6d6de"), Vector3(-rad.x * 0.99, -0.06, 0.04), cabeza, 0.2)
+		"nerd":
+			# corto, con raya al lado y un mechon rebelde
+			for l in [-1, 1]:
+				_oreja(rad, l)
+			_casco_pelo(rad, c, {"puff": 1.07, "frente": 58.0, "lados": 84.0, "nuca": 104.0, "raya": 16.0})
+			var pt := _punto(rad, 1.06, deg_to_rad(40.0), deg_to_rad(-25.0))
+			_punta(pt, _normal_en(rad, pt) + Vector3(0, 0.6, -0.2), 0.13, 0.04, c)
+		"gomela":
+			# melena lacia larga: casco + cortinas laterales y espalda que siguen la cabeza
+			_casco_pelo(rad, c, {"puff": 1.08, "frente": 56.0, "lados": 100.0, "nuca": 132.0, "raya": 10.0})
+			for l in [-1, 1]:
+				var cort := _m(capsula(0.085, 0.62), c, Vector3(rad.x * 0.93 * l, -0.22, 0.06), cabeza, 0.5)
+				cort.scale = Vector3(0.8, 1.0, 1.35)
+				cort.rotation_degrees.z = -3 * l
+			var espalda := _m(capsula(0.2, 0.7), c, Vector3(0, -0.24, 0.16), cabeza, 0.5)
+			espalda.scale = Vector3(1.35, 1.0, 0.55)
+		"alterna":
+			# bob asimetrico turquesa: un lado largo, otro corto, flequillo ladeado
+			_casco_pelo(rad, c, {"puff": 1.1, "frente": 52.0, "lados": 110.0, "nuca": 126.0, "raya": -20.0})
+			var bob := _m(esfera(0.4), c, Vector3(0, -0.1, 0.07), cabeza, 0.55)
+			bob.scale = Vector3(0.93, 0.5, 0.92)
+			var largo := _m(capsula(0.09, 0.5), c, Vector3(-rad.x * 0.92, -0.2, 0.03), cabeza, 0.55)
+			largo.scale = Vector3(0.8, 1.0, 1.3)
+			var corto := _m(capsula(0.085, 0.3), c, Vector3(rad.x * 0.92, -0.1, 0.03), cabeza, 0.55)
+			corto.scale = Vector3(0.8, 1.0, 1.3)
+			_oreja(rad, 1)
+		"tierna":
+			# dos coletas altas con lazos rosados
+			_casco_pelo(rad, c, {"puff": 1.08, "frente": 55.0, "lados": 96.0, "nuca": 114.0, "raya": 6.0})
+			for l in [-1, 1]:
+				var base := Vector3(rad.x * 0.86 * l, 0.14, 0.06)
+				_m(esfera(0.09), c, base, cabeza, 0.55)
+				var co := _m(capsula(0.075, 0.46), c, base + Vector3(0.06 * l, -0.24, 0.02), cabeza, 0.55)
+				co.rotation_degrees.z = -8 * l
+				_m(esfera(0.065), c, base + Vector3(0.09 * l, -0.5, 0.03), cabeza, 0.55)
+				_lazo(base + Vector3(0.02 * l, 0.0, -0.075), Color("f06a92"), l)
 ## z de la superficie de la cara en (x, y) (la cara mira hacia -z).
 func _sz(rad: Vector3, x: float, y: float) -> float:
 	return -rad.z * sqrt(maxf(0.0, 1.0 - pow(x / rad.x, 2.0) - pow(y / rad.y, 2.0)))
@@ -228,67 +590,6 @@ func _punta(pos: Vector3, dir: Vector3, largo: float, ancho: float, color: Color
 	var d := dir.normalized()
 	mi.transform = Transform3D(Basis(Quaternion(Vector3.UP, d)), pos + d * largo * 0.4)
 	cabeza.add_child(mi)
-
-
-func _peinado() -> void:
-	var c: Color = _d["pelo"]
-	var f: Vector3 = _d["cara"]
-	var rad := Vector3(0.36 * f.x, 0.36 * f.y, 0.36 * f.z)      # radios de la cabeza
-	# Orejas (las ve quien lleva el pelo corto).
-	if int(_d["peinado"]) in [0, 4]:
-		for l in [-1, 1]:
-			var o := _m(esfera(0.06), _d["piel"], Vector3(rad.x * 0.98 * l, -0.02, 0.03), cabeza, 0.4)
-			o.scale = Vector3(0.5, 1.0, 0.8)
-	match int(_d["peinado"]):
-		0:   # corto con raya al lado
-			_casco_pelo(rad, c, {"puff": 1.07, "frente": 58.0, "lados": 84.0, "nuca": 104.0, "raya": 14.0})
-		1:   # media melena
-			_casco_pelo(rad, c, {"puff": 1.1, "frente": 57.0, "lados": 118.0, "nuca": 135.0, "raya": -8.0})
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 11
-			for i in range(24):          # picos en la coronilla
-				var th := deg_to_rad(rng.randf_range(8.0, 62.0))
-				var ph := rng.randf() * TAU
-				if cos(ph) > 0.4:
-					th = minf(th, deg_to_rad(42.0))
-				var pt := _punto(rad, 1.07, th, ph)
-				var n := Vector3(pt.x / (rad.x * rad.x), pt.y / (rad.y * rad.y), pt.z / (rad.z * rad.z)).normalized()
-				_punta(pt, n + Vector3(0, 0.25, 0), 0.17, 0.055, c)
-			for i in range(7):           # flequillo en picos hacia adelante
-				var ph := deg_to_rad(-48.0 + 16.0 * i)
-				var pt := _punto(rad, 1.06, deg_to_rad(54.0), ph)
-				_punta(pt, Vector3(sin(ph) * 0.5, -0.25, -1.0), 0.14, 0.05, c)
-			for i in range(12):          # puntas picudas en el borde de abajo
-				var ph := deg_to_rad(70.0 + 18.0 * i)
-				var pt := _punto(rad, 1.1, deg_to_rad(114.0), ph)
-				var n2 := Vector3(pt.x / (rad.x * rad.x), 0.0, pt.z / (rad.z * rad.z)).normalized()
-				_punta(pt, n2 * 0.6 + Vector3(0, -1.0, 0), 0.15, 0.05, c)
-		2:   # dos coletas
-			_casco_pelo(rad, c, {"puff": 1.08, "frente": 56.0, "lados": 94.0, "nuca": 128.0})
-			for l in [-1, 1]:
-				var co := _m(capsula(0.085, 0.5), c, Vector3(rad.x * 0.95 * l, -0.12, 0.1), cabeza, 0.6)
-				co.rotation_degrees.z = -14 * l
-				var pu := _m(esfera(0.085), c, Vector3(rad.x * 0.88 * l, 0.12, 0.1), cabeza, 0.6)
-				pu.scale = Vector3(1, 1, 1)
-		3:   # rizos (afro)
-			_casco_pelo(rad, c, {"puff": 1.3, "frente": 52.0, "lados": 104.0, "nuca": 136.0, "ondas": 0.035, "borde": 1.02})
-			var rg := RandomNumberGenerator.new()
-			rg.seed = 5
-			for i in range(40):          # rizos sueltos que rompen la silueta de casco
-				var th := deg_to_rad(rg.randf_range(18.0, 102.0))
-				var ph := rg.randf() * TAU
-				if cos(ph) > 0.35 and th > deg_to_rad(44.0):
-					th = deg_to_rad(rg.randf_range(18.0, 44.0))
-				var k := 1.26 if th < deg_to_rad(70.0) else 1.16
-				_m(esfera(rg.randf_range(0.085, 0.12)), c, _punto(rad, k, th, ph), cabeza, 0.6)
-			for i in range(11):          # rizos pequenos en la linea de la frente
-				var ph := deg_to_rad(-60.0 + 12.0 * i)
-				_m(esfera(0.055), c, _punto(rad, 1.06, deg_to_rad(55.0), ph), cabeza, 0.6)
-			for i in range(14):          # y en el borde de atras
-				var ph := deg_to_rad(75.0 + 15.0 * i)
-				_m(esfera(0.07), c, _punto(rad, 1.07, deg_to_rad(124.0), ph), cabeza, 0.6)
-		4:   # calvo arriba, canoso a los lados
-			_casco_pelo(rad, c, {"puff": 1.06, "frente": 78.0, "lados": 108.0, "nuca": 120.0, "minimo": 76.0, "atras": true})
 
 
 ## Casco de pelo: la mitad de arriba de un elipsoide un poco mayor que la cabeza,

@@ -458,10 +458,15 @@ func _carteles() -> void:
 			Color("e8a03a"), Color("ffffff"), Color("4a2a10")), "izq", -4.0, 2.6)
 	_pared(Cartel.crear("*no hay pizza", _fuente("special-elite"), 1.3, 0.26, 0.0, -2.0,
 			Color("c8c1ae"), Color("2a2a2a"), Color("5a4a30")), "izq", -3.4, 2.15)
+	# Homenaje a la pizzeria callejera de la U: letrero rosado y precio de la porcion.
+	_pared(Cartel.crear("PIZZERÍA SARA VALENTINA", _fuente("fredoka"), 3.0, 0.5, 0.12, -4.0,
+			Color("e0508c"), Color("ffffff"), Color("7a1f46")), "fondo", 4.6, 3.6)
+	_pared(Cartel.crear("PORCIÓN $3.000", _fuente("chewy"), 1.4, 0.3, 0.0, 3.0,
+			Color("f6e6b0"), Color("c0281f"), Color("7a1f46")), "fondo", 4.6, 3.12)
 	# Carteles de DESAPARECIDOS (pocos, cada uno con su cara y su gracia).
 	var datos := [
 		["fondo", -5.6, 2.15, -3.0, 0, "PEPE EL PAYASO", "Salió por más globos. Hace 3 años."],
-		["fondo", 5.4, 2.2, 4.0, 2, "MARTINA", "Salió a comprar pizza. No ha vuelto."],
+		["fondo", 6.5, 2.2, 4.0, 2, "MARTINA", "Salió a comprar pizza. No ha vuelto."],
 		["izq", 3.6, 2.0, 3.0, 4, "DON RAMIRO", "«Voy al baño y vuelvo.» Hace 9 años."],
 		["der", -2.4, 2.0, -3.0, 1, "EL CUMPLEAÑERO", "Última vez: soplando las velas."],
 	]
@@ -527,18 +532,24 @@ func _retrato(padre: Node3D, diseno: int, centro: Vector3) -> void:
 	var f: Vector3 = d["cara"]
 	_forma(raiz, Personaje.esfera(0.3), ropa, Vector3(0, -0.27, 0), Vector3(1.0, 0.4, 0.02))     # hombros
 	match int(d["peinado"]):
-		1: _forma(raiz, Personaje.capsula(0.14, 0.5), pelo, Vector3(0, -0.05, 0.002), Vector3(1.9, 1.0, 0.02))
-		2:
+		0:   # cresta: tres picos sobre el pelo rapado
+			_forma(raiz, Personaje.esfera(0.25), pelo, Vector3(0, 0.07, 0.002), Vector3(1, 0.9, 0.02))
+			for k in range(3):
+				_forma(raiz, Personaje.esfera(0.07), pelo, Vector3(0.09 * (k - 1), 0.3 + 0.04 * (1 - abs(k - 1)), 0.003), Vector3(0.55, 2.2, 0.02))
+		2:   # melena lisa larga
 			for l in [-1, 1]:
-				_forma(raiz, Personaje.capsula(0.06, 0.32), pelo, Vector3(0.26 * l, -0.04, 0.002), Vector3(1, 1, 0.02))
-		3: _forma(raiz, Personaje.esfera(0.31), pelo, Vector3(0, 0.1, 0.002), Vector3(1, 1, 0.02))
-		_:  _forma(raiz, Personaje.esfera(0.25), pelo, Vector3(0, 0.07, 0.002), Vector3(1, 1, 0.02))   # pelo detras de la cabeza
+				_forma(raiz, Personaje.capsula(0.06, 0.34), pelo, Vector3(0.26 * l, -0.04, 0.002), Vector3(1, 1, 0.02))
+			_forma(raiz, Personaje.esfera(0.25), pelo, Vector3(0, 0.07, 0.002), Vector3(1, 1, 0.02))
+		3:   # bob
+			_forma(raiz, Personaje.esfera(0.29), pelo, Vector3(0, 0.03, 0.002), Vector3(1, 1, 0.02))
+		4:   # coletas
+			for l in [-1, 1]:
+				_forma(raiz, Personaje.capsula(0.05, 0.3), pelo, Vector3(0.27 * l, -0.02, 0.002), Vector3(1, 1, 0.02))
+			_forma(raiz, Personaje.esfera(0.25), pelo, Vector3(0, 0.07, 0.002), Vector3(1, 1, 0.02))
+		_:   _forma(raiz, Personaje.esfera(0.25), pelo, Vector3(0, 0.07, 0.002), Vector3(1, 1, 0.02))   # pelo detras de la cabeza
 	_forma(raiz, Personaje.esfera(0.22), piel, Vector3(0, 0.02, 0.004), Vector3(f.x, f.y * 1.1, 0.02))
-	if int(d["peinado"]) != 4:
+	if int(d["peinado"]) != 0:
 		_forma(raiz, Personaje.esfera(0.2), pelo, Vector3(0, 0.22, 0.006), Vector3(1.0, 0.3, 0.02))   # flequillo
-	else:
-		for l in [-1, 1]:
-			_forma(raiz, Personaje.esfera(0.05), pelo, Vector3(0.21 * l, 0.03, 0.006), Vector3(0.6, 1.2, 0.02))
 	for l in [-1, 1]:
 		_forma(raiz, Personaje.esfera(0.022), tinta, Vector3(0.08 * l, 0.03, 0.016), Vector3(1, 1.4, 0.05))
 		_forma(raiz, Personaje.arco(0.09, -0.008, 0.016), pelo, Vector3(0.08 * l, 0.085, 0.016), Vector3.ONE).rotation_degrees.z = -8 * l
