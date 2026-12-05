@@ -18,24 +18,24 @@ func _init() -> void:
 	var luz := DirectionalLight3D.new()
 	luz.rotation_degrees = Vector3(-35, -25, 0)
 	raiz.add_child(luz)
-	for i in range(5):
+	for i in range(6):
 		var p := Personaje.new(i)
-		p.position = Vector3(i * 1.3 - 2.6, 0, 0)
+		p.position = Vector3(i * 1.25 - 3.125, 0, 0)
 		raiz.add_child(p)
 	var cam := Camera3D.new()
 	raiz.add_child(cam)
 	cam.current = true
-	cam.fov = 38
+	cam.fov = 44
 	cam.look_at_from_position(Vector3(0, 1.75, -5.2), Vector3(0, 1.7, 0))
 	await create_timer(0.6).timeout
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "miis_frente.png")
-	for i in range(5):                 # de tres cuartos
+	for i in range(6):                 # de tres cuartos
 		(raiz.get_child(2 + i) as Node3D).rotation_degrees.y = 50
 	await process_frame
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "miis_tres_cuartos.png")
-	for i in range(5):                 # de espaldas
+	for i in range(6):                 # de espaldas
 		(raiz.get_child(2 + i) as Node3D).rotation_degrees.y = 180
 	await process_frame
 	await process_frame
