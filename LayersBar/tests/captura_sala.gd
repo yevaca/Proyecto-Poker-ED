@@ -54,7 +54,7 @@ func _init() -> void:
 	cam.look_at_from_position(Vector3(-3.2, 1.8, 0), Vector3(14, 2.4, 3))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_derecha.png")
-	cam.look_at_from_position(Vector3(0, 1.9, 3.5), Vector3(-1, 3.5, -20))
+	cam.look_at_from_position(Vector3(-2, 1.9, 2.5), Vector3(-9, 3.0, -30))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_campus.png")
 	cam.fov = 70

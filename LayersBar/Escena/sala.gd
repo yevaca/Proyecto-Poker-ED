@@ -21,6 +21,8 @@ const ALTO_PIZZA := 0.4      # altura de la canasta del centro
 const ANCHO := 8.0       # medio ancho de la zona de juego (x)
 const FONDO := 6.5       # medio largo (z)
 const Z_REJA := -5.6     # donde esta la reja negra
+const GATE_X := -8.5     # centro de la entrada a la universidad (portón abierto en la reja)
+const GATE_W := 2.2      # medio ancho de la entrada
 
 var personajes: Array = []     # Personaje por asiento
 var foco_suspenso: SpotLight3D  # luz dramatica sobre quien va a disparar
@@ -245,7 +247,10 @@ func _suelo() -> void:
 	var losa := PlaneMesh.new()                        # el anden, de baldosas grandes
 	losa.size = Vector2(28, 16)
 	_pieza_tex(losa, _mat_tex(_tex_baldosa(), Vector3(11.7, 6.7, 1), 0.28), Vector3(0, 0, 2.5))
-	_bx(self, Vector3(28, 0.14, 0.3), Color("4a4b4a"), Vector3(0, 0.07, -5.5), 0.9)      # sardinel
+	var g_izq := GATE_X - GATE_W
+	var g_der := GATE_X + GATE_W
+	_bx(self, Vector3(g_izq + 14.0, 0.14, 0.3), Color("4a4b4a"), Vector3((-14.0 + g_izq) / 2.0, 0.07, -5.5), 0.9)      # sardinel (con hueco en la entrada)
+	_bx(self, Vector3(14.0 - g_der, 0.14, 0.3), Color("4a4b4a"), Vector3((g_der + 14.0) / 2.0, 0.07, -5.5), 0.9)
 	var charco_mat := Personaje._mat(Color("4a5864"), 0.03)
 	charco_mat.metallic = 0.4
 	for d in [[Vector3(-3.4, 0, 2.4), 1.0], [Vector3(2.8, 0, 3.8), 1.3], [Vector3(4.6, 0, -1.0), 0.8],
@@ -302,30 +307,41 @@ func _suelo() -> void:
 # ---------------------------------------------------------------------------
 
 func _fondo() -> void:
-	# Barrotes de la reja (una sola instancia multiple: son muchos).
+	# Barrotes de la reja (una sola instancia multiple: son muchos), con un hueco
+	# para la entrada de la universidad.
+	var xs_barra: Array = []
+	for i in range(215):
+		var x := -14.0 + 28.0 * float(i) / 214.0
+		if absf(x - GATE_X) > GATE_W:
+			xs_barra.append(x)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = Personaje.caja(0.03, 1.9, 0.03)
-	var nb := 215
-	mm.instance_count = nb
-	for i in range(nb):
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(-14.0 + 28.0 * float(i) / (nb - 1), 0.95, Z_REJA)))
+	mm.instance_count = xs_barra.size()
+	for i in range(xs_barra.size()):
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(xs_barra[i], 0.95, Z_REJA)))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	var negro := Personaje._mat(Color("121417"), 0.45)
 	negro.metallic = 0.5
 	mmi.material_override = negro
 	add_child(mmi)
+	var g_izq := GATE_X - GATE_W
+	var g_der := GATE_X + GATE_W
 	for y in [0.35, 1.7]:
-		_bx(self, Vector3(28, 0.045, 0.045), Color("121417"), Vector3(0, y, Z_REJA), 0.45, Vector3.ZERO, 0.5)
+		_bx(self, Vector3(g_izq + 14.0, 0.045, 0.045), Color("121417"), Vector3((-14.0 + g_izq) / 2.0, y, Z_REJA), 0.45, Vector3.ZERO, 0.5)
+		_bx(self, Vector3(14.0 - g_der, 0.045, 0.045), Color("121417"), Vector3((g_der + 14.0) / 2.0, y, Z_REJA), 0.45, Vector3.ZERO, 0.5)
 	for i in range(10):
-		_bx(self, Vector3(0.09, 2.1, 0.09), Color("121417"), Vector3(-13.5 + i * 3.0, 1.05, Z_REJA), 0.45, Vector3.ZERO, 0.5)
-	# Arboles altos detras de la reja: pinos y eucaliptos.
+		var px := -13.5 + i * 3.0
+		if absf(px - GATE_X) > GATE_W + 0.2:
+			_bx(self, Vector3(0.09, 2.1, 0.09), Color("121417"), Vector3(px, 1.05, Z_REJA), 0.45, Vector3.ZERO, 0.5)
+	# Arboles altos detras de la reja (menos delante de la alameda de entrada).
 	var xs := [-15.0, -12.5, -10.0, -7.5, -4.8, -2.0, 0.8, 3.5, 6.2, 8.8, 11.4, 14.0]
 	for i in range(xs.size()):
 		var altura := _rng.randf_range(9.0, 13.0)
-		_arbol(Vector3(xs[i] + _rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-12.0, -7.2)), altura, i % 3 == 2)
-	_arbol(Vector3(-9.2, 0, -6.6), 11.0, false)
+		var pos := Vector3(xs[i] + _rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-12.0, -7.2))
+		if absf(pos.x - GATE_X) > 6.0:
+			_arbol(pos, altura, i % 3 == 2)
 	_arbol(Vector3(9.6, 0, -6.4), 10.0, true)
 
 
@@ -819,14 +835,10 @@ func _decoracion() -> void:
 		var g := _pieza(Personaje.esfera(0.17), c, Vector3(5.2 + 0.22 * (k - 1), 3.05 - 0.1 * k, 1.75), 0.35)
 		g.scale = Vector3(0.85, 1.15 - 0.2 * k, 0.85)
 		_bx(self, Vector3(0.006, 0.6, 0.006), Color("e8e8e0"), Vector3(5.2 + 0.11 * (k - 1), 3.4, 1.72), 0.6)
-	# Pancarta de cumpleanos colgada en la reja y un letrero muy colombiano.
-	var cumple := Cartel.crear("¡FELIZ CUMPLE AÑOS!", _fuente("pacifico"), 4.0, 0.6, 0.3, 3.0,
-			Color("d4a62a"), Color("7a1530"), Color("3a2a10"), true)
-	cumple.position = Vector3(4.0, 1.25, Z_REJA + 0.1)
-	add_child(cumple)
+	# Letreros de la reja.
 	var prohibido := Cartel.crear("PROHIBIDO FIJAR AFICHES", _fuente("special-elite"), 2.6, 0.34, 0.0, -2.0,
 			Color("efe6d0"), Color("c0281f"), Color("5a4a30"))
-	prohibido.position = Vector3(-8.2, 1.2, Z_REJA + 0.08)
+	prohibido.position = Vector3(-12.0, 1.2, Z_REJA + 0.08)
 	add_child(prohibido)
 	var gratis := Cartel.crear("HOY: PIZZA GRATIS*", _fuente("permanent-marker"), 2.6, 0.5, 0.0, 4.0,
 			Color("e8a03a"), Color("ffffff"), Color("4a2a10"))
