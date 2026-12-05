@@ -47,6 +47,9 @@ func construir(n: int, disenos: Array) -> void:
 	_centro()
 	_decoracion()
 	_lluvia()
+	var entorno := Entorno.new()
+	add_child(entorno)
+	entorno.construir()
 	for i in range(n):
 		var p := Personaje.new(disenos[i])
 		var ang := PI / 2.0 + TAU * float(i) / float(n)
@@ -240,8 +243,8 @@ func _suelo() -> void:
 	pasto.size = Vector2(90, 90)
 	_pieza_tex(pasto, _mat_tex(_tex_pasto(false), Vector3(45, 45, 1), 0.95), Vector3(0, -0.03, 0))
 	var losa := PlaneMesh.new()                        # el anden, de baldosas grandes
-	losa.size = Vector2(28, 17.5)
-	_pieza_tex(losa, _mat_tex(_tex_baldosa(), Vector3(11.7, 7.3, 1), 0.28), Vector3(0, 0, 3.25))
+	losa.size = Vector2(28, 16)
+	_pieza_tex(losa, _mat_tex(_tex_baldosa(), Vector3(11.7, 6.7, 1), 0.28), Vector3(0, 0, 2.5))
 	_bx(self, Vector3(28, 0.14, 0.3), Color("4a4b4a"), Vector3(0, 0.07, -5.5), 0.9)      # sardinel
 	var charco_mat := Personaje._mat(Color("4a5864"), 0.03)
 	charco_mat.metallic = 0.4
