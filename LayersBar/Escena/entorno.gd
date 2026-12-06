@@ -473,12 +473,15 @@ func _avenida() -> void:
 		_bx(self, Vector3(240, 0.012, 0.1), Color("e8c23a"), Vector3(0, 0.006, zc + dz), 0.7)
 	for k in range(7):                                                             # cebra peatonal
 		_bx(self, Vector3(3.0, 0.012, 0.5), Color("e8e8e0"), Vector3(24.5, 0.006, Sala.Z_CALLE_CERCA + 0.6 + k * 1.0), 0.7)
-	_poner_vehiculo(_bus(), 17.6, 3.6)
-	_poner_vehiculo(_taxi(), 21.3, -5.0)
-	_poner_vehiculo(_carro(Color("2f62c4")), 21.4, -5.6)
-	_poner_vehiculo(_carro(Color("c9ccd0")), 17.5, 5.0)
-	_poner_vehiculo(_moto(), 16.6, 7.5)
-	_poner_vehiculo(_taxi(), 17.7, 4.2)
+	_poner_vehiculo(_bus(), 17.6, 7.0)
+	_poner_vehiculo(_taxi(), 21.3, -9.0)
+	_poner_vehiculo(_carro(Color("2f62c4")), 21.4, -11.0)
+	_poner_vehiculo(_carro(Color("c9ccd0")), 17.5, 9.5)
+	_poner_vehiculo(_moto(), 16.6, 12.0)
+	_poner_vehiculo(_taxi(), 17.7, 8.0)
+	_poner_vehiculo(_carro(Color("d9422b")), 21.3, -8.0)
+	_poner_vehiculo(_carro(Color("3a9a52")), 17.6, 10.5)
+	_poner_vehiculo(_bus(), 21.4, -7.0)
 
 
 ## Locales pequenos de distintos tamanos y oficios, al otro lado de la avenida.
@@ -526,7 +529,6 @@ func _local(x_ini: float, z0: float, w: float, d: float, h: float, nombre: Strin
 	_emisivo(luz, Color("ffd9a0"), 0.8)
 	_bx(raiz, Vector3(1.0, 2.1, 0.12), Color("1a1a1a"), Vector3(w / 2.0 - 1.0, 1.1, fz - 0.06), 0.6)
 	_bx(raiz, Vector3(w - 0.4, 0.08, 1.3), c_toldo, Vector3(0, 2.75, fz - 0.6), 0.8, Vector3(-12, 0, 0))
-	_cartel(nombre, fuente, minf(w - 0.8, 6.0), 0.8, 0.0, c_letrero, c_texto, Vector3(raiz.position.x, 3.55, z0 - 0.14), 180.0)
 
 
 # ---------------------------------------------------------------------------
@@ -773,9 +775,6 @@ func _edificio_murales() -> void:
 	_cara(Vector3(cx, h / 2.0, z0 - 0.01), 180.0, w, h, _tex_mural(703))          # lado de la reja
 	# Grafitis grandes sobre el mural del lado de los jugadores.
 	var gx := x0 - 0.03
-	_grafiti("ARTE", "bangers", Vector3(gx, 5.4, cz - 1.4), -90.0, 1.9, 4.5, Color("e8c23a"), 3.0)
-	_grafiti("LIBRE", "permanent-marker", Vector3(gx, 3.2, cz + 1.8), -90.0, 1.5, 4.5, Color("2fb3a8"), -4.0)
-	_grafiti("UNAL", "bangers", Vector3(gx, 1.5, cz - 2.2), -90.0, 1.3, 3.5, Color("f0e6c8"), 2.0)
 	# Grafitis en la cara de la avenida.
 	_grafiti("PAZ", "bangers", Vector3(cx - 3.0, 5.2, z1 + 0.03), 0.0, 1.9, 3.5, Color("e8e8e0"), 4.0)
 	_grafiti("VIDA", "permanent-marker", Vector3(cx + 2.8, 3.0, z1 + 0.03), 0.0, 1.6, 4.0, Color("d9422b"), -3.0)
@@ -911,34 +910,4 @@ func _alumbrado() -> void:
 # ---------------------------------------------------------------------------
 
 func _gente() -> void:
-	var pieles := [Color("c99672"), Color("a5714f"), Color("e0b090"), Color("7a4e36")]
-	var pelos := [Color("1a1410"), Color("2a1d16"), Color("5a3a22"), Color("111111")]
-	var chaqs := [Color("a02828"), Color("3a5a9a"), Color("2a2a30"), Color("d8d0c0"), Color("3a7a4a"), Color("c0407a")]
-	var jeans := [Color("2c3f66"), Color("1f2a44"), Color("3a4a6a")]
-	# Fila frente al puesto de Sara Valentina (el mostrador mira hacia el este, a los jugadores).
-	for d in [[-5.9, 3.7], [-5.7, 2.9], [-5.6, 2.0], [-5.7, 1.2]]:
-		var k := _rng.randi()
-		var p := _persona(pieles[k % 4], pelos[(k / 3) % 4], chaqs[k % 6], jeans[k % 3], true)
-		p.position = Vector3(d[0], 0, d[1])
-		p.rotation_degrees.y = 80.0 + _rng.randf_range(-8, 8)
-		add_child(p)
-	for d in [[Vector3(-8.5, 0, 2.0), 80.0], [Vector3(-14.7, 0, 4.2), 90.0], [Vector3(22.7, 0, 9.0), -90.0]]:
-		var p := _persona(pieles[1], pelos[0], Color("e8c23a"), jeans[0], false)
-		p.position = d[0]
-		p.rotation_degrees.y = d[1]
-		add_child(p)
-	# Gente esperando junto al edificio de murales y al pie de la escalera.
-	for d in [[3.4, 7.2, 180.0], [4.2, 7.6, 160.0], [-12.0, 14.0, 0.0]]:
-		var k := _rng.randi()
-		var p := _persona(pieles[k % 4], pelos[(k / 3) % 4], chaqs[k % 6], jeans[k % 3], true, Color("1f2a4a") if k % 2 == 0 else Color(0, 0, 0, 0))
-		p.position = Vector3(d[0], 0, d[1])
-		p.rotation_degrees.y = d[2]
-		add_child(p)
-	var paraguas := [Color("1f2a4a"), Color("2a2a30"), Color("7a1f2a"), Color("1f4a3a")]
-	for i in range(6):
-		var p := _persona(pieles[i % 4], pelos[i % 4], chaqs[(i + 2) % 6], jeans[i % 3], i % 2 == 0, paraguas[i % 4] if i % 2 == 1 else Color(0, 0, 0, 0))
-		var v := 0.8 + 0.25 * i if i % 2 == 0 else -(0.7 + 0.2 * i)
-		p.position = Vector3(_rng.randf_range(-40, 40), 0, 13.2 + 0.3 * i)
-		p.rotation_degrees.y = -90.0 if v > 0.0 else 90.0
-		add_child(p)
-		_peatones.append({"n": p, "v": v, "min": -50.0, "max": 55.0, "fase": float(i)})
+	pass    # sin peatones ni vendedores: solo aparecen los jugadores
