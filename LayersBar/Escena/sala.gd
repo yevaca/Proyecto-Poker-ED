@@ -52,6 +52,7 @@ static func reja_ang(x: float) -> float:
 var personajes: Array = []     # Personaje por asiento
 var foco_suspenso: SpotLight3D  # luz dramatica sobre quien va a disparar
 var _tirador := -1
+var _arma_oculta := -1          # arma propia del tirador, guardada mientras empuña la del perdedor
 var pizza: Node3D              # la rebanada del centro (el premio)
 var armas: Array = []          # Pistola de cada jugador
 var butacos: Array = []        # butaco pequeno de cada jugador (pistola + cartas)
@@ -678,6 +679,9 @@ func apuntar_a_cabeza(victima: int, tirador: int = -1, duracion: float = 0.9) ->
 		arma.reparent(self, true)
 	var cabeza_v: Vector3 = (personajes[victima] as Node3D).position + Vector3(0, 1.75, 0)
 	var quien := victima if (tirador < 0 or tirador == victima) else tirador
+	if _arma_oculta >= 0:
+		(armas[_arma_oculta] as Node3D).visible = true
+		_arma_oculta = -1
 	var pt: Personaje = personajes[quien]
 	var blanco: Vector3 = cabeza_v          # hacia donde mira el canon
 	var alcance: Vector3 = cabeza_v         # hacia donde estira el brazo
@@ -691,6 +695,9 @@ func apuntar_a_cabeza(victima: int, tirador: int = -1, duracion: float = 0.9) ->
 	var base := Basis.looking_at((blanco - mano).normalized(), Vector3.UP).scaled(Vector3.ONE * ESC_MANO)
 	var pos := mano - base * GRIP
 	_tirador = quien
+	if quien != victima:                       # una sola arma por jugador: la suya desaparece de la mesita
+		_arma_oculta = quien
+		(armas[quien] as Node3D).visible = false
 	_iluminar(victima)
 	var t := create_tween().set_parallel(true)
 	t.tween_property(arma, "position", pos, duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -730,6 +737,9 @@ func bajar_arma(i: int, duracion: float = 0.6) -> Tween:
 	arma.ocultar_bandera()
 	if foco_suspenso:
 		foco_suspenso.visible = false
+	if _arma_oculta >= 0:                      # reaparece el arma propia del tirador
+		(armas[_arma_oculta] as Node3D).visible = true
+		_arma_oculta = -1
 	if _tirador >= 0:
 		(personajes[_tirador] as Personaje).apuntar_brazo(false, duracion)
 		_tirador = -1
@@ -755,16 +765,6 @@ func _decoracion() -> void:
 			Color("efe6d0"), Color("c0281f"), Color("5a4a30"))
 	prohibido.position = Vector3(-14.0, 1.2, reja_z(-14.0) + 0.08)
 	add_child(prohibido)
-	var gratis := Cartel.crear("HOY: PIZZA GRATIS*", _fuente("permanent-marker"), 2.6, 0.5, 0.0, 4.0,
-			Color("e8a03a"), Color("ffffff"), Color("4a2a10"))
-	gratis.position = Vector3(-5.0, 1.0, reja_z(-5.0) + 0.08)
-	gratis.rotation_degrees.y = reja_ang(-5.0)
-	add_child(gratis)
-	var chica := Cartel.crear("*al que gane", _fuente("special-elite"), 1.2, 0.22, 0.0, -2.0,
-			Color("c8c1ae"), Color("2a2a2a"), Color("5a4a30"))
-	chica.position = Vector3(-4.6, 0.62, reja_z(-4.6) + 0.08)
-	chica.rotation_degrees.y = reja_ang(-4.6)
-	add_child(chica)
 
 
 ## Cable con bombillos de colores que cuelga en curva entre dos puntos.

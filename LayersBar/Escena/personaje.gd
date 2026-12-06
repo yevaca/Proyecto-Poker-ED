@@ -65,6 +65,10 @@ var silla: Node3D
 var _tween: Tween
 var _d: Dictionary
 var _w := 1.0               # ancho del torso
+var _rad := Vector3.ONE * 0.36     # radios de la cabeza (elipsoide) para apoyar la cara
+var _boca_c := Vector2(0.0, -0.15) # centro de la boca sobre la cara
+var _boca_rot := 0.0
+var dientes: MeshInstance3D
 var _cab_base := Vector3.ZERO   # inclinacion natural de la cabeza (actitud)
 
 
@@ -131,6 +135,63 @@ static func arco(ancho: float, curva: float, g: float, radio_z: float = 0.0) -> 
 		st.add_vertex(Vector3(x, y + g * 0.5, z))
 		st.set_normal(Vector3(0, 0, -1))
 		st.add_vertex(Vector3(x, y - g * 0.5, z))
+	return st.commit()
+
+
+## Gira un nodo para que su eje z quede a lo largo de la normal de la cara en (x, y):
+## asi las piezas aplastadas (parpados, rubor, gotas) se acuestan SOBRE la piel.
+static func orientar_a_cara(nodo: Node3D, rad: Vector3, x: float, y: float) -> void:
+	var n := normal_sobre(rad, x, y)
+	nodo.basis = Basis.looking_at(n, Vector3.UP)
+
+
+## Punto sobre la cabeza (elipsoide de radios `rad`) en (x, y), un poco hacia afuera.
+static func punto_sobre(rad: Vector3, x: float, y: float, sobre: float = 0.004) -> Vector3:
+	var z := -rad.z * sqrt(maxf(0.0, 1.0 - pow(x / rad.x, 2.0) - pow(y / rad.y, 2.0)))
+	var n := Vector3(x / (rad.x * rad.x), y / (rad.y * rad.y), z / (rad.z * rad.z)).normalized()
+	return Vector3(x, y, z) + n * sobre
+
+
+static func normal_sobre(rad: Vector3, x: float, y: float) -> Vector3:
+	var z := -rad.z * sqrt(maxf(0.0, 1.0 - pow(x / rad.x, 2.0) - pow(y / rad.y, 2.0)))
+	return Vector3(x / (rad.x * rad.x), y / (rad.y * rad.y), z / (rad.z * rad.z)).normalized()
+
+
+## Igual que `arco`, pero cada punto se APOYA en la superficie de la cabeza: la cinta
+## (cejas, boca, bigote, arrugas) se curva con la cara en x y en y, sin quedar parada
+## ni flotando. El centro esta en (cx, cy) y `rot_deg` la gira sobre la cara. Los
+## vertices ya vienen en coordenadas de la cabeza (el nodo va en el origen).
+static func arco_sobre(rad: Vector3, cx: float, cy: float, ancho: float, curva: float, g: float,
+		rot_deg: float = 0.0, sobre: float = 0.004) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var n := 14
+	var cr := cos(deg_to_rad(rot_deg))
+	var sr := sin(deg_to_rad(rot_deg))
+	for i in range(n + 1):
+		var t := float(i) / n * 2.0 - 1.0
+		var x := t * ancho * 0.5
+		var y := -curva * (1.0 - t * t)
+		for lado in [0.5, -0.5]:
+			var py: float = y + g * lado
+			var rx := x * cr - py * sr + cx
+			var ry := x * sr + py * cr + cy
+			st.set_normal(normal_sobre(rad, rx, ry))
+			st.add_vertex(punto_sobre(rad, rx, ry, sobre))
+	return st.commit()
+
+
+## Elipse rellena apoyada en la cabeza (boca abierta en "o").
+static func disco_sobre(rad: Vector3, cx: float, cy: float, rx: float, ry: float, sobre: float = 0.004) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 20
+	for i in range(n):
+		var a0 := TAU * float(i) / n
+		var a1 := TAU * float(i + 1) / n
+		for q in [[cx, cy], [cx + rx * cos(a1), cy + ry * sin(a1)], [cx + rx * cos(a0), cy + ry * sin(a0)]]:
+			st.set_normal(normal_sobre(rad, q[0], q[1]))
+			st.add_vertex(punto_sobre(rad, q[0], q[1], sobre))
 	return st.commit()
 
 
@@ -334,6 +395,7 @@ func _cabeza_y_cara() -> void:
 	cara.scale = _d["cara"]
 	var f: Vector3 = _d["cara"]
 	var rad := Vector3(0.36 * f.x, 0.36 * f.y, 0.36 * f.z)
+	_rad = rad
 	var ojo_t: Vector2 = _d["ojo"]
 	var oy := 0.02
 	var mat_ceja := _mat(_d["pelo"].darkened(0.2), 0.6)
@@ -351,7 +413,8 @@ func _cabeza_y_cara() -> void:
 		var ya := oy + 0.075 - med * 0.04
 		var pa := _m(esfera(0.05 * maxf(ojo_t.x, maxf(ojo_t.y * 0.67, 1.0))), _d["piel"],
 				Vector3(ox, ya, _sz(rad, ox, ya) - 0.003), cabeza, 0.4)
-		pa.scale = Vector3(1, 0.05 + med, 0.6)       # parpado: abierto = aplastado
+		orientar_a_cara(pa, rad, ox, ya)
+		pa.scale = Vector3(1, 0.05 + med, 0.3)       # parpado: abierto = aplastado, acostado sobre la piel
 		pa.set_meta("sy_abierto", 0.05 + med)
 		pa.set_meta("y_abierto", ya)
 		pa.set_meta("y_cerrado", oy + 0.01)
@@ -360,26 +423,23 @@ func _cabeza_y_cara() -> void:
 		if lado == 1:
 			cy += _d.get("ceja_asim", 0.0)              # una ceja mas arriba que la otra
 		var ce := MeshInstance3D.new()
-		ce.mesh = arco(0.16 * _d["ceja_len"], -0.012, 0.03 * _d["ceja"], 0.32)
+		ce.mesh = arco_sobre(rad, ox, cy, 0.16 * _d["ceja_len"], -0.012, 0.03 * _d["ceja"], -_d["ceja_ang"] * lado, 0.004)
 		ce.material_override = mat_ceja
-		ce.position = Vector3(ox, cy, _sz(rad, ox, cy) - 0.004)
-		ce.rotation_degrees.z = -_d["ceja_ang"] * lado
 		cabeza.add_child(ce)
 		if _d.get("pestanas", false):                # pestanas en la esquina externa
 			for k in range(3):
 				var a := deg_to_rad(15.0 + 25.0 * k)
 				var la := MeshInstance3D.new()
-				la.mesh = arco(0.045, 0.0, 0.009, 0.32)
-				la.material_override = _mat(Color("111111"), 0.6)
 				var lx: float = ox + lado * (0.03 * ojo_t.x + 0.02 * cos(a))
 				var ly: float = oy + 0.022 * ojo_t.y + 0.022 * sin(a)
-				la.position = Vector3(lx, ly, _sz(rad, lx, ly) - 0.005)
-				la.rotation_degrees.z = rad_to_deg(a) * lado
+				la.mesh = arco_sobre(rad, lx, ly, 0.045, 0.0, 0.009, rad_to_deg(a) * lado, 0.005)
+				la.material_override = _mat(Color("111111"), 0.6)
 				cabeza.add_child(la)
 		if _d.get("rubor", 0.0) > 0.0:               # mejillas sonrosadas
 			var rb: float = _d["rubor"]
 			var rx: float = 0.2 * lado
 			var rubor := _m(esfera(0.05), Color("ff8fa6"), Vector3(rx, -0.08, _sz(rad, rx, -0.08) - 0.002), cabeza, 0.5)
+			orientar_a_cara(rubor, rad, rx, -0.08)
 			rubor.scale = Vector3(1.3 * rb + 0.4, 0.9 * rb + 0.3, 0.12)
 		if _d.get("pecas", false):                   # pecas sobre la nariz y mejillas
 			for k in range(5):
@@ -391,23 +451,21 @@ func _cabeza_y_cara() -> void:
 	nar.scale = ne
 	var bo: Vector3 = _d["boca"]
 	boca = MeshInstance3D.new()
-	boca.mesh = arco(bo.x, bo.y, bo.z, 0.32)
 	boca.material_override = _mat(_d["boca_color"], 0.4)
-	boca.position = Vector3(0, -0.15, _sz(rad, 0, -0.15) - 0.004)
 	cabeza.add_child(boca)
-	boca.rotation_degrees.z = _d.get("boca_rot", 0.0)
-	boca.position.x = _d.get("boca_x", 0.0)
+	_boca_c = Vector2(_d.get("boca_x", 0.0), -0.15)
+	_boca_rot = _d.get("boca_rot", 0.0)
+	_poner_boca(bo.x, bo.y, bo.z)
 	if _d.get("sudor", false):                       # gotica de sudor nervioso en la sien
 		var gota := _m(esfera(0.03), Color("8fd3ff"), Vector3(rad.x * 0.72, 0.17, _sz(rad, rad.x * 0.72, 0.17) - 0.01), cabeza, 0.1)
+		orientar_a_cara(gota, rad, rad.x * 0.72, 0.17)
 		gota.scale = Vector3(0.75, 1.3, 0.5)
 		_m(esfera(0.012), Color("8fd3ff"), Vector3(rad.x * 0.72, 0.205, _sz(rad, rad.x * 0.72, 0.205) - 0.008), cabeza, 0.1)
 	if _d.get("bigote", false):                      # bigote fino, enrulado en las puntas
 		for lado in [-1, 1]:
 			var bg := MeshInstance3D.new()
-			bg.mesh = arco(0.075, 0.018, 0.02, 0.32)
+			bg.mesh = arco_sobre(rad, 0.045 * lado, -0.112, 0.075, 0.018, 0.02, -16.0 * lado, 0.012)
 			bg.material_override = _mat(_d["pelo"], 0.6)
-			bg.position = Vector3(0.045 * lado, -0.112, _sz(rad, 0.045 * lado, -0.112) - 0.012)
-			bg.rotation_degrees.z = -16 * lado
 			cabeza.add_child(bg)
 	if _d.get("gafas", false):
 		_gafas(rad)
@@ -725,10 +783,8 @@ func _sz(rad: Vector3, x: float, y: float) -> float:
 ## Linea fina oscura sobre la piel (arrugas).
 func _linea(rad: Vector3, x: float, y: float, ancho: float, curva: float, rot: float) -> void:
 	var mi := MeshInstance3D.new()
-	mi.mesh = arco(ancho, curva, 0.009, 0.32)
+	mi.mesh = arco_sobre(rad, x, y, ancho, curva, 0.009, rot, 0.003)
 	mi.material_override = _mat(_d["piel"].darkened(0.38), 0.7)
-	mi.position = Vector3(x, y, _sz(rad, x, y) - 0.003)
-	mi.rotation_degrees.z = rot
 	cabeza.add_child(mi)
 
 
@@ -876,7 +932,8 @@ func _nuevo_tween() -> Tween:
 
 ## Sorpresa exagerada: boca en "o" y temblor de cabeza.
 func susto() -> void:
-	boca.mesh = arco(0.1, 0.0, 0.1, 0.32)
+	_quitar_dientes()
+	boca.mesh = disco_sobre(_rad, _boca_c.x, _boca_c.y - 0.01, 0.042, 0.055)         # boca abierta en "o"
 	var t := _nuevo_tween()
 	for i in range(8):
 		t.tween_property(cabeza, "rotation_degrees:z", 6.0 if i % 2 == 0 else -6.0, 0.04)
@@ -885,15 +942,28 @@ func susto() -> void:
 
 ## Alivio (click sin bala): suspiro con la cabeza hacia abajo.
 func alivio() -> void:
-	boca.mesh = arco(_d["boca"].x * 1.2, 0.06, 0.03, 0.32)
+	_quitar_dientes()
+	_poner_boca(_d["boca"].x * 1.2, 0.04, 0.03)
 	var t := _nuevo_tween()
 	t.tween_property(cabeza, "rotation_degrees:x", 22.0, 0.3)
 	t.tween_property(cabeza, "rotation_degrees:x", _cab_base.x, 0.4)
 
 
+## La boca: una cinta curva apoyada en la cara, en el centro `_boca_c` y girada `_boca_rot`.
+func _poner_boca(ancho: float, curva: float, g: float) -> void:
+	boca.mesh = arco_sobre(_rad, _boca_c.x, _boca_c.y, ancho, curva, g, _boca_rot, 0.004)
+
+
+func _quitar_dientes() -> void:
+	if dientes:
+		dientes.queue_free()
+		dientes = null
+
+
 func _boca_normal() -> void:
 	var bo: Vector3 = _d["boca"]
-	boca.mesh = arco(bo.x, bo.y, bo.z, 0.32)
+	_quitar_dientes()
+	_poner_boca(bo.x, bo.y, bo.z)
 
 
 func normal() -> void:
@@ -943,7 +1013,13 @@ func apuntar_brazo_hacia(p_mundo: Vector3, dur: float = 0.8) -> Transform3D:
 ## Cara de felicidad total: sonrisa enorme (pantalla del ganador).
 func feliz() -> void:
 	var bo: Vector3 = _d["boca"]
-	boca.mesh = arco(bo.x * 2.0, 0.16, 0.05, 0.32)
+	var ancho := minf(bo.x * 1.35, 0.23)                  # sonrisa abierta: ancha pero dentro de la cara
+	_poner_boca(ancho, 0.05, 0.055)
+	_quitar_dientes()
+	dientes = MeshInstance3D.new()                        # fila de dientes pegada al borde de arriba de la boca
+	dientes.mesh = arco_sobre(_rad, _boca_c.x, _boca_c.y + 0.0105, ancho * 0.82, 0.05 * 0.82, 0.02, _boca_rot, 0.006)
+	dientes.material_override = _mat(Color("fafafa"), 0.3)
+	cabeza.add_child(dientes)
 	cabeza.rotation_degrees = _cab_base + Vector3(-6, 0, 0)
 
 
