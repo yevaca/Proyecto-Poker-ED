@@ -32,33 +32,28 @@ func _init() -> void:
 	await create_timer(0.3).timeout
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_apunta.png")
-	cam.fov = 55
-	cam.look_at_from_position(Vector3(-1.2, 1.8, 0.6), Vector3(-3.7, 1.5, -4.4))
+	cam.fov = 60
+	cam.look_at_from_position(Vector3(-2.0, 1.9, 5.0), Vector3(-9.0, 1.6, 2.0))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_puesto.png")
-	cam.fov = 60
-	cam.look_at_from_position(Vector3(0, 2.4, 2.0), Vector3(6.0, 3.2, -10.0))
+	cam.look_at_from_position(Vector3(-2.5, 1.8, 3.0), Vector3(-22.0, 3.0, 12.0))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_puente.png")
-	cam.fov = 45
-	cam.look_at_from_position(Vector3(3.2, 1.9, 5.0), Vector3(5.2, 1.8, 1.6))
+	cam.look_at_from_position(Vector3(-3.0, 1.8, 0.0), Vector3(14.0, 3.0, 0.0))
 	await process_frame
-	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_poste.png")
-	cam.fov = 62
-	cam.look_at_from_position(Vector3(0, 1.8, -3.6), Vector3(0, 2.6, 14))
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_edificio.png")
+	cam.look_at_from_position(Vector3(24.0, 2.2, 9.0), Vector3(27.0, 3.0, -18.0))
+	await process_frame
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_porteria.png")
+	cam.look_at_from_position(Vector3(0, 1.8, -3.6), Vector3(0, 2.6, 18))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_avenida.png")
-	cam.look_at_from_position(Vector3(3.2, 1.8, 0), Vector3(-14, 2.4, 2))
-	await process_frame
-	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_izquierda.png")
-	cam.look_at_from_position(Vector3(-3.2, 1.8, 0), Vector3(14, 2.4, 3))
-	await process_frame
-	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_derecha.png")
-	cam.look_at_from_position(Vector3(-2, 1.9, 2.5), Vector3(-9, 3.0, -30))
+	cam.fov = 55
+	cam.look_at_from_position(Vector3(0, 1.9, 3.5), Vector3(-1, 3.5, -20))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_campus.png")
 	cam.fov = 70
-	cam.look_at_from_position(Vector3(0, 6.5, 10), Vector3(0, 0.5, -3))
+	cam.look_at_from_position(Vector3(2, 26, 30), Vector3(2, 0, 3))
 	await process_frame
 	root.get_viewport().get_texture().get_image().save_png(SALIDA + "sala_alto.png")
 	quit()
