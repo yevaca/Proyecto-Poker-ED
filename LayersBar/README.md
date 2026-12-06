@@ -1,8 +1,10 @@
-# Layers Bar (nombre provisional)
+# La última Sara Valentina
 
 Entrega 3 de Estructuras de Datos (UNAL): juego de mentiras y revólver para hasta 5 jugadores en un mismo dispositivo (humanos y bots), en 3D, con presentación no violenta.
 
-**Estado:** lógica, grafos y bots terminados y probados. Pendiente: escena 3D, personajes, revólver central con redoble, menús, Salón de la Fama en pantalla y documentación final.
+**Estado:** juego jugable de punta a punta: menú cinematográfico del escenario, partida de 2 a 6 jugadores (humanos y bots) en la escena 3D, revólver con redoble, pantalla de celebración del ganador y Salón de la Fama. Pendiente: sonido, texto del menú de ayuda («?»), documentación final.
+
+**Cómo ejecutarlo:** abrir esta carpeta con Godot 4.7 («Editar»), esperar a que termine la importación y pulsar F5. Menú: Modo libre, Modo clasificatorio, Salón de la Fama y Salir; el botón «?» (arriba a la derecha) abre la ayuda.
 
 ## Estructuras de datos
 | Estructura | Dónde |

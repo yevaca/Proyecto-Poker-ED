@@ -16,9 +16,9 @@ var posiciones := {}   # nodo -> Vector3
 
 ## Construye el mapa para `n` asientos en una elipse de radios (rx, rz) y camara
 ## a la altura `alto`. El revolver esta en el centro de la mesa.
-static func crear(n: int, rx: float, rz: float, alto: float) -> GrafoSala:
+static func crear(n: int, rx: float, rz: float, alto: float, centro: Vector3 = Vector3.INF) -> GrafoSala:
 	var g := GrafoSala.new()
-	g.posiciones["centro"] = Vector3(0, alto * 1.9, rz * 0.2)
+	g.posiciones["centro"] = centro if centro != Vector3.INF else Vector3(0, alto * 1.9, rz * 0.2)
 	g.posiciones["revolver"] = Vector3(0, alto * 0.8, rz * 0.55)
 	for i in range(n):
 		var ang := PI / 2.0 + TAU * float(i) / float(n)   # silla 0 al frente (hacia +z)

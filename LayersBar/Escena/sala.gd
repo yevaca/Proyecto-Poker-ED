@@ -50,6 +50,8 @@ static func reja_ang(x: float) -> float:
 	return 0.0
 
 var personajes: Array = []     # Personaje por asiento
+var n_asientos := 0
+var _cartas_suelo: Array = []  # nodos de las cartas jugadas (por asiento)
 var foco_suspenso: SpotLight3D  # luz dramatica sobre quien va a disparar
 var _tirador := -1
 var _arma_oculta := -1          # arma propia del tirador, guardada mientras empuña la del perdedor
@@ -64,8 +66,17 @@ var _sig_parpadeo := 2.0
 var _rng := RandomNumberGenerator.new()
 
 
-func construir(n: int, disenos: Array) -> void:
+## Posicion de la silla del jugador `i` de `n` (la silla 0 queda al frente, hacia +z).
+static func pos_asiento(i: int, n: int) -> Vector3:
+	var ang := PI / 2.0 + TAU * float(i) / float(n)
+	return Vector3(cos(ang) * RX * 1.5, 0, sin(ang) * RZ * 1.5)
+
+
+## Arma la sala. Con `con_personajes` en false queda el escenario con los butacos
+## vacios (el menu principal nunca muestra a los personajes).
+func construir(n: int, disenos: Array, con_personajes: bool = true) -> void:
 	_rng.seed = 7
+	n_asientos = n
 	_ambiente()
 	_suelo()
 	_puesto()
@@ -76,13 +87,13 @@ func construir(n: int, disenos: Array) -> void:
 	var entorno := Entorno.new()
 	add_child(entorno)
 	entorno.construir()
-	for i in range(n):
-		var p := Personaje.new(disenos[i])
-		var ang := PI / 2.0 + TAU * float(i) / float(n)
-		p.position = Vector3(cos(ang) * RX * 1.5, 0, sin(ang) * RZ * 1.5)
-		p.rotation.y = atan2(p.position.x, p.position.z)   # su cara esta en -z: mira al centro
-		add_child(p)
-		personajes.append(p)
+	if con_personajes:
+		for i in range(n):
+			var p := Personaje.new(disenos[i])
+			p.position = pos_asiento(i, n)
+			p.rotation.y = atan2(p.position.x, p.position.z)   # su cara esta en -z: mira al centro
+			add_child(p)
+			personajes.append(p)
 	_armas(n)
 	set_process(true)
 
@@ -819,8 +830,8 @@ func _lluvia() -> void:
 func _armas(n: int) -> void:
 	var colores := [Color("e8c23a"), Color("2f62c4"), Color("e8e8e0"), Color("3a9a52"), Color("d9722b"), Color("8a4ab0")]
 	for i in range(n):
-		var p: Node3D = personajes[i]
-		var u := Vector3(p.position.x, 0, p.position.z).normalized()
+		var pa := pos_asiento(i, n)
+		var u := Vector3(pa.x, 0, pa.z).normalized()
 		var butaco := Personaje.butaco(colores[i % colores.size()], 0.85, 0.62, 0.4)
 		butaco.position = u * R_BUTACO
 		butaco.rotation.y = atan2(-u.z, u.x)             # su lado largo apunta al centro
@@ -834,6 +845,68 @@ func _armas(n: int) -> void:
 		armas.append(arma)
 		_pos_reposo.append(arma.position)
 		_rot_reposo.append(arma.basis)
+		_cartas_suelo.append(Node3D.new())
+		add_child(_cartas_suelo[i])
+
+
+# ---------------------------------------------------------------------------
+#  Cartas jugadas, en el suelo entre el butaco y el centro
+# ---------------------------------------------------------------------------
+
+const COLOR_TIPO := {0: Color("e8c23a"), 1: Color("e86a9a"), 2: Color("4a8ae8"), 3: Color("a05ae0")}
+const R_CARTAS := 1.15
+
+
+## Carta boca abajo (cantidad) del jugador `i`: pila de cartas con el reverso rojo.
+func poner_cartas(i: int, cantidad: int) -> void:
+	quitar_cartas(i)
+	var u := Vector3(pos_asiento(i, n_asientos).x, 0, pos_asiento(i, n_asientos).z).normalized()
+	var base := (_cartas_suelo[i] as Node3D)
+	base.position = u * R_CARTAS
+	base.rotation.y = atan2(u.x, u.z)
+	for k in range(cantidad):
+		var c := Node3D.new()
+		c.position = Vector3(0.2 * (k - (cantidad - 1) * 0.5), 0.012 + 0.004 * k, 0)
+		c.rotation.y = deg_to_rad(-8.0 + 8.0 * k)
+		base.add_child(c)
+		_bx(c, Vector3(0.17, 0.006, 0.24), Color("f4efe2"), Vector3.ZERO, 0.6)
+		_bx(c, Vector3(0.145, 0.008, 0.21), Color("a3262a"), Vector3.ZERO, 0.6)
+
+
+## Voltea las cartas del jugador `i` (tipos de CartaLiar) con su nombre encima.
+func revelar_cartas(i: int, tipos: Array, nombres: Array) -> void:
+	quitar_cartas(i)
+	var u := Vector3(pos_asiento(i, n_asientos).x, 0, pos_asiento(i, n_asientos).z).normalized()
+	var base := (_cartas_suelo[i] as Node3D)
+	base.position = u * R_CARTAS
+	base.rotation.y = atan2(u.x, u.z)
+	var n := tipos.size()
+	for k in range(n):
+		var c := Node3D.new()
+		c.position = Vector3(0.36 * (k - (n - 1) * 0.5), 0.02, 0)
+		base.add_child(c)
+		_bx(c, Vector3(0.3, 0.01, 0.42), Color("f4efe2"), Vector3.ZERO, 0.5)
+		_bx(c, Vector3(0.27, 0.012, 0.39), COLOR_TIPO[tipos[k]], Vector3.ZERO, 0.5)
+		var l := Label3D.new()
+		l.text = nombres[k]
+		l.font = _fuente("bangers")
+		l.font_size = 64
+		l.pixel_size = 0.0032
+		l.modulate = Color("1a1a1a")
+		l.outline_size = 0
+		l.position = Vector3(0, 0.02, 0)
+		l.rotation_degrees = Vector3(-90, 180, 0)
+		c.add_child(l)
+
+
+func quitar_cartas(i: int) -> void:
+	for h in (_cartas_suelo[i] as Node3D).get_children():
+		h.queue_free()
+
+
+func quitar_todas_las_cartas() -> void:
+	for i in range(_cartas_suelo.size()):
+		quitar_cartas(i)
 
 
 func _process(dt: float) -> void:
