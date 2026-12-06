@@ -418,6 +418,7 @@ func _cabeza_y_cara() -> void:
 		pa.set_meta("sy_abierto", 0.05 + med)
 		pa.set_meta("y_abierto", ya)
 		pa.set_meta("y_cerrado", oy + 0.01)
+		pa.visible = false                           # solo se ven al cerrar los ojos (parpadeo / apuntarle)
 		parpados.append(pa)
 		var cy: float = oy + 0.035 * ojo_t.y + 0.045 + _d.get("ceja_alt", 0.0)
 		if lado == 1:
@@ -1026,6 +1027,7 @@ func feliz() -> void:
 ## Cierra (o abre) los ojos del todo, p. ej. cuando le apuntan.
 func cerrar_ojos(si: bool) -> void:
 	for pa in parpados:
+		pa.visible = si
 		pa.scale.y = 1.0 if si else float(pa.get_meta("sy_abierto"))
 		pa.position.y = pa.get_meta("y_cerrado") if si else pa.get_meta("y_abierto")
 
@@ -1033,9 +1035,15 @@ func cerrar_ojos(si: bool) -> void:
 func parpadear() -> void:
 	var t := create_tween()
 	for p in parpados:
+		p.position.y = p.get_meta("y_cerrado")
+		p.visible = true
 		t.parallel().tween_property(p, "scale:y", 1.0, 0.06)
-	for p in parpados:
-		t.parallel().tween_property(p, "scale:y", float(p.get_meta("sy_abierto")), 0.08).set_delay(0.08)
+	t.tween_interval(0.02)
+	t.tween_callback(func() -> void:
+		for p in parpados:
+			p.visible = false
+			p.scale.y = float(p.get_meta("sy_abierto"))
+			p.position.y = p.get_meta("y_abierto"))
 
 
 ## Resalta al jugador con el turno.
