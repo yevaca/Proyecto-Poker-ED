@@ -164,6 +164,11 @@ func test_partida_reglas() -> void:
 	var p5 := PartidaLiar.new(_jugadores(5, DificultadLiar.Nivel.FACIL, 1), 2)
 	p5.iniciar()
 	check(p5.total_cartas() == 25 and p5.contar_cartas() == 25, "mazo de 25 con 5 jugadores")
+	var p6 := PartidaLiar.new(_jugadores(6, DificultadLiar.Nivel.FACIL, 1), 2)
+	p6.iniciar()
+	check(p6.total_cartas() == 30 and p6.contar_cartas() == 30, "mazo de 30 con 6 jugadores")
+	for j in p6.jugadores:
+		check(j.mano.size() == 5, "6 jugadores: 5 cartas c/u")
 	# Mano vacia: obligado a acusar.
 	var p2 := PartidaLiar.new(_jugadores(2, DificultadLiar.Nivel.FACIL, 1), 5)
 	p2.iniciar()

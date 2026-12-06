@@ -48,7 +48,13 @@ const DISENOS := [
 		"gafas_exoticas": true, "bigote": true, "boca_rot": -6.0, "boca_x": -0.015, "inclina": Vector3(-6, 0, -7)},
 ]
 
+## Genero de cada diseno (para alternar hombre/mujer en la mesa) y orden alternado de los 6.
+const ES_HOMBRE := [true, true, false, false, false, true]
+const ORDEN_ALTERNADO := [0, 2, 1, 3, 5, 4]    # metachero, gomela, nerd, alterna, artes, tierna
+const MANO := Vector3(0.03, -0.56, 0)          # la mano (puno) en el sistema del brazo derecho
+
 var diseno := 0
+var parado := false         # de pie (pantalla del ganador) en vez de sentado en el butaco
 var cuerpo: Node3D          # torso + cabeza + brazos (pivote en la cadera)
 var cabeza: Node3D
 var boca: MeshInstance3D
@@ -62,8 +68,9 @@ var _w := 1.0               # ancho del torso
 var _cab_base := Vector3.ZERO   # inclinacion natural de la cabeza (actitud)
 
 
-func _init(p_diseno: int = 0) -> void:
+func _init(p_diseno: int = 0, p_parado: bool = false) -> void:
 	diseno = p_diseno % DISENOS.size()
+	parado = p_parado
 	_d = DISENOS[diseno]
 	_w = _d["cuerpo"]
 	_construir()
@@ -130,10 +137,11 @@ static func arco(ancho: float, curva: float, g: float, radio_z: float = 0.0) -> 
 func _construir() -> void:
 	silla = Node3D.new()
 	add_child(silla)
-	_silla_madera()
+	if not parado:
+		_silla_madera()
 	_piernas()
 	cuerpo = Node3D.new()
-	cuerpo.position = Vector3(0, 0.55, 0.05)
+	cuerpo.position = Vector3(0, 1.01 if parado else 0.55, 0.05)
 	silla.add_child(cuerpo)
 	_torso_y_brazos()
 	_cabeza_y_cara()
@@ -199,26 +207,34 @@ func _piernas() -> void:
 		"tierna": rt = 0.095; rs = 0.07
 	for lado in [-1, 1]:
 		var p := Node3D.new()
-		p.position = Vector3(0.13 * lado * maxf(_w, 0.9), 0.58, 0.05)
+		p.position = Vector3(0.13 * lado * maxf(_w, 0.9), 1.04 if parado else 0.58, 0.05)
 		silla.add_child(p)
+		var s: Node3D = p                                     # donde cuelga la pantorrilla (la rodilla, si esta de pie)
+		if parado:
+			s = Node3D.new()
+			s.position = Vector3(0, -0.5, 0.42)
+			p.add_child(s)
 		var c_muslo := pant
 		var r_muslo := rt
 		if id == "gomela":
 			c_muslo = _d["ropa"]; r_muslo = rt + 0.025        # la bata cubre los muslos
 		elif id == "tierna":
 			c_muslo = pant; r_muslo = rt + 0.035              # la falda cubre los muslos
-		_m(capsula(r_muslo, 0.5), c_muslo, Vector3(0, 0, -0.2), p).rotation_degrees.x = 90
-		if id == "tierna":
-			_m(capsula(rs, 0.5), piel, Vector3(0, -0.22, -0.42), p)
-			_m(capsula(rs + 0.01, 0.4), Color("ffffff"), Vector3(0, -0.27, -0.42), p)       # calcetas largas
+		if parado:
+			_m(capsula(r_muslo, 0.55), c_muslo, Vector3(0, -0.25, 0), p)
 		else:
-			_m(capsula(rs, 0.5), pant, Vector3(0, -0.22, -0.42), p)
+			_m(capsula(r_muslo, 0.5), c_muslo, Vector3(0, 0, -0.2), p).rotation_degrees.x = 90
+		if id == "tierna":
+			_m(capsula(rs, 0.5), piel, Vector3(0, -0.22, -0.42), s)
+			_m(capsula(rs + 0.01, 0.4), Color("ffffff"), Vector3(0, -0.27, -0.42), s)       # calcetas largas
+		else:
+			_m(capsula(rs, 0.5), pant, Vector3(0, -0.22, -0.42), s)
 		if id == "metachero":                                 # jean roto: se ve la rodilla
-			var rod := _m(esfera(0.07), piel, Vector3(0, 0.055, -0.41), p, 0.5)
+			var rod := _m(esfera(0.07), piel, Vector3(0, 0.055, -0.41), s, 0.5)
 			rod.scale = Vector3(1.0, 0.45, 0.7)
 			for k in range(3):
-				_m(caja(0.012, 0.004, 0.05), pant.lightened(0.25), Vector3(-0.035 + 0.035 * k, 0.082, -0.41), p)   # hilos
-		_zapato(p, id)
+				_m(caja(0.012, 0.004, 0.05), pant.lightened(0.25), Vector3(-0.035 + 0.035 * k, 0.082, -0.41), s)   # hilos
+		_zapato(s, id)
 		piernas.append(p)
 
 
@@ -564,9 +580,9 @@ func _vestir() -> void:
 			cintura.radial_segments = 28
 			_prenda(cintura, c1, Vector3(0, 0.0, 0.005), Vector3.ZERO, 0.3).scale = Vector3(_w * 1.03, 1, 1.04)   # banda inferior
 			# tote bag de tela colgada de la silla
-			_m(caja(0.3, 0.34, 0.1), Color("efe6cf"), Vector3(0.5, 0.17, 0.1), silla, 0.9)           # tote en el piso, junto al butaco
-			_m(caja(0.03, 0.3, 0.02), Color("efe6cf"), Vector3(0.5, 0.45, 0.1), silla, 0.9)
-			_m(esfera(0.07), Color("c0392b"), Vector3(0.5, 0.17, -0.055), silla, 0.7).scale = Vector3(1, 1, 0.12)
+			if not parado: _m(caja(0.3, 0.34, 0.1), Color("efe6cf"), Vector3(0.5, 0.17, 0.1), silla, 0.9)           # tote en el piso, junto al butaco
+			if not parado: _m(caja(0.03, 0.3, 0.02), Color("efe6cf"), Vector3(0.5, 0.45, 0.1), silla, 0.9)
+			if not parado: _m(esfera(0.07), Color("c0392b"), Vector3(0.5, 0.17, -0.055), silla, 0.7).scale = Vector3(1, 1, 0.12)
 		"artes":
 			# cuello alto oversize verde oliva, collar largo con dije y tote con libro
 			var rollo := TorusMesh.new()
@@ -584,9 +600,9 @@ func _vestir() -> void:
 			for sgn in [-1, 1]:
 				_prenda(capsula(0.008, 0.28), Color("d9b44a"), Vector3(0.07 * sgn * _w, 0.58, _zt(0.07, 0.58, 0.272) - 0.012), Vector3(0, 0, -16 * sgn), 0.2)   # cadena en V
 			_prenda(esfera(0.034), Color("d9b44a"), Vector3(0, 0.44, _zt(0, 0.44, 0.272) - 0.016), Vector3.ZERO, 0.2).scale = Vector3(1, 1.2, 0.5)
-			_m(caja(0.3, 0.34, 0.1), c2, Vector3(-0.5, 0.17, 0.1), silla, 0.9)                       # tote en el piso, junto al butaco
-			_m(caja(0.03, 0.3, 0.02), c2, Vector3(-0.5, 0.45, 0.1), silla, 0.9)
-			_m(caja(0.12, 0.05, 0.06), Color("b3392b"), Vector3(-0.5, 0.36, 0.1), silla, 0.7)       # libro asomando
+			if not parado: _m(caja(0.3, 0.34, 0.1), c2, Vector3(-0.5, 0.17, 0.1), silla, 0.9)                       # tote en el piso, junto al butaco
+			if not parado: _m(caja(0.03, 0.3, 0.02), c2, Vector3(-0.5, 0.45, 0.1), silla, 0.9)
+			if not parado: _m(caja(0.12, 0.05, 0.06), Color("b3392b"), Vector3(-0.5, 0.36, 0.1), silla, 0.7)       # libro asomando
 		"tierna":
 			# sueter pastel con cuello bobo, botones, corazon y falda plisada
 			for sgn in [-1, 1]:
@@ -905,9 +921,30 @@ func festejar() -> void:
 
 
 ## Levanta el brazo derecho apuntando al frente (quien dispara) o lo baja.
-func apuntar_brazo(si: bool) -> void:
+func apuntar_brazo(si: bool, dur: float = 0.4) -> void:
 	var t := create_tween()
-	t.tween_property(brazos[1], "rotation_degrees:x", 90.0 if si else 0.0, 0.4)
+	var q := Quaternion(Vector3.RIGHT, deg_to_rad(90.0)) if si else Quaternion.IDENTITY
+	t.tween_property(brazos[1], "quaternion", q, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Gira el brazo derecho para que la mano apunte hacia `p_mundo` (el brazo es rigido:
+## la mano queda a 0.56 del hombro, en esa direccion). Devuelve la transformacion
+## GLOBAL final del brazo, para colocar lo que sostiene en la mano.
+func apuntar_brazo_hacia(p_mundo: Vector3, dur: float = 0.8) -> Transform3D:
+	var b: Node3D = brazos[1]
+	var hombro: Vector3 = cuerpo.global_transform * b.position
+	var d_local: Vector3 = cuerpo.global_basis.orthonormalized().inverse() * (p_mundo - hombro).normalized()
+	var q := Quaternion(Vector3.DOWN, d_local)
+	var t := create_tween()
+	t.tween_property(b, "quaternion", q, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	return cuerpo.global_transform * Transform3D(Basis(q), b.position)
+
+
+## Cara de felicidad total: sonrisa enorme (pantalla del ganador).
+func feliz() -> void:
+	var bo: Vector3 = _d["boca"]
+	boca.mesh = arco(bo.x * 2.0, 0.16, 0.05, 0.32)
+	cabeza.rotation_degrees = _cab_base + Vector3(-6, 0, 0)
 
 
 ## Cierra (o abre) los ojos del todo, p. ej. cuando le apuntan.

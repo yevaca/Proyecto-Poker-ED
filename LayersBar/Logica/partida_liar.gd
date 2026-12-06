@@ -1,7 +1,7 @@
 class_name PartidaLiar
 extends RefCounted
 ## Motor de la partida (sin nada visual). Reglas del "juego de mentiras":
-##  - Mazo: 6 Reyes, 6 Reinas, 6 Ases y 2 comodines (con 5 jugadores, 7+7+7+4).
+##  - Mazo: 6 Reyes, 6 Reinas, 6 Ases y 2 comodines (con 5 jugadores, 7+7+7+4; con 6, 8+8+8+6).
 ##  - Cada ronda se reparten 5 cartas y sale al azar un tipo de mesa.
 ##  - En tu turno juegas 1 a 3 cartas boca abajo diciendo que son del tipo de la
 ##    mesa, O acusas de mentiroso al jugador anterior. Con la mano vacia debes acusar.
@@ -43,9 +43,9 @@ var por_tipo := 6
 var comodines := 2
 
 
-## `jugadores_` ya trae sus bots. Entre 2 y 5 jugadores.
+## `jugadores_` ya trae sus bots. Entre 2 y 6 jugadores.
 func _init(jugadores_: Array, semilla: int = -1) -> void:
-	assert(jugadores_.size() >= 2 and jugadores_.size() <= 5)
+	assert(jugadores_.size() >= 2 and jugadores_.size() <= 6)
 	jugadores = jugadores_
 	if semilla >= 0:
 		rng.seed = semilla
@@ -60,6 +60,9 @@ func _init(jugadores_: Array, semilla: int = -1) -> void:
 	if jugadores.size() == 5:
 		por_tipo = 7
 		comodines = 4
+	elif jugadores.size() == 6:            # 6 manos de 5 cartas = 30 cartas
+		por_tipo = 8
+		comodines = 6
 	turnos = ColaCircular.new(jugadores.size())
 	for j in jugadores:
 		turnos.encolar(j.id)

@@ -8,7 +8,7 @@ func _init() -> void:
 	root.add_child(raiz)
 	var sala := Sala.new()
 	raiz.add_child(sala)
-	sala.construir(5, [0, 1, 2, 3, 4])
+	sala.construir(6, Personaje.ORDEN_ALTERNADO)
 	var cam := Camera3D.new()
 	raiz.add_child(cam)
 	cam.current = true

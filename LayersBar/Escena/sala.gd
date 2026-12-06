@@ -449,7 +449,7 @@ func _centro() -> void:
 
 
 ## La rebanada de pizza que se disputan: sobre un plato, al centro de la canasta.
-## Colores vivos y un brillo propio para que sea lo mas apetecible de la sala.
+## Sin brillo propio: la luz del foco basta para que se vea apetecible.
 func _pizza() -> void:
 	var raiz := Node3D.new()
 	raiz.position = Vector3(0, ALTO_PIZZA + 0.02, 0)
@@ -459,34 +459,16 @@ func _pizza() -> void:
 	plato.bottom_radius = 0.34
 	plato.height = 0.03
 	plato.radial_segments = 40
-	_forma(raiz, plato, Personaje._mat(Color("f2efe6"), 0.25), Vector3(0, 0.015, 0), Vector3.ONE)
-	var rebanada := Node3D.new()
+	_forma(raiz, plato, Personaje._mat(Color("c9c6bb"), 0.6), Vector3(0, 0.015, 0), Vector3.ONE)
+	var rebanada := Pizza.rebanada(0.0)          # mate: sin brillo propio
 	rebanada.position = Vector3(0, 0.05, 0.02)
 	rebanada.rotation_degrees.y = 12
 	raiz.add_child(rebanada)
-	var queso := Personaje._mat(Color("f7b733"), 0.35)
-	queso.emission_enabled = true
-	queso.emission = Color("f79a1c")
-	queso.emission_energy_multiplier = 0.35
-	var tri := PrismMesh.new()
-	tri.size = Vector3(0.5, 0.55, 0.035)
-	_forma(rebanada, tri, queso, Vector3.ZERO, Vector3.ONE).rotation_degrees.x = -90        # triangulo plano, punta hacia -z
-	_forma(rebanada, Personaje.capsula(0.035, 0.5), Personaje._mat(Color("c98a3c"), 0.6), Vector3(0, 0.005, 0.27), Vector3.ONE).rotation_degrees.z = 90   # corteza
-	var peperoni := Personaje._mat(Color("b3261e"), 0.4)
-	var cil := CylinderMesh.new()
-	cil.top_radius = 0.052
-	cil.bottom_radius = 0.052
-	cil.height = 0.012
-	for pos in [Vector3(0, 0.02, 0.12), Vector3(-0.09, 0.02, 0.02), Vector3(0.09, 0.02, 0.03), Vector3(0.0, 0.02, -0.1)]:
-		_forma(rebanada, cil, peperoni, pos, Vector3.ONE)
-	var aceituna := Personaje._mat(Color("1c2a18"), 0.5)
-	for pos in [Vector3(-0.05, 0.022, 0.2), Vector3(0.07, 0.022, 0.16), Vector3(0.0, 0.022, -0.02)]:
-		_forma(rebanada, Personaje.esfera(0.018), aceituna, pos, Vector3(1, 0.5, 1))
 	var luz := OmniLight3D.new()
 	luz.position = Vector3(0, 0.45, 0)
 	luz.light_color = Color("ffc060")
-	luz.light_energy = 0.9
-	luz.omni_range = 1.6
+	luz.light_energy = 0.15
+	luz.omni_range = 1.2
 	raiz.add_child(luz)
 	pizza = raiz
 
@@ -679,40 +661,44 @@ func _texto_en(padre: Node3D, texto: String, fuente: String, pos: Vector3, ancho
 
 
 ## Posicion de la sien del personaje `i` y direccion desde la que le apuntan.
-func _sien(i: int) -> Dictionary:
-	var p: Node3D = personajes[i]
-	var cabeza := p.position + Vector3(0, 1.75, 0)
-	var u := Vector3(p.position.x, 0, p.position.z).normalized()
-	var lado := Vector3(-u.z, 0, u.x)          # a su derecha/izquierda
-	var pos := cabeza + lado * 0.62 + Vector3(0, 0.0, 0) - u * 0.1
-	var d := (cabeza - pos).normalized()
-	return {"pos": pos, "yaw": atan2(-d.x, -d.z)}
+## Escala del arma y centro de su empunadura (en el sistema del arma, sin escala).
+const ESC_ARMA := 1.2          # escala sobre la mesa
+const ESC_MANO := 1.0          # escala cuando la sostienen (pesa menos en la mano)
+const GRIP := Vector3(0, -0.105, 0.095)
 
 
-## Quien ganó la acusación (`tirador`) toma el arma del perdedor (`victima`), la
-## levanta y le apunta a la cabeza. Si tirador < 0, el arma sube a la sien de la
-## propia victima. Devuelve el Tween del movimiento.
+## Quien ganó la acusación (`tirador`) toma el arma del perdedor (`victima`) y se la
+## pone en la mano derecha: el brazo se estira hacia la cabeza del perdedor y la
+## pistola viaja hasta quedar EMPUNADA (hija de la mano, no flotando). Si tirador < 0
+## (o es la propia victima), la victima se la lleva a la sien con su mano derecha.
+## Devuelve el Tween del movimiento.
 func apuntar_a_cabeza(victima: int, tirador: int = -1, duracion: float = 0.9) -> Tween:
 	var arma: Pistola = armas[victima]
+	if arma.get_parent() != self:
+		arma.reparent(self, true)
 	var cabeza_v: Vector3 = (personajes[victima] as Node3D).position + Vector3(0, 1.75, 0)
-	var pos: Vector3
-	var q: Quaternion
-	if tirador < 0 or tirador == victima:
-		var datos := _sien(victima)
-		pos = datos["pos"]
-		q = Basis(Vector3.UP, datos["yaw"]).get_rotation_quaternion()
-	else:
-		var pt: Node3D = personajes[tirador]
-		var hacia := Vector3(cabeza_v.x - pt.position.x, 0, cabeza_v.z - pt.position.z).normalized()
-		pos = pt.position + Vector3(0, 1.45, 0) + hacia * 0.75 + Vector3(hacia.z, 0, -hacia.x) * 0.2
-		var d := (cabeza_v - pos).normalized()
-		q = Basis.from_euler(Vector3(asin(d.y), atan2(-d.x, -d.z), 0), EULER_ORDER_YXZ).get_rotation_quaternion()
-		(pt as Personaje).apuntar_brazo(true)
-		_tirador = tirador
+	var quien := victima if (tirador < 0 or tirador == victima) else tirador
+	var pt: Personaje = personajes[quien]
+	var blanco: Vector3 = cabeza_v          # hacia donde mira el canon
+	var alcance: Vector3 = cabeza_v         # hacia donde estira el brazo
+	if quien == victima:
+		var u := Vector3(pt.position.x, 0, pt.position.z).normalized()
+		var derecha := Vector3(u.z, 0, -u.x)          # la derecha del jugador (mira hacia el centro)
+		blanco = cabeza_v + derecha * 0.3
+		alcance = cabeza_v + derecha * 0.5 + Vector3(0, -0.2, 0)
+	var tb: Transform3D = pt.apuntar_brazo_hacia(alcance, duracion)
+	var mano: Vector3 = tb * Personaje.MANO
+	var base := Basis.looking_at((blanco - mano).normalized(), Vector3.UP).scaled(Vector3.ONE * ESC_MANO)
+	var pos := mano - base * GRIP
+	_tirador = quien
 	_iluminar(victima)
 	var t := create_tween().set_parallel(true)
 	t.tween_property(arma, "position", pos, duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(arma, "quaternion", q, duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(arma, "quaternion", base.get_rotation_quaternion(), duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(arma, "scale", Vector3.ONE * ESC_MANO, duracion)
+	t.chain().tween_callback(func() -> void:
+		if is_instance_valid(arma) and arma.get_parent() == self:
+			arma.reparent((pt.brazos[1] as Node3D), true))     # ya en la mano: se mueve con el brazo
 	(personajes[victima] as Personaje).cerrar_ojos(true)
 	return t
 
@@ -732,17 +718,20 @@ func _iluminar(i: int) -> void:
 	foco_suspenso.visible = true
 
 
-## Vuelve el arma a su lugar sobre la mesa.
+## Vuelve el arma a su lugar sobre la mesa (la suelta de la mano y baja el brazo).
 func bajar_arma(i: int, duracion: float = 0.6) -> Tween:
 	var arma: Pistola = armas[i]
+	if arma.get_parent() != self:
+		arma.reparent(self, true)
 	var t := create_tween().set_parallel(true)
 	t.tween_property(arma, "position", _pos_reposo[i], duracion).set_trans(Tween.TRANS_CUBIC)
 	t.tween_property(arma, "quaternion", (_rot_reposo[i] as Basis).get_rotation_quaternion(), duracion)
+	t.tween_property(arma, "scale", Vector3.ONE * ESC_ARMA, duracion)
 	arma.ocultar_bandera()
 	if foco_suspenso:
 		foco_suspenso.visible = false
 	if _tirador >= 0:
-		(personajes[_tirador] as Personaje).apuntar_brazo(false)
+		(personajes[_tirador] as Personaje).apuntar_brazo(false, duracion)
 		_tirador = -1
 	(personajes[i] as Personaje).cerrar_ojos(false)
 	return t
@@ -828,7 +817,7 @@ func _lluvia() -> void:
 # ---------------------------------------------------------------------------
 
 func _armas(n: int) -> void:
-	var colores := [Color("e8c23a"), Color("2f62c4"), Color("e8e8e0"), Color("3a9a52"), Color("d9722b")]
+	var colores := [Color("e8c23a"), Color("2f62c4"), Color("e8e8e0"), Color("3a9a52"), Color("d9722b"), Color("8a4ab0")]
 	for i in range(n):
 		var p: Node3D = personajes[i]
 		var u := Vector3(p.position.x, 0, p.position.z).normalized()
