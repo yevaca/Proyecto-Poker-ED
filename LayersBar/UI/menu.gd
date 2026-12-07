@@ -1,7 +1,7 @@
 extends Node3D
 ## Menu principal de "La última Sara Valentina". De fondo, el escenario real del juego
 ## visto en camara lenta (nunca aparecen los personajes). Opciones: Modo libre, Modo
-## clasificatorio (usuario y clave), Salón de la Fama y Salir. Arriba a la derecha, el "?" de ayuda.
+## clasificatorio (usuario y clave), Salón de la Fama y Salir. "Cómo se juega" va de primero.
 
 const CANT_BOTS_CLASIFICATORIO := 4
 const SEG_PLANO := 11.0          # duracion de cada plano de la camara
@@ -44,6 +44,7 @@ var _info_total: Label
 func _ready() -> void:
 	salon = SalonFama.new(Config.ruta_perfiles)
 	estilos.cargar()
+	Sonido.obtener(get_tree())                               # musica de fondo (se puede quitar abajo)
 	_crear_escenario()
 	_crear_ui()
 	_mostrar_principal()
@@ -133,7 +134,7 @@ func _crear_ui() -> void:
 	ui.add_child(velo_total)
 	velo_total.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ayuda = AyudaUI.new()
-	ui.add_child(ayuda)                                      # el "?" siempre queda encima de todo
+	ui.add_child(ayuda)                                      # el panel de ayuda queda encima de todo
 
 
 func _quitar_pantalla() -> void:
@@ -188,12 +189,6 @@ func _mostrar_principal() -> void:
 	margen.add_child(col)
 	col.add_child(_titulo_label("LA ÚLTIMA", 52, Color(0.96, 0.96, 0.94), Color(0.12, 0.05, 0.12)))
 	col.add_child(_titulo_label("SARA VALENTINA", 92, Color(1.0, 0.80, 0.28), Color(0.35, 0.12, 0.0)))
-	var sub := Label.new()
-	sub.text = "Mentiras, un revólver de juguete y una porción de pizza"
-	sub.add_theme_font_override("font", Fuentes.negrita())
-	sub.add_theme_font_size_override("font_size", 17)
-	sub.add_theme_color_override("font_color", Color(0.95, 0.4, 0.34))
-	col.add_child(sub)
 	var linea := ColorRect.new()
 	linea.color = Color(1, 0.8, 0.28, 0.9)
 	linea.custom_minimum_size = Vector2(150, 3)
@@ -202,9 +197,17 @@ func _mostrar_principal() -> void:
 	var sep := Control.new()
 	sep.custom_minimum_size = Vector2(0, 30)
 	col.add_child(sep)
+	_opcion(col, "Cómo se juega", ayuda.abrir)
 	_opcion(col, "Modo libre", _mostrar_libre)
 	_opcion(col, "Modo clasificatorio", _mostrar_login)
 	_opcion(col, "Salón de la Fama", _mostrar_salon)
+	var b_musica := EstiloUI.boton_menu("")
+	var texto_musica := func(): b_musica.text = "Música: " + ("sí" if Sonido.musica_activa else "no")
+	texto_musica.call()
+	b_musica.pressed.connect(func():
+		Sonido.obtener(get_tree()).fijar_musica(not Sonido.musica_activa)
+		texto_musica.call())
+	col.add_child(b_musica)
 	_opcion(col, "Salir", func(): get_tree().quit())
 
 

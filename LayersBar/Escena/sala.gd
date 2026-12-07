@@ -1,6 +1,6 @@
 class_name Sala
 extends Node3D
-## Escenario: la CALLE junto al puesto de Pizzeria Sara Valentina (salida de la 30
+## Escenario: la CALLE junto al puesto de Sara Valentina (salida de la 30
 ## de la Universidad Nacional). Piso de baldosas mojadas, reja negra con pasto y
 ## arboles atras, el puente peatonal lleno de pegatinas, un poste con afiches,
 ## llovizna y una guirnalda de bombillos de una fiesta que nadie recogio.
@@ -368,7 +368,7 @@ func _puesto() -> void:
 	_bx(raiz, Vector3(3.6, 0.05, 2.5), tela, Vector3(0, 2.6, 0), 0.85, Vector3(9, 0, 0))
 	_bx(raiz, Vector3(3.6, 0.28, 0.03), tela.darkened(0.15), Vector3(0, 2.4, 1.22), 0.85, Vector3(9, 0, 0))   # faldon delantero
 	# Letreros: el rosado del puesto y los precios, con tipografia propia cada uno.
-	var banner := Cartel.crear("Pizzería Sara Valentina", _fuente("chewy"), 2.5, 0.62, 0.0, 0.0,
+	var banner := Cartel.crear("Sara Valentina", _fuente("chewy"), 2.5, 0.62, 0.0, 0.0,
 			Color("d93d83"), Color("ffffff"), Color("7a1f46"))
 	banner.position = Vector3(-0.5, 2.08, 1.15)
 	raiz.add_child(banner)

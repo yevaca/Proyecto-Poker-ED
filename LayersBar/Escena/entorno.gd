@@ -16,8 +16,10 @@ var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _tex_conc: ImageTexture   # concreto con pegatinas (se reutiliza)
 
-const HUECO_X0 := 18.9        # donde empieza la porteria sobre la reja
-const HUECO_X1 := 33.1        # donde termina el hueco de la entrada
+const HUECO_X0 := 19.5        # donde empieza el primer hueco (entrada) de la reja
+const HUECO_X1 := 33.1        # donde termina el segundo hueco (salida)
+const HUECO_A1 := 24.0        # fin del primer hueco
+const HUECO_B0 := 28.5        # inicio del segundo hueco (entre ambos queda reja)
 
 
 func construir() -> void:
@@ -28,7 +30,6 @@ func construir() -> void:
 	_avenida()
 	_tiendas()
 	_reja()
-	_porteria()
 	_alameda()
 	_bosque_campus()
 	_edificio_murales()
@@ -536,7 +537,7 @@ func _local(x_ini: float, z0: float, w: float, d: float, h: float, nombre: Strin
 # ---------------------------------------------------------------------------
 
 func _en_hueco(x: float) -> bool:
-	return x > HUECO_X0 - 0.01 and x < HUECO_X1 + 0.01
+	return (x > HUECO_X0 - 0.01 and x < HUECO_A1 + 0.01) or (x > HUECO_B0 - 0.01 and x < HUECO_X1 + 0.01)
 
 
 func _reja() -> void:
@@ -556,7 +557,7 @@ func _reja() -> void:
 			b = a.lerp(b, (62.0 - a.x) / (b.x - a.x))
 		var tramos: Array = [[a, b]]
 		if a.x <= HUECO_X0 and b.x >= HUECO_X1:                            # parte el tramo recto para dejar la porteria
-			tramos = [[a, Vector2(HUECO_X0, a.y)], [Vector2(HUECO_X1, b.y), b]]
+			tramos = [[a, Vector2(HUECO_X0, a.y)], [Vector2(HUECO_A1, a.y), Vector2(HUECO_B0, a.y)], [Vector2(HUECO_X1, b.y), b]]
 		for t in tramos:
 			var pa: Vector2 = t[0]
 			var pb: Vector2 = t[1]
@@ -602,37 +603,6 @@ func _reja() -> void:
 	mhi.multimesh = mh
 	mhi.material_override = Personaje._mat(Color("3a6a2e"), 0.95)
 	add_child(mhi)
-
-
-## La porteria: caseta junto a la reja, pilares con farol, barrera levantada y letrero.
-func _porteria() -> void:
-	var zf: float = (Sala.REJA[Sala.REJA.size() - 1] as Vector2).y
-	var x1 := Sala.GATE_X - Sala.GATE_W
-	var w := x1 - HUECO_X0
-	var raiz := Node3D.new()
-	raiz.position = Vector3((HUECO_X0 + x1) / 2.0, 0, zf)
-	add_child(raiz)
-	_bx(raiz, Vector3(w, 3.2, 2.2), Color("cfc8b0"), Vector3(0, 1.6, 0), 0.85)
-	_bx(raiz, Vector3(w + 0.8, 0.2, 3.2), Color("7a2f26"), Vector3(0, 3.3, 0.5), 0.8)
-	_bx(raiz, Vector3(w - 2.0, 1.3, 0.08), Color("1c2630"), Vector3(0, 1.9, 1.12), 0.1)
-	_emisivo(_bx(raiz, Vector3(w - 2.4, 1.1, 0.04), Color("ffd9a0"), Vector3(0, 1.9, 1.15), 0.5), Color("ffd9a0"), 0.9)
-	_bx(raiz, Vector3(1.0, 2.1, 0.1), Color("3a2a1a"), Vector3(w / 2.0 - 0.9, 1.05, 1.12), 0.7)
-	_cartel("PORTERÍA", "fredoka", 2.4, 0.45, 0.0, Color("2f4a38"), Color("f0e6c8"), Vector3(raiz.position.x, 3.0, zf + 1.7))
-	var piedra := Color("8a8478")
-	for sx in [-1, 1]:
-		var px: float = Sala.GATE_X + sx * (Sala.GATE_W + 0.45)
-		_bx(self, Vector3(0.9, 3.2, 0.9), piedra, Vector3(px, 1.6, zf), 0.9)
-		_bx(self, Vector3(1.05, 0.15, 1.05), piedra.darkened(0.2), Vector3(px, 3.27, zf), 0.9)
-		_emisivo(_esf(self, 0.2, Color("ffd9a0"), Vector3(px, 3.6, zf), Vector3.ONE, 0.3), Color("ffd9a0"), 2.5)
-	_bx(self, Vector3(4.4, 0.08, 0.1), Color("121417"), Vector3(Sala.GATE_X, 3.45, zf), 0.5, Vector3.ZERO, 0.5)
-	_cartel("UNIVERSIDAD NACIONAL", "fredoka", 3.6, 0.42, 0.0, Color("2f4a38"), Color("f0e6c8"), Vector3(Sala.GATE_X, 3.12, zf + 0.05))
-	var pivote := Node3D.new()                                              # barrera levantada
-	pivote.position = Vector3(Sala.GATE_X - Sala.GATE_W + 0.2, 1.0, zf + 1.4)
-	pivote.rotation_degrees.z = -50.0
-	add_child(pivote)
-	_bx(self, Vector3(0.3, 1.0, 0.3), Color("e8e8e0"), Vector3(pivote.position.x, 0.5, pivote.position.z), 0.6)
-	for k in range(6):
-		_bx(pivote, Vector3(0.6, 0.1, 0.1), Color("d9422b") if k % 2 == 0 else Color("f2efe6"), Vector3(0.3 + 0.6 * k, 0, 0), 0.6)
 
 
 ## Alameda enorme que arranca en la porteria: camino, cuatro filas de arboles y faroles.

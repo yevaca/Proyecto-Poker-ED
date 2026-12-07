@@ -1,43 +1,96 @@
 class_name AyudaUI
 extends Control
-## Boton "?" en la esquina superior derecha que abre el panel de ayuda.
-## Por ahora solo esta el marco: el texto de las reglas se agrega despues
-## (basta con llenar TEXTO_AYUDA).
+## Panel de ayuda "¿Cómo se juega?" y, en la partida, el menu desplegable de la esquina
+## superior derecha. Por ahora solo esta el marco: el texto de las reglas se agrega
+## despues (basta con llenar TEXTO_AYUDA).
 
 const TITULO := "¿Cómo se juega?"
 const TEXTO_AYUDA := "Aquí irá la explicación del juego.\n\n(Próximamente)"
 
+signal salir_pedido                      # el jugador eligio "Salir" en el menu desplegable
+
+## Si es true se dibuja el boton de menu (dos/tres lineas) arriba a la derecha, con
+## "Cómo se juega", "Música" y "Salir". En el menu principal va en false: la ayuda se
+## abre desde la opcion "Cómo se juega" con abrir().
+var con_menu: bool = false
+
 var _boton: Button
+var _lista: PanelContainer
+var _btn_musica: Button
 var _velo: ColorRect
 var _panel: PanelContainer
 
 
-func _init() -> void:
+func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if con_menu:
+		_crear_boton_menu()
+	_crear_panel()
+
+
+func _estilo_caja(radio: int, alfa: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.set_corner_radius_all(radio)
+	s.set_border_width_all(3)
+	s.border_color = Color(1, 0.82, 0.3)
+	s.bg_color = Color(0.05, 0.04, 0.06, alfa)
+	return s
+
+
+func _crear_boton_menu() -> void:
 	_boton = Button.new()
-	_boton.text = "?"
-	_boton.tooltip_text = "Ayuda"
-	_boton.custom_minimum_size = Vector2(48, 48)
+	_boton.tooltip_text = "Menú"
+	_boton.custom_minimum_size = Vector2(52, 48)
 	_boton.focus_mode = Control.FOCUS_NONE
-	_boton.add_theme_font_override("font", Fuentes.negrita())
-	_boton.add_theme_font_size_override("font_size", 28)
-	_boton.add_theme_color_override("font_color", Color(1, 0.88, 0.4))
 	for estado in ["normal", "hover", "pressed"]:
-		var s := StyleBoxFlat.new()
-		s.set_corner_radius_all(24)
-		s.set_border_width_all(3)
-		s.border_color = Color(1, 0.82, 0.3)
-		s.bg_color = Color(0.05, 0.04, 0.06, 0.78 if estado == "normal" else 0.95)
-		_boton.add_theme_stylebox_override(estado, s)
-	_boton.pressed.connect(abrir)
+		_boton.add_theme_stylebox_override(estado, _estilo_caja(12, 0.78 if estado == "normal" else 0.95))
 	add_child(_boton)
 	_boton.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_boton.offset_left = -68
+	_boton.offset_left = -72
 	_boton.offset_right = -20
 	_boton.offset_top = 18
 	_boton.offset_bottom = 66
-	_crear_panel()
+	for k in 3:                                                      # las lineas del icono
+		var linea := ColorRect.new()
+		linea.color = Color(1, 0.88, 0.4)
+		linea.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boton.add_child(linea)
+		linea.position = Vector2(12, 13 + k * 10)
+		linea.size = Vector2(28, 4)
+	_boton.pressed.connect(func(): _lista.visible = not _lista.visible)
+	_lista = PanelContainer.new()
+	_lista.visible = false
+	_lista.add_theme_stylebox_override("panel", _estilo_caja(14, 0.94))
+	add_child(_lista)
+	_lista.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_lista.offset_left = -250
+	_lista.offset_right = -20
+	_lista.offset_top = 74
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 6)
+	_lista.add_child(caja)
+	var b1 := EstiloUI.boton("Cómo se juega", Color(0.8, 0.5, 0.1))
+	b1.pressed.connect(func():
+		_lista.visible = false
+		abrir())
+	caja.add_child(b1)
+	_btn_musica = EstiloUI.boton("", Color(0.25, 0.4, 0.6))
+	_btn_musica.pressed.connect(func():
+		Sonido.obtener(get_tree()).fijar_musica(not Sonido.musica_activa)
+		_texto_musica())
+	caja.add_child(_btn_musica)
+	_texto_musica()
+	var b3 := EstiloUI.boton("Salir", Color(0.6, 0.2, 0.2))
+	b3.pressed.connect(func():
+		_lista.visible = false
+		salir_pedido.emit())
+	caja.add_child(b3)
+
+
+func _texto_musica() -> void:
+	if _btn_musica:
+		_btn_musica.text = "Música: " + ("sí" if Sonido.musica_activa else "no")
 
 
 func _crear_panel() -> void:
@@ -76,6 +129,8 @@ func _crear_panel() -> void:
 
 func abrir() -> void:
 	_velo.visible = true
+	if _lista:
+		_lista.visible = false
 
 
 func cerrar_panel() -> void:

@@ -1,8 +1,9 @@
 class_name HudPartida
 extends Control
-## Interfaz de la partida (2D sobre la escena 3D): jugadores y sus camaras, ronda y
-## tipo de mesa, mano del humano en turno con sus botones, grafo de fases, grafo de
-## sospechas, mensajes y anuncios (BANG, click, mintio...).
+## Interfaz de la partida (2D sobre la escena 3D): ronda y tipo de mesa, la mano del
+## humano en turno como abanico de cartas en primera persona, mensajes y anuncios
+## (BANG, click, mintio...) y el menu desplegable de la esquina. La informacion de cada
+## jugador (nombre, ruleta rusa, disparos) va en 3D sobre su cabeza (Marcador).
 
 signal decision(accion: Dictionary)      # {"acusar": bool, "indices": Array}
 signal salir_al_menu
@@ -15,23 +16,21 @@ const SIMBOLO := ["♚", "♛", "A", "★"]
 const COL_TIPO := [Color("e8c23a"), Color("e86a9a"), Color("4a8ae8"), Color("a05ae0")]
 
 var partida: PartidaLiar
-var _filas := {}                           # id -> {panel, lbl, camaras}
 var _banner: Label
 var _msg: Label
 var _flash: Label
 var _bitacora: VBoxContainer
-var _zona_mano: PanelContainer
-var _fila_cartas: HBoxContainer
+var _zona_mano: Control                    # abanico de cartas y botones (primera persona)
+var _abanico: Control
 var _lbl_indicacion: Label
 var _btn_jugar: Button
 var _btn_acusar: Button
 var _botones_carta: Array = []
-var _vista_estados: VistaEstados
-var _vista_sospecha: VistaSospecha
 var _velo_pasar: ColorRect
 var _lbl_pasar: Label
 var _panel_fin: ColorRect
 var _confirmar: ColorRect
+var _lbl_confirmar: Label
 var _mano_actual: Array = []
 var ayuda: AyudaUI
 
@@ -40,17 +39,15 @@ func construir(p: PartidaLiar) -> void:
 	partida = p
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vista_estados = VistaEstados.new()
-	_panel_jugadores()
 	_banner_ronda()
-	_columna_derecha()
 	_zona_inferior()
 	_mensajes()
 	_velo_de_pasar()
 	_dialogo_confirmar()
 	ayuda = AyudaUI.new()
+	ayuda.con_menu = true
 	add_child(ayuda)
-	actualizar_jugadores()
+	ayuda.salir_pedido.connect(pedir_salir)
 
 
 # ---------------------------------------------------------------------------
@@ -65,40 +62,6 @@ func _estilo_panel(c: Color = Color(0.05, 0.04, 0.07, 0.78), borde: Color = Colo
 	s.border_color = borde
 	s.set_content_margin_all(8)
 	return s
-
-
-func _panel_jugadores() -> void:
-	var col := VBoxContainer.new()
-	col.position = Vector2(14, 14)
-	col.add_theme_constant_override("separation", 6)
-	add_child(col)
-	for j in partida.jugadores:
-		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(250, 0)
-		var caja := VBoxContainer.new()
-		caja.add_theme_constant_override("separation", 2)
-		panel.add_child(caja)
-		var fila := HBoxContainer.new()
-		var muestra := ColorRect.new()
-		muestra.color = Config.COLORES_PERSONAJES[j.personaje % Config.COLORES_PERSONAJES.size()]
-		muestra.custom_minimum_size = Vector2(10, 18)
-		fila.add_child(muestra)
-		var lbl := Label.new()
-		lbl.add_theme_font_override("font", Fuentes.negrita())
-		lbl.add_theme_font_size_override("font_size", 15)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.clip_text = true
-		fila.add_child(lbl)
-		caja.add_child(fila)
-		var camaras := Label.new()
-		camaras.add_theme_font_size_override("font_size", 13)
-		caja.add_child(camaras)
-		col.add_child(panel)
-		_filas[j.id] = {"panel": panel, "lbl": lbl, "camaras": camaras}
-	var marco := PanelContainer.new()
-	marco.add_theme_stylebox_override("panel", _estilo_panel())
-	marco.add_child(_vista_estados)
-	col.add_child(marco)
 
 
 func _banner_ronda() -> void:
@@ -116,65 +79,48 @@ func _banner_ronda() -> void:
 	_banner.offset_top = 10
 
 
-func _columna_derecha() -> void:
-	var col := VBoxContainer.new()
-	col.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	col.offset_left = -270
-	col.offset_right = -14
-	col.offset_top = 80
-	col.add_theme_constant_override("separation", 8)
-	add_child(col)
-	var b_menu := EstiloUI.boton("Salir al menú", Color(0.35, 0.18, 0.18))
-	b_menu.custom_minimum_size = Vector2(0, 36)
-	b_menu.add_theme_font_size_override("font_size", 14)
-	b_menu.pressed.connect(func(): _confirmar.visible = true)
-	col.add_child(b_menu)
-	var b_sosp := EstiloUI.boton("Ver sospechas", Color(0.2, 0.3, 0.45))
-	b_sosp.custom_minimum_size = Vector2(0, 36)
-	b_sosp.add_theme_font_size_override("font_size", 14)
-	col.add_child(b_sosp)
-	_vista_sospecha = VistaSospecha.new()
-	_vista_sospecha.visible = false
-	col.add_child(_vista_sospecha)
-	b_sosp.pressed.connect(func():
-		_vista_sospecha.visible = not _vista_sospecha.visible
-		b_sosp.text = "Ocultar sospechas" if _vista_sospecha.visible else "Ver sospechas"
-		_vista_sospecha.refrescar(partida))
-
-
 func _zona_inferior() -> void:
-	_zona_mano = PanelContainer.new()
-	_zona_mano.add_theme_stylebox_override("panel", _estilo_panel(Color(0.04, 0.03, 0.06, 0.88), Color(1, 0.82, 0.3), 16))
+	_zona_mano = Control.new()
 	_zona_mano.visible = false
+	_zona_mano.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_zona_mano)
-	_zona_mano.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_zona_mano.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_zona_mano.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_zona_mano.offset_bottom = -14
-	var caja := VBoxContainer.new()
-	caja.add_theme_constant_override("separation", 8)
-	_zona_mano.add_child(caja)
+	_zona_mano.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_abanico = Control.new()
+	_abanico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zona_mano.add_child(_abanico)
+	_abanico.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_lbl_indicacion = Label.new()
 	_lbl_indicacion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lbl_indicacion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_lbl_indicacion.custom_minimum_size.x = 640
-	_lbl_indicacion.add_theme_font_size_override("font_size", 16)
-	caja.add_child(_lbl_indicacion)
-	_fila_cartas = HBoxContainer.new()
-	_fila_cartas.alignment = BoxContainer.ALIGNMENT_CENTER
-	_fila_cartas.add_theme_constant_override("separation", 10)
-	caja.add_child(_fila_cartas)
-	var botones := HBoxContainer.new()
-	botones.add_theme_constant_override("separation", 12)
-	caja.add_child(botones)
+	_lbl_indicacion.add_theme_font_override("font", Fuentes.negrita())
+	_lbl_indicacion.add_theme_font_size_override("font_size", 17)
+	_lbl_indicacion.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_lbl_indicacion.add_theme_constant_override("outline_size", 7)
+	_lbl_indicacion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zona_mano.add_child(_lbl_indicacion)
+	_lbl_indicacion.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_lbl_indicacion.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_lbl_indicacion.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_lbl_indicacion.custom_minimum_size.x = 700
+	_lbl_indicacion.offset_bottom = -255
 	_btn_jugar = EstiloUI.boton("Jugar cartas", Color(0.2, 0.5, 0.3))
-	_btn_jugar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_jugar.custom_minimum_size = Vector2(230, 56)
 	_btn_jugar.pressed.connect(_on_jugar)
-	botones.add_child(_btn_jugar)
+	_zona_mano.add_child(_btn_jugar)
+	_btn_jugar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_btn_jugar.offset_left = -270
+	_btn_jugar.offset_right = -30
+	_btn_jugar.offset_top = -100
+	_btn_jugar.offset_bottom = -34
 	_btn_acusar = EstiloUI.boton("¡MENTIROSO!", Color(0.75, 0.2, 0.2))
-	_btn_acusar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_acusar.custom_minimum_size = Vector2(230, 56)
 	_btn_acusar.pressed.connect(func(): decision.emit({"acusar": true, "indices": []}))
-	botones.add_child(_btn_acusar)
+	_zona_mano.add_child(_btn_acusar)
+	_btn_acusar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_btn_acusar.offset_left = 30
+	_btn_acusar.offset_right = 290
+	_btn_acusar.offset_top = -100
+	_btn_acusar.offset_bottom = -34
 
 
 func _mensajes() -> void:
@@ -203,12 +149,11 @@ func _mensajes() -> void:
 	_bitacora = VBoxContainer.new()
 	_bitacora.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bitacora)
-	_bitacora.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_bitacora.offset_left = 14
-	_bitacora.offset_top = -170
-	_bitacora.offset_bottom = -14
-	_bitacora.offset_right = 360
-	_bitacora.alignment = BoxContainer.ALIGNMENT_END
+	_bitacora.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_bitacora.offset_left = 16
+	_bitacora.offset_top = 16
+	_bitacora.offset_right = 380
+	_bitacora.offset_bottom = 150
 
 
 func _velo_de_pasar() -> void:
@@ -253,8 +198,8 @@ func _dialogo_confirmar() -> void:
 	caja.custom_minimum_size.x = 420
 	panel.add_child(caja)
 	caja.add_child(EstiloUI.titulo("¿Salir de la partida?", 28))
-	var l := Label.new()
-	l.text = "En el modo clasificatorio, abandonar cuenta como una partida sin victoria."
+	_lbl_confirmar = Label.new()
+	var l := _lbl_confirmar
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(l)
@@ -266,37 +211,18 @@ func _dialogo_confirmar() -> void:
 	caja.add_child(no)
 
 
+## Pide confirmacion para salir. El aviso de derrota solo aparece en el clasificatorio.
+func pedir_salir() -> void:
+	if Config.modo == Config.Modo.CLASIFICATORIO:
+		_lbl_confirmar.text = "En el modo clasificatorio, abandonar cuenta como una derrota."
+	else:
+		_lbl_confirmar.text = "Se perderá la partida en curso."
+	_confirmar.visible = true
+
+
 # ---------------------------------------------------------------------------
 #  Estado de la partida en pantalla
 # ---------------------------------------------------------------------------
-
-## Refresca nombres, camaras restantes, cartas en mano y quien tiene el turno.
-func actualizar_jugadores(turno_id: int = -1) -> void:
-	for j in partida.jugadores:
-		var f: Dictionary = _filas[j.id]
-		var lbl: Label = f["lbl"]
-		var cam: Label = f["camaras"]
-		var panel: PanelContainer = f["panel"]
-		lbl.text = "%s%s" % [j.nombre, "" if j.es_bot else "  (tú)"]
-		if j.vivo:
-			var usadas: int = j.revolver.disparos
-			cam.text = "Revólver: " + "●".repeat(Revolver.CAMARAS - usadas) + "○".repeat(usadas) + "   Cartas: %d" % j.mano.size()
-			lbl.add_theme_color_override("font_color", Color(1, 1, 1))
-			cam.add_theme_color_override("font_color", Color(0.85, 0.85, 0.9))
-		else:
-			cam.text = "Eliminado"
-			lbl.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
-			cam.add_theme_color_override("font_color", Color(0.9, 0.45, 0.4))
-		var es_turno: bool = j.id == turno_id and j.vivo
-		panel.add_theme_stylebox_override("panel", _estilo_panel(
-				Color(0.2, 0.15, 0.04, 0.9) if es_turno else Color(0.05, 0.04, 0.07, 0.78),
-				Color(1, 0.82, 0.3) if es_turno else Color(0.4, 0.3, 0.15), 10))
-	_vista_sospecha.refrescar(partida)
-
-
-func fijar_fase(f: int) -> void:
-	_vista_estados.fijar_fase(f)
-
 
 func anunciar_ronda() -> void:
 	_banner.text = "RONDA %d  ·  La mesa pide %s" % [partida.ronda, NOM_TIPO_PL[partida.tipo_mesa]]
@@ -359,28 +285,39 @@ func pedir_relevo(nombre: String) -> void:
 
 func mostrar_mano(j: JugadorLiar) -> void:
 	_mano_actual = j.mano.duplicate()
-	for h in _fila_cartas.get_children():
-		_fila_cartas.remove_child(h)
+	for h in _abanico.get_children():
+		_abanico.remove_child(h)
 		h.queue_free()
 	_botones_carta.clear()
-	for k in range(j.mano.size()):
+	var n := j.mano.size()
+	var ancho := get_viewport_rect().size.x
+	var alto := get_viewport_rect().size.y
+	for k in range(n):
 		var tipo: int = (j.mano[k] as CartaLiar).tipo
 		var b := _boton_carta(tipo)
+		var u := float(k) - (n - 1) / 2.0                        # posicion respecto al centro del abanico
+		b.pivot_offset = Vector2(CARTA_W, CARTA_H) / 2.0
+		b.rotation_degrees = u * 6.5
+		var base := Vector2(ancho / 2.0 + u * 112.0 - CARTA_W / 2.0, alto - CARTA_H * 0.82 + u * u * 9.0)
+		b.position = base
+		b.set_meta("base", base)
 		b.toggled.connect(func(_on: bool): _refrescar_botones())
-		_fila_cartas.add_child(b)
+		b.mouse_entered.connect(func(): _alzar(b, true))
+		b.mouse_exited.connect(func(): _alzar(b, false))
+		_abanico.add_child(b)
 		_botones_carta.append(b)
 	var ant := partida.anterior()
 	var obligado := j.mano.is_empty()
-	var txt := "Tu turno, %s. La mesa pide %s." % [j.nombre, NOM_TIPO_PL[partida.tipo_mesa]]
+	var txt := "La mesa pide %s." % NOM_TIPO_PL[partida.tipo_mesa]
 	if j.mano.is_empty():
 		txt += " No te quedan cartas: debes acusar."
 	elif ant != null:
-		txt += " Juega de 1 a 3 cartas diciendo que son %s, o acusa a %s." % [NOM_TIPO_PL[partida.tipo_mesa], ant.nombre]
+		txt += " Elige de 1 a 3 cartas y di que son %s, o acusa a %s." % [NOM_TIPO_PL[partida.tipo_mesa], ant.nombre]
 	else:
-		txt += " Eres el primero: juega de 1 a 3 cartas boca abajo diciendo que son %s." % NOM_TIPO_PL[partida.tipo_mesa]
+		txt += " Eres el primero: elige de 1 a 3 cartas y di que son %s." % NOM_TIPO_PL[partida.tipo_mesa]
 	_lbl_indicacion.text = txt
 	_btn_acusar.visible = partida.puede_acusar()
-	_btn_acusar.text = "¡MENTIROSO! (acusar a %s)" % ant.nombre if ant != null else "¡MENTIROSO!"
+	_btn_acusar.text = "¡MENTIROSO!"
 	_btn_jugar.visible = not obligado
 	_zona_mano.visible = true
 	_refrescar_botones()
@@ -390,28 +327,40 @@ func ocultar_mano() -> void:
 	_zona_mano.visible = false
 
 
+const CARTA_W := 150.0
+const CARTA_H := 215.0
+
+
+## Sube la carta un poco al pasar el mouse (o cuando esta elegida).
+func _alzar(b: Button, arriba: bool) -> void:
+	var base: Vector2 = b.get_meta("base")
+	var sube := 70.0 if b.button_pressed else (36.0 if arriba else 0.0)
+	create_tween().tween_property(b, "position", base - Vector2(0, sube), 0.12)
+
+
 func _boton_carta(tipo: int) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(104, 138)
+	b.custom_minimum_size = Vector2(CARTA_W, CARTA_H)
+	b.size = Vector2(CARTA_W, CARTA_H)
 	b.focus_mode = Control.FOCUS_NONE
 	b.text = "%s\n%s" % [SIMBOLO[tipo], NOM_TIPO[tipo]]
+	var tinta: Color = (COL_TIPO[tipo] as Color).darkened(0.45)
 	b.add_theme_font_override("font", Fuentes.negrita())
-	b.add_theme_font_size_override("font_size", 24)
-	b.add_theme_color_override("font_color", Color(0.1, 0.08, 0.1))
-	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.08, 0.1))
-	b.add_theme_color_override("font_hover_color", Color(0.1, 0.08, 0.1))
-	b.add_theme_color_override("font_hover_pressed_color", Color(0.1, 0.08, 0.1))
+	b.add_theme_font_size_override("font_size", 30)
+	for c in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, tinta)
 	for estado in ["normal", "hover", "pressed", "hover_pressed"]:
-		var s := StyleBoxFlat.new()
-		s.set_corner_radius_all(12)
+		var st := StyleBoxFlat.new()
+		st.set_corner_radius_all(16)
 		var sel: bool = estado.contains("pressed")
-		s.bg_color = (COL_TIPO[tipo] as Color).lightened(0.15 if sel else (0.05 if estado == "hover" else 0.0))
-		s.set_border_width_all(6 if sel else 3)
-		s.border_color = Color(1, 1, 1) if sel else Color(0.15, 0.1, 0.15)
-		s.shadow_size = 10 if sel else 0
-		s.shadow_color = Color(1, 0.9, 0.4, 0.8)
-		b.add_theme_stylebox_override(estado, s)
+		st.bg_color = Color(0.99, 0.97, 0.92) if not sel else Color(1, 0.99, 0.9)
+		st.set_border_width_all(8 if sel else 5)
+		st.border_color = Color(1, 0.8, 0.2) if sel else (COL_TIPO[tipo] as Color)
+		st.shadow_size = 14 if sel else 6
+		st.shadow_color = Color(1, 0.9, 0.4, 0.8) if sel else Color(0, 0, 0, 0.5)
+		st.shadow_offset = Vector2(0, 4)
+		b.add_theme_stylebox_override(estado, st)
 	return b
 
 
@@ -424,9 +373,11 @@ func _indices_elegidos() -> Array:
 
 
 func _refrescar_botones() -> void:
+	for b in _botones_carta:                                     # las elegidas se levantan
+		_alzar(b, false)
 	var n := _indices_elegidos().size()
 	_btn_jugar.disabled = n < 1 or n > PartidaLiar.MAX_JUGADAS
-	_btn_jugar.text = "Jugar %d carta%s" % [n, "" if n == 1 else "s"] if n > 0 else "Elige de 1 a 3 cartas"
+	_btn_jugar.text = ("Jugar %d carta%s" % [n, "" if n == 1 else "s"]) if n > 0 else "Elige cartas"
 	if n > PartidaLiar.MAX_JUGADAS:
 		_btn_jugar.text = "Máximo 3 cartas"
 
@@ -482,5 +433,5 @@ func mostrar_fin(ganador: JugadorLiar, extra: String) -> void:
 ## Oculta los elementos de juego (para la pantalla del ganador).
 func ocultar_juego() -> void:
 	for h in get_children():
-		if h != ayuda and h != _panel_fin:
+		if h != _panel_fin:
 			(h as CanvasItem).visible = false

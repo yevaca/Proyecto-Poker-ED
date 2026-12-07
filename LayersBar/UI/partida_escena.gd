@@ -27,10 +27,13 @@ var _terminada := false
 var _registrado := false
 var _salida := false
 var _celebracion: Celebracion
+var sonido: Sonido
+var _marcadores: Array = []           # Marcador sobre la cabeza de cada jugador
 
 
 func _ready() -> void:
 	_rng.randomize()
+	sonido = Sonido.obtener(get_tree())
 	estilos.cargar()
 	salon = SalonFama.new(Config.ruta_perfiles)
 	_preparar_config_por_defecto()
@@ -38,7 +41,6 @@ func _ready() -> void:
 	partida = PartidaLiar.new(jugadores)
 	partida.acusacion.connect(func(acusador, acusado) -> void: _acusacion["acusador"] = acusador; _acusacion["acusado"] = acusado)
 	partida.revelacion.connect(func(cartas, mintio) -> void: _acusacion["cartas"] = cartas; _acusacion["mintio"] = mintio)
-	partida.fase_cambiada.connect(func(f: int) -> void: hud.fijar_fase(f))
 	var disenos: Array = []
 	for j in jugadores:
 		disenos.append(j.personaje)
@@ -52,6 +54,12 @@ func _ready() -> void:
 	camara.current = true
 	_cam_pos = grafo_camara.posiciones["centro"]
 	_cam_mira = Vector3(0, 0.7, 0.2)
+	for j in jugadores:                                       # nombre + ruleta sobre cada jugador
+		var col: Color = Config.COLORES_PERSONAJES[j.personaje % Config.COLORES_PERSONAJES.size()]
+		var m := Marcador.new(j.nombre, col)
+		m.position = (sala.personajes[j.id] as Node3D).position + Vector3(0, 2.3, 0)
+		add_child(m)
+		_marcadores.append(m)
 	var capa := CanvasLayer.new()
 	add_child(capa)
 	hud = HudPartida.new()
@@ -72,6 +80,8 @@ func _process(dt: float) -> void:
 		sacudida = Vector3(sin(_t * 90.0), cos(_t * 77.0), 0.0) * 0.06 * (_tiembla / 0.5)
 	var deriva := Vector3(sin(_t * 0.25) * 0.12, cos(_t * 0.2) * 0.05, 0.0)    # respiracion lenta de la camara
 	camara.look_at_from_position(_cam_pos + deriva + sacudida, _cam_mira)
+	for m in _marcadores:                                      # tamano casi constante en pantalla
+		(m as Marcador).ajustar(_cam_pos.distance_to((m as Node3D).position))
 
 
 # ---------------------------------------------------------------------------
@@ -163,6 +173,41 @@ func _ir_camara(nodo: String, seg: float = 1.4) -> void:
 	_nodo_cam = nodo
 
 
+## Plano lateral del disparo: la camara se coloca de perfil, con el tirador a un lado
+## del cuadro y la victima al otro, para ver salir el BANG y la caida de la silla.
+func _camara_lateral(id_tirador: int, id_victima: int, seg: float) -> void:
+	var a: Vector3 = (sala.personajes[id_tirador] as Node3D).position
+	var b: Vector3 = (sala.personajes[id_victima] as Node3D).position
+	var mitad := (a + b) / 2.0
+	var d := b - a
+	d.y = 0.0
+	var lado := Vector3(-d.z, 0, d.x).normalized()
+	var dist := 1.5 * (d.length() / 2.0 + 0.8) + 0.3
+	var pos := mitad + lado * dist + Vector3(0, 1.45, 0)
+	var pos2 := mitad - lado * dist + Vector3(0, 1.45, 0)
+	# Se elige el lado con mas aire alrededor (que ningun otro jugador tape el plano) y,
+	# si empatan, el que queda mas dentro del escenario (lejos de muros).
+	var claro1 := _holgura(pos, id_tirador, id_victima)
+	var claro2 := _holgura(pos2, id_tirador, id_victima)
+	if claro2 > claro1 + 0.5 or (absf(claro2 - claro1) <= 0.5 and Vector2(pos2.x, pos2.z).length() < Vector2(pos.x, pos.z).length()):
+		pos = pos2
+	var mira := mitad + Vector3(0, 1.15, 0)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "_cam_pos", pos, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "_cam_mira", mira, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Distancia de `p` al jugador mas cercano que no sea ninguno de los dos del plano.
+func _holgura(p: Vector3, a: int, b: int) -> float:
+	var m := 99.0
+	for j in partida.jugadores:
+		if j.id == a or j.id == b or not j.vivo:
+			continue
+		var q: Vector3 = (sala.personajes[j.id] as Node3D).position
+		m = minf(m, Vector2(p.x - q.x, p.z - q.z).length())
+	return m
+
+
 func _pausa(seg: float) -> void:
 	await get_tree().create_timer(seg).timeout
 
@@ -178,7 +223,6 @@ func _bucle() -> void:
 		await _inicio_de_ronda()
 		while partida.fase == GrafoEstados.Fase.TURNO and not _salida:
 			var j := partida.actual()
-			hud.actualizar_jugadores(j.id)
 			_resaltar_turno(j.id)
 			if j.es_bot:
 				await _turno_bot(j)
@@ -186,7 +230,6 @@ func _bucle() -> void:
 				await _turno_humano(j)
 			if _salida:
 				return
-			hud.actualizar_jugadores(-1)
 			if partida.fase == GrafoEstados.Fase.DISPARO:
 				await _resolver_acusacion()
 	if not _salida:
@@ -195,7 +238,7 @@ func _bucle() -> void:
 
 func _inicio_de_ronda() -> void:
 	hud.anunciar_ronda()
-	hud.actualizar_jugadores()
+	_actualizar_marcadores()
 	sala.quitar_todas_las_cartas()
 	_ir_camara("centro", 1.2)
 	hud.destello("RONDA %d" % partida.ronda, HudPartida.COL_TIPO[partida.tipo_mesa], 1.4)
@@ -207,6 +250,16 @@ func _resaltar_turno(id: int) -> void:
 	for p in sala.personajes:
 		(p as Personaje).resaltar(false)
 	(sala.personajes[id] as Personaje).resaltar(true)
+	for k in _marcadores.size():
+		(_marcadores[k] as Marcador).resaltar(k == id)
+
+
+## Pone al dia las ruletas (disparos) y esconde el marcador de los eliminados.
+func _actualizar_marcadores() -> void:
+	for j in partida.jugadores:
+		var m: Marcador = _marcadores[j.id]
+		m.fijar_disparos(j.revolver.disparos)
+		m.visible = j.vivo
 
 
 func _turno_bot(j: JugadorLiar) -> void:
@@ -218,6 +271,7 @@ func _turno_bot(j: JugadorLiar) -> void:
 	if not d["acusar"]:
 		var n: int = (d["indices"] as Array).size()
 		sala.poner_cartas(j.id, n)
+		sonido.tocar("carta")
 		hud.mensaje("%s juega %d carta%s boca abajo: «son %s»" % [j.nombre, n, "" if n == 1 else "s", HudPartida.NOM_TIPO_PL[partida.tipo_mesa]], Color(0.9, 0.9, 1))
 		await _pausa(1.1)
 
@@ -258,6 +312,7 @@ func _ejecutar_decision(j: JugadorLiar, d: Dictionary) -> void:
 		var n: int = (d["indices"] as Array).size()
 		partida.jugar_cartas(d["indices"])
 		sala.poner_cartas(j.id, n)
+		sonido.tocar("carta")
 
 
 ## Acusacion -> revelacion -> pistola, redoble, disparo y reaccion.
@@ -268,7 +323,6 @@ func _resolver_acusacion() -> void:
 	var perdedor: JugadorLiar = partida.perdedor
 	var tirador: JugadorLiar = partida.tirador
 	var cartas: Array = _acusacion["cartas"]
-	hud.fijar_fase(GrafoEstados.Fase.REVELACION)
 	hud.mensaje("¡%s acusa a %s de mentiroso!" % [acusador.nombre, acusado.nombre], Color(1, 0.6, 0.45))
 	(sala.personajes[acusado.id] as Personaje).susto()
 	await _ir_camara("centro", 0.9)
@@ -280,6 +334,7 @@ func _resolver_acusacion() -> void:
 		tipos.append((c as CartaLiar).tipo)
 		nombres.append(CartaLiar.nombre((c as CartaLiar).tipo).to_upper())
 	sala.revelar_cartas(acusado.id, tipos, nombres)
+	sonido.tocar("carta")
 	if mintio:
 		hud.destello("¡MINTIÓ!", Color(1, 0.35, 0.3), 1.8)
 		hud.mensaje("Eran: %s. %s mintió y pierde." % [", ".join(nombres), acusado.nombre], Color(1, 0.55, 0.45))
@@ -288,9 +343,8 @@ func _resolver_acusacion() -> void:
 		hud.mensaje("Eran: %s. %s decía la verdad: pierde %s." % [", ".join(nombres), acusado.nombre, acusador.nombre], Color(0.55, 1, 0.6))
 	await _pausa(2.6)
 	# El ganador toma la pistola del perdedor y le apunta.
-	hud.fijar_fase(GrafoEstados.Fase.DISPARO)
 	hud.mensaje("%s toma la pistola de %s…" % [tirador.nombre, perdedor.nombre], Color(1, 0.9, 0.5))
-	_ir_camara("silla_%d" % perdedor.id, 1.5)
+	_camara_lateral(tirador.id, perdedor.id, 1.4)
 	var tw := sala.apuntar_a_cabeza(perdedor.id, tirador.id, 1.0)
 	await tw.finished
 	await _pausa(0.4)
@@ -298,23 +352,40 @@ func _resolver_acusacion() -> void:
 	var arma: Pistola = sala.armas[perdedor.id]
 	var restantes: int = perdedor.revolver.restantes()
 	hud.mensaje("%s le apunta a %s. Quedan %d cámara%s…" % [tirador.nombre, perdedor.nombre, restantes, "" if restantes == 1 else "s"], Color(1, 0.8, 0.4))
+	sonido.tocar("redoble")
+	var gastado := 0.0
 	for k in range(restantes):
 		await arma.girar_tambor(1, 0.16).finished
 		await _pausa(0.12)
-	await _pausa(1.1)                                         # silencio antes del gatillo
+		gastado += 0.28
+	await _pausa(maxf(0.0, 2.6 - gastado))                    # que termine el redoble
+	await _pausa(0.9)                                         # silencio antes del gatillo
 	var bang := partida.disparar()                            # (esto ya reparte la siguiente ronda)
 	var victima := sala.personajes[perdedor.id] as Personaje
 	if bang:
+		sonido.tocar("bang")
 		arma.mostrar_bandera()
 		hud.destello("¡BANG!", Color(1, 0.85, 0.2), 1.3)
 		_tiembla = 0.5
 		victima.caer()
+		_marcadores[perdedor.id].fijar_disparos(perdedor.revolver.disparos)
+		get_tree().create_timer(0.35).timeout.connect(func() -> void:
+			sonido.tocar("silbato", -6.0))
+		get_tree().create_timer(0.8).timeout.connect(func() -> void: sonido.tocar("golpe"))
 		hud.mensaje("¡%s queda fuera de la partida!" % perdedor.nombre, Color(1, 0.5, 0.4))
-		await _pausa(1.8)
+		await _pausa(1.9)
+		# La victima desaparece del juego (se encoge hasta no verse).
+		(_marcadores[perdedor.id] as Marcador).visible = false
+		var sal := create_tween()
+		sal.tween_property(victima, "scale", Vector3.ONE * 0.01, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		await sal.finished
+		victima.visible = false
 	else:
+		sonido.tocar("clic")
 		await arma.clic().finished
 		hud.destello("¡CLIC!", Color(0.7, 0.9, 1), 1.0)
 		victima.alivio()
+		_marcadores[perdedor.id].fijar_disparos(perdedor.revolver.disparos)
 		hud.mensaje("Cámara vacía: %s se salvó." % perdedor.nombre, Color(0.6, 0.95, 1))
 		await _pausa(1.5)
 	await sala.bajar_arma(perdedor.id, 0.6).finished
@@ -326,7 +397,7 @@ func _resolver_acusacion() -> void:
 		victima.cerrar_ojos(false)
 		victima.normal()
 	sala.quitar_todas_las_cartas()
-	hud.actualizar_jugadores()
+	_actualizar_marcadores()
 	await _ir_camara("centro", 1.2)
 
 
@@ -337,10 +408,9 @@ func _resolver_acusacion() -> void:
 func _final() -> void:
 	_terminada = true
 	var g := partida.ganador
-	hud.fijar_fase(GrafoEstados.Fase.FIN)
 	hud.mensaje("¡%s se queda con la pizza!" % g.nombre, Color(1, 0.9, 0.4))
-	hud.actualizar_jugadores()
 	(sala.personajes[g.id] as Personaje).festejar()
+	sonido.tocar("fanfarria")
 	await _ir_camara("silla_%d" % g.id, 1.8)
 	await _pausa(1.6)
 	var extra := _registrar_resultado(g)
@@ -360,6 +430,9 @@ func _registrar_resultado(g: JugadorLiar) -> String:
 
 func _mostrar_celebracion(g: JugadorLiar, extra: String) -> void:
 	hud.ocultar_juego()
+	for m in _marcadores:
+		(m as Node).queue_free()
+	_marcadores.clear()
 	camara.current = false
 	sala.queue_free()
 	_celebracion = Celebracion.new()

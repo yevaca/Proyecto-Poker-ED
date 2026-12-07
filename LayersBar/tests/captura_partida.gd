@@ -24,7 +24,8 @@ func _init() -> void:
 			h.decision.emit({"acusar": false, "indices": [0]})
 			jugo = true
 		elif jugo and h._zona_mano != null and h._zona_mano.visible:
-			h.decision.emit({"acusar": true, "indices": []})
+			if e.partida.puede_acusar(): h.decision.emit({"acusar": true, "indices": []})
+			else: h.decision.emit({"acusar": false, "indices": [0]})
 		if jugo:
 			root.get_viewport().get_texture().get_image().save_png(SALIDA + "part_%02d.png" % n)
 			n += 1

@@ -6,7 +6,7 @@ func _init() -> void:
 	Config.ruta_perfiles = "user://perfiles_prueba.json"
 	Config.auto_humanos = true
 	Engine.time_scale = 6.0
-	var casos := [[2, 2]]
+	var casos := [[1, 1]]
 	var k := 0
 	for c in casos:
 		Config.humanos = []
