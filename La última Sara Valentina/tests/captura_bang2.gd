@@ -6,7 +6,9 @@ func _init() -> void:
 	Config.ruta_perfiles = "user://perfiles_prueba.json"
 	Config.auto_humanos = true
 	Config.humanos = [{"nombre": "Ana", "personaje": 2}]
-	Config.bots = [{"nombre": "Bot Metacho", "nivel": 1, "estilo": "", "personaje": 0}, {"nombre": "Bot Gomela", "nivel": 1, "estilo": "", "personaje": 4}]
+	Config.bots = []
+	for k in [0, 1, 3, 4, 5]:
+		Config.bots.append({"nombre": Config.nombre_bot_de(k), "nivel": 1, "estilo": "", "personaje": k})
 	var e: Node = load("res://UI/partida.tscn").instantiate()
 	root.add_child(e)
 	await process_frame
@@ -15,9 +17,11 @@ func _init() -> void:
 		j.revolver.camaras.encolar(true)
 		for k in 5:
 			j.revolver.camaras.encolar(false)
+	await create_timer(2.5).timeout
+	root.get_viewport().get_texture().get_image().save_png(SALIDA + "pp_inicio.png")
 	Engine.time_scale = 4.0
 	var t := 0.0
-	while t < 200.0 and not String(e.hud._msg.text).contains("Quedan"):
+	while t < 300.0 and not String(e.hud._msg.text).contains("Quedan"):
 		await create_timer(0.3).timeout
 		t += 0.3
 	Engine.time_scale = 1.0

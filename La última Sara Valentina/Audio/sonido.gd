@@ -7,11 +7,11 @@ extends Node
 
 const TASA := 22050
 const TASA_MUSICA := 11025
-const VOL_BASE_DB := -9.0                  # con el volumen en 100 %
+const VOL_BASE_DB := -3.0                  # con el volumen en 100 %
 
 static var instancia: Sonido = null
 static var musica_activa: bool = true       # preferencia del jugador (menu)
-static var volumen: float = 0.45            # volumen de la musica, 0..1 (menu desplegable)
+static var volumen: float = 0.5             # volumen de la musica, 0..1 (menu desplegable)
 
 var _sfx: Dictionary = {}
 var _musica_stream: AudioStreamWAV
@@ -33,6 +33,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	precargar()
 	_musica = AudioStreamPlayer.new()
 	_aplicar_volumen()
 	add_child(_musica)
@@ -74,7 +75,18 @@ func fijar_musica(si: bool) -> void:
 		_musica.stop()
 
 
+## Genera todos los efectos de una vez (evita tirones la primera vez que suenan).
+func precargar() -> void:
+	for n in ["bang", "clic", "redoble", "carta", "silbato", "fanfarria", "golpe"]:
+		if not _sfx.has(n):
+			_sfx[n] = _crear_sfx(n)
+	if _musica_stream == null:
+		_musica_stream = _crear_musica()
+
+
 func tocar(nombre: String, volumen_db: float = 0.0) -> void:
+	if not is_inside_tree():
+		return
 	if not _sfx.has(nombre):
 		_sfx[nombre] = _crear_sfx(nombre)
 	var p := AudioStreamPlayer.new()
@@ -96,7 +108,15 @@ func duracion(nombre: String) -> float:
 #  Sintesis
 # ---------------------------------------------------------------------------
 
-static func _a_stream(datos: PackedFloat32Array, tasa: int, bucle: bool = false) -> AudioStreamWAV:
+## Convierte las muestras en un AudioStreamWAV, normalizadas a `pico` para que todos
+## los sonidos tengan un nivel comparable y se oigan bien.
+static func _a_stream(datos: PackedFloat32Array, tasa: int, bucle: bool = false, pico: float = 0.9) -> AudioStreamWAV:
+	var mx := 0.0001
+	for v in datos:
+		mx = maxf(mx, absf(v))
+	var g := pico / mx
+	for i in datos.size():
+		datos[i] *= g
 	var bytes := PackedByteArray()
 	bytes.resize(datos.size() * 2)
 	for i in datos.size():
@@ -279,7 +299,7 @@ func _crear_musica() -> AudioStreamWAV:
 			var m: int = melodia[c][e]
 			if m > 0:
 				_nota(d, t0, m - 12 if m > 80 else m, corchea * 2.2, 0.14, 0.3, 4.2)
-	return _a_stream(d, TASA_MUSICA, true)
+	return _a_stream(d, TASA_MUSICA, true, 0.75)
 
 
 ## Suma una nota con ataque rapido y caida exponencial (sonido de marimba/pizzicato).
