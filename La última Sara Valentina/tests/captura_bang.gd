@@ -15,13 +15,13 @@ func _init() -> void:
 		j.revolver.camaras.encolar(true)
 		for k in 5:
 			j.revolver.camaras.encolar(false)
-	Engine.time_scale = 2.0
+	Engine.time_scale = 3.0
 	var n := 0
 	var t := 0.0
 	var antes := -1
-	while t < 200.0:
+	while t < 320.0:
 		await create_timer(0.4).timeout
-		t += 0.4 * 2.0
+		t += 0.4 * 3.0
 		if e.partida.fase == 3 or e.get_node_or_null("Celebracion") != null or antes != e.partida.vivos().size():
 			root.get_viewport().get_texture().get_image().save_png(SALIDA + "bang_%02d.png" % n)
 			n += 1

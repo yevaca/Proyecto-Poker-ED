@@ -873,8 +873,13 @@ func poner_cartas(i: int, cantidad: int) -> void:
 		_bx(c, Vector3(0.145, 0.008, 0.21), Color("a3262a"), Vector3.ZERO, 0.6)
 
 
+const VERDE := Color("2fb83f")
+const ROJO := Color("d4231a")
+
+
 ## Voltea las cartas del jugador `i` (tipos de CartaLiar) con su nombre encima.
-func revelar_cartas(i: int, tipos: Array, nombres: Array) -> void:
+## `validas[k]` dice si la carta k era lo que se afirmo (verde) o una mentira (roja).
+func revelar_cartas(i: int, tipos: Array, nombres: Array, validas: Array = []) -> void:
 	quitar_cartas(i)
 	var u := Vector3(pos_asiento(i, n_asientos).x, 0, pos_asiento(i, n_asientos).z).normalized()
 	var base := (_cartas_suelo[i] as Node3D)
@@ -882,21 +887,31 @@ func revelar_cartas(i: int, tipos: Array, nombres: Array) -> void:
 	base.rotation.y = atan2(u.x, u.z)
 	var n := tipos.size()
 	for k in range(n):
+		# Las cartas quedan de pie, flotando sobre el sitio del jugador y mirando al centro,
+		# para que se vean por encima de la canasta desde cualquier asiento.
 		var c := Node3D.new()
-		c.position = Vector3(0.36 * (k - (n - 1) * 0.5), 0.02, 0)
+		c.position = Vector3(0.56 * (k - (n - 1) * 0.5), 1.0, 0)
 		base.add_child(c)
-		_bx(c, Vector3(0.3, 0.01, 0.42), Color("f4efe2"), Vector3.ZERO, 0.5)
-		_bx(c, Vector3(0.27, 0.012, 0.39), COLOR_TIPO[tipos[k]], Vector3.ZERO, 0.5)
-		var l := Label3D.new()
-		l.text = nombres[k]
-		l.font = _fuente("bangers")
-		l.font_size = 64
-		l.pixel_size = 0.0032
-		l.modulate = Color("1a1a1a")
-		l.outline_size = 0
-		l.position = Vector3(0, 0.02, 0)
-		l.rotation_degrees = Vector3(-90, 180, 0)
-		c.add_child(l)
+		_bx(c, Vector3(0.36, 0.5, 0.018), Color("f4efe2"), Vector3.ZERO, 0.5)
+		var ok: bool = validas[k] if k < validas.size() else true
+		var col := VERDE if ok else ROJO
+		var cara := _bx(c, Vector3(0.32, 0.46, 0.024), col, Vector3.ZERO, 0.5)
+		_emisivo(cara, col, 0.4)
+		c.scale = Vector3.ONE * 0.1
+		var tw := create_tween()
+		tw.tween_property(c, "scale", Vector3.ONE * 1.3, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for lado in [-1, 1]:                                # el nombre se lee por los dos lados
+			var l := Label3D.new()
+			l.text = nombres[k]
+			l.font = _fuente("bangers")
+			l.font_size = 64
+			l.pixel_size = 0.0017
+			l.modulate = Color("0c0c0c")
+			l.outline_size = 0
+			l.double_sided = false
+			l.position = Vector3(0, 0, 0.014 * lado)
+			l.rotation_degrees = Vector3(0, 0 if lado == 1 else 180, 0)
+			c.add_child(l)
 
 
 func quitar_cartas(i: int) -> void:

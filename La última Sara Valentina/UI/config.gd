@@ -18,9 +18,17 @@ static var auto_humanos: bool = false
 
 const MAX_JUGADORES := 6
 const NOMBRES_BOTS := ["Alfa", "Bravo", "Charlie", "Delta", "Eco", "Foxtrot"]
-const NOMBRES_PERSONAJES := ["Metachero", "Ingeniería", "Medicina", "Alterna", "Tierna", "Artes"]
+## Nombre de cada personaje (en el orden de Personaje.DISENOS): metachero, nerd de
+## ingenieria, la de medicina (bata blanca), la alterna de sociologia (Humanas), la tierna
+## de economia (la gomela) y el de artes.
+const NOMBRES_PERSONAJES := ["Metacho", "Ingeniería", "Medicina", "Humanas", "Gomela", "Artes"]
 ## Color de cada personaje en el HUD (tarjetas y grafo de sospechas).
 const COLORES_PERSONAJES := [Color("55e04a"), Color("86b4e6"), Color("f08cb4"), Color("2fd0c0"), Color("f6e08a"), Color("e8923a")]
+
+
+## Los bots se llaman "Bot" + el nombre de su personaje (p. ej. "Bot Gomela").
+static func nombre_bot_de(personaje: int) -> String:
+	return "Bot " + NOMBRES_PERSONAJES[personaje % NOMBRES_PERSONAJES.size()]
 
 
 static func nombre_bot(indice: int) -> String:

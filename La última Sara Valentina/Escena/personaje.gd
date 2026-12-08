@@ -61,7 +61,8 @@ var boca: MeshInstance3D
 var parpados: Array = []
 var brazos: Array = []
 var piernas: Array = []
-var silla: Node3D
+var silla: Node3D           # cuerpo + piernas (se mueve al caerse)
+var _butaco: Node3D
 var _tween: Tween
 var _d: Dictionary
 var _w := 1.0               # ancho del torso
@@ -211,7 +212,8 @@ func _construir() -> void:
 
 
 func _silla_madera() -> void:
-	silla.add_child(butaco(Color("d63a24")))
+	_butaco = butaco(Color("d63a24"))
+	add_child(_butaco)                      # el butaco es aparte: al caerse, el cuerpo y el butaco ruedan distinto
 
 
 ## Butaco de plastico de los puestos de comida callejeros (rojo, con tapa de
@@ -975,10 +977,28 @@ func normal() -> void:
 ## Se cae de espaldas con la silla (la bandera de "BANG", nada de sangre).
 func caer() -> void:
 	var t := _nuevo_tween().set_parallel(true)
-	t.tween_property(silla, "rotation_degrees:x", 100.0, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(silla, "position:y", -0.15, 0.7)
-	for b in brazos:
-		t.tween_property(b, "rotation_degrees:x", 150.0, 0.4)
+	t.tween_method(_girar_caida, 0.0, 1.0, 1.0)
+	for br in brazos:                                         # los brazos se agitan y quedan abiertos
+		var tb := create_tween()
+		tb.tween_property(br, "rotation_degrees:x", 150.0, 0.4)
+		tb.tween_property(br, "rotation_degrees:x", 95.0, 0.5)
+
+
+const PIVOTE_CAIDA := Vector3(0, 0, 0.5)       # detras del butaco: ahi se apoya la espalda al caer
+const PIVOTE_BUTACO := Vector3(0, 0, 0.2)
+
+
+## u: 0..1. El cuerpo gira hacia atras (+z) sobre un punto del suelo detras del butaco,
+## asi termina acostado de espaldas SOBRE el piso (nunca por debajo) y el butaco se
+## vuelca hacia atras. Un rebotito al final.
+func _girar_caida(u: float) -> void:
+	var e := u * u * (3.0 - 2.0 * u)
+	var ang := deg_to_rad(92.0 * e + (4.0 * sin(u * PI * 3.0) * u if u > 0.7 else 0.0))
+	var b := Basis(Vector3.RIGHT, ang)
+	silla.transform = Transform3D(b, PIVOTE_CAIDA - b * PIVOTE_CAIDA)
+	if _butaco != null:
+		var ab := Basis(Vector3.RIGHT, deg_to_rad(88.0 * e))
+		_butaco.transform = Transform3D(ab, PIVOTE_BUTACO - ab * PIVOTE_BUTACO)
 
 
 ## Brinquitos de alegria con los brazos arriba.

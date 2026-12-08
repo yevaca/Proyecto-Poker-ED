@@ -375,7 +375,7 @@ func _mostrar_personajes(humanos: Array, bots: Array, modo: int, usuario: String
 		nombres.append(b["nombre"])
 	var pag := PaginaPersonajes.new()
 	caja.add_child(pag)
-	pag.configurar(nombres)
+	pag.configurar(nombres, [], humanos.size())
 	pag.volver.connect(_mostrar_principal)
 	pag.listo.connect(func(disenos: Array) -> void:
 		Config.modo = modo
@@ -387,6 +387,7 @@ func _mostrar_personajes(humanos: Array, bots: Array, modo: int, usuario: String
 		for i in range(bots.size()):
 			var b: Dictionary = (bots[i] as Dictionary).duplicate()
 			b["personaje"] = disenos[humanos.size() + i]
+			b["nombre"] = Config.nombre_bot_de(b["personaje"])
 			Config.bots.append(b)
 		get_tree().change_scene_to_file("res://UI/partida.tscn"))
 

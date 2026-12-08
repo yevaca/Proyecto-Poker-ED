@@ -81,6 +81,18 @@ func _crear_boton_menu() -> void:
 		_texto_musica())
 	caja.add_child(_btn_musica)
 	_texto_musica()
+	var l_vol := Label.new()
+	l_vol.text = "Volumen"
+	l_vol.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+	caja.add_child(l_vol)
+	var vol := HSlider.new()
+	vol.min_value = 0.0
+	vol.max_value = 1.0
+	vol.step = 0.05
+	vol.value = Sonido.volumen
+	vol.custom_minimum_size = Vector2(200, 24)
+	vol.value_changed.connect(func(v: float): Sonido.obtener(get_tree()).fijar_volumen(v))
+	caja.add_child(vol)
 	var b3 := EstiloUI.boton("Salir", Color(0.6, 0.2, 0.2))
 	b3.pressed.connect(func():
 		_lista.visible = false

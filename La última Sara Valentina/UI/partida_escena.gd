@@ -7,6 +7,10 @@ extends Node3D
 ## Al quedar uno en pie se muestra la pantalla del ganador con la pizza.
 
 const ALTO_CAM := 1.55
+const OJOS := 1.5                    # altura de los ojos del jugador sentado (primera persona)
+const PAUSA_BOT_MIN := 5.0           # un bot tarda al menos 5 s en decidir
+const PAUSA_BOT_MAX := 6.5
+const ESPERA_CAIDA := 3.0            # tras el BANG se ve al eliminado en el suelo 3 s
 
 var partida: PartidaLiar
 var sala: Sala
@@ -29,6 +33,8 @@ var _salida := false
 var _celebracion: Celebracion
 var sonido: Sonido
 var _marcadores: Array = []           # Marcador sobre la cabeza de cada jugador
+var _humano_id := -1                  # humano cuyos ojos son la camara (-1: camara general)
+var _propia_oculta := true            # en primera persona no se ve el propio cuerpo
 
 
 func _ready() -> void:
@@ -49,15 +55,25 @@ func _ready() -> void:
 	sala.construir(jugadores.size(), disenos)
 	grafo_camara = GrafoSala.crear(jugadores.size(), Sala.RX * 0.5, Sala.RZ * 0.5, ALTO_CAM, Vector3(0, 4.6, 5.8))
 	camara = Camera3D.new()
-	camara.fov = 58
+	camara.fov = 68
+	camara.near = 0.05
 	add_child(camara)
 	camara.current = true
-	_cam_pos = grafo_camara.posiciones["centro"]
-	_cam_mira = Vector3(0, 0.7, 0.2)
+	for j in jugadores:                                       # las "sillas" del grafo son los ojos de cada jugador
+		grafo_camara.posiciones["silla_%d" % j.id] = _ojos(j.id)
+	_humano_id = _primer_humano()
+	if _humano_id >= 0:                                       # primera persona desde el asiento del humano
+		_nodo_cam = "silla_%d" % _humano_id
+		_cam_pos = _ojos(_humano_id)
+		_cam_mira = Vector3(0, 0.45, 0)
+		_refrescar_visibles()
+	else:
+		_cam_pos = grafo_camara.posiciones["centro"]
+		_cam_mira = Vector3(0, 0.7, 0.2)
 	for j in jugadores:                                       # nombre + ruleta sobre cada jugador
 		var col: Color = Config.COLORES_PERSONAJES[j.personaje % Config.COLORES_PERSONAJES.size()]
 		var m := Marcador.new(j.nombre, col)
-		m.position = (sala.personajes[j.id] as Node3D).position + Vector3(0, 2.3, 0)
+		m.position = (sala.personajes[j.id] as Node3D).position + Vector3(0, 2.65, 0)
 		add_child(m)
 		_marcadores.append(m)
 	var capa := CanvasLayer.new()
@@ -147,22 +163,45 @@ func _alternar(todos: Array) -> Array:
 #  Camara: viaja por el GrafoSala (camino minimo entre puntos)
 # ---------------------------------------------------------------------------
 
+func _primer_humano() -> int:
+	for j in partida.jugadores:
+		if not j.es_bot:
+			return j.id
+	return -1
+
+
+## Ojos del jugador `id` sentado (un poco hacia el centro de la mesa).
+func _ojos(id: int) -> Vector3:
+	var p: Vector3 = (sala.personajes[id] as Node3D).position
+	var hacia := Vector3(-p.x, 0, -p.z).normalized()
+	return p + Vector3(0, OJOS, 0) + hacia * 0.12
+
+
+## Donde caen las cartas que jugo el jugador `id` (sobre el piso, hacia el centro).
+func _punto_cartas(id: int) -> Vector3:
+	var p := Sala.pos_asiento(id, partida.jugadores.size())
+	return Vector3(p.x, 0, p.z).normalized() * Sala.R_CARTAS + Vector3(0, 0.05, 0)
+
+
+## Muestra u oculta cuerpos: los eliminados no se ven y, en primera persona, tampoco el propio.
+func _refrescar_visibles() -> void:
+	for j in partida.jugadores:
+		(sala.personajes[j.id] as Node3D).visible = j.vivo and not (_propia_oculta and j.id == _humano_id)
+
+
 func _mirada_de(nodo: String) -> Vector3:
-	if nodo.begins_with("silla_"):
-		var i := int(nodo.substr(6))
-		var p: Vector3 = (sala.personajes[i] as Node3D).position
-		return p + Vector3(0, 1.62, 0)
 	if nodo == "revolver":
 		return Vector3(0, 0.5, 0)
+	if nodo.begins_with("silla_"):
+		return Vector3(0, 0.45, 0)
 	return Vector3(0, 0.7, 0.2)
 
 
-## Lleva la camara a `nodo` pasando por los puntos intermedios del grafo.
+## Lleva la camara a `nodo` pasando por los puntos intermedios del grafo (camino minimo).
 func _ir_camara(nodo: String, seg: float = 1.4) -> void:
 	var ruta: Array = grafo_camara.ruta(_nodo_cam, nodo)
 	if ruta.size() < 2:
-		_nodo_cam = nodo
-		return
+		ruta = [_nodo_cam, nodo]
 	var tramo := seg / float(ruta.size() - 1)
 	for k in range(1, ruta.size()):
 		var destino: String = ruta[k]
@@ -171,6 +210,38 @@ func _ir_camara(nodo: String, seg: float = 1.4) -> void:
 		tw.tween_property(self, "_cam_mira", _mirada_de(destino), tramo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await tw.finished
 	_nodo_cam = nodo
+
+
+func _mover_camara(pos: Vector3, mira: Vector3, seg: float) -> Tween:
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "_cam_pos", pos, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "_cam_mira", mira, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tw
+
+
+## Gira la cabeza (la mirada) hacia un punto sin mover la camara.
+func _mirar(punto: Vector3, seg: float = 0.7) -> Tween:
+	var tw := create_tween()
+	tw.tween_property(self, "_cam_mira", punto, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tw
+
+
+func _mirar_jugador(id: int, seg: float = 0.7) -> Tween:
+	return _mirar((sala.personajes[id] as Node3D).position + Vector3(0, 1.4, 0), seg)
+
+
+## Vuelve a la vista normal: los ojos del humano mirando la mesa (o la camara general
+## si no hay humano o ya lo eliminaron).
+func _vista_normal(seg: float = 1.2) -> Tween:
+	if _humano_id >= 0 and not partida.jugadores[_humano_id].vivo:
+		_humano_id = -1
+	_propia_oculta = true
+	_refrescar_visibles()
+	if _humano_id >= 0:
+		_nodo_cam = "silla_%d" % _humano_id
+		return _mover_camara(_ojos(_humano_id), Vector3(0, 0.45, 0), seg)
+	_nodo_cam = "centro"
+	return _mover_camara(grafo_camara.posiciones["centro"], Vector3(0, 0.7, 0.2), seg)
 
 
 ## Plano lateral del disparo: la camara se coloca de perfil, con el tirador a un lado
@@ -192,9 +263,11 @@ func _camara_lateral(id_tirador: int, id_victima: int, seg: float) -> void:
 	if claro2 > claro1 + 0.5 or (absf(claro2 - claro1) <= 0.5 and Vector2(pos2.x, pos2.z).length() < Vector2(pos.x, pos.z).length()):
 		pos = pos2
 	var mira := mitad + Vector3(0, 1.15, 0)
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(self, "_cam_pos", pos, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(self, "_cam_mira", mira, seg).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_mover_camara(pos, mira, seg)
+	# El propio cuerpo reaparece cuando la camara ya salio de la cabeza (no se ve "por dentro").
+	get_tree().create_timer(seg * 0.65).timeout.connect(func() -> void:
+		_propia_oculta = false
+		_refrescar_visibles())
 
 
 ## Distancia de `p` al jugador mas cercano que no sea ninguno de los dos del plano.
@@ -240,7 +313,7 @@ func _inicio_de_ronda() -> void:
 	hud.anunciar_ronda()
 	_actualizar_marcadores()
 	sala.quitar_todas_las_cartas()
-	_ir_camara("centro", 1.2)
+	_vista_normal(1.2)
 	hud.destello("RONDA %d" % partida.ronda, HudPartida.COL_TIPO[partida.tipo_mesa], 1.4)
 	hud.mensaje("La mesa pide %s" % HudPartida.NOM_TIPO_PL[partida.tipo_mesa], HudPartida.COL_TIPO[partida.tipo_mesa].lightened(0.2))
 	await _pausa(1.6)
@@ -260,11 +333,17 @@ func _actualizar_marcadores() -> void:
 		var m: Marcador = _marcadores[j.id]
 		m.fijar_disparos(j.revolver.disparos)
 		m.visible = j.vivo
+	var h: int = _humano_id if _humano_id >= 0 else _primer_humano()
+	if h >= 0:
+		var jh: JugadorLiar = partida.jugadores[h]
+		hud.info_propia(jh.nombre, jh.revolver.disparos, jh.revolver.restantes())
 
 
 func _turno_bot(j: JugadorLiar) -> void:
 	hud.mensaje("%s está pensando…" % j.nombre, Color(0.85, 0.85, 0.9))
-	await _pausa(_rng.randf_range(0.9, 1.6))
+	if _humano_id >= 0:
+		_mirar_jugador(j.id)                                  # el humano lo mira a la cara mientras piensa
+	await _pausa(_rng.randf_range(PAUSA_BOT_MIN, PAUSA_BOT_MAX))
 	if _salida:
 		return
 	var d := partida.turno_bot()
@@ -272,8 +351,10 @@ func _turno_bot(j: JugadorLiar) -> void:
 		var n: int = (d["indices"] as Array).size()
 		sala.poner_cartas(j.id, n)
 		sonido.tocar("carta")
+		if _humano_id >= 0:
+			_mirar(_punto_cartas(j.id), 0.5)
 		hud.mensaje("%s juega %d carta%s boca abajo: «son %s»" % [j.nombre, n, "" if n == 1 else "s", HudPartida.NOM_TIPO_PL[partida.tipo_mesa]], Color(0.9, 0.9, 1))
-		await _pausa(1.1)
+		await _pausa(1.6)
 
 
 func _turno_humano(j: JugadorLiar) -> void:
@@ -284,6 +365,12 @@ func _turno_humano(j: JugadorLiar) -> void:
 	if _humanos > 1:                                          # hay que pasar el dispositivo
 		hud.pedir_relevo(j.nombre)
 		await hud.pasado
+	if _humano_id != j.id:                                    # los ojos pasan al asiento de este humano
+		_humano_id = j.id
+		_propia_oculta = true
+		_refrescar_visibles()
+		await _ir_camara("silla_%d" % j.id, 1.0)
+	_mirar(Vector3(0, 0.45, 0), 0.5)
 	hud.mensaje("Tu turno, %s" % j.nombre, Color(1, 0.9, 0.5))
 	hud.mostrar_mano(j)
 	var d: Dictionary = await hud.decision
@@ -325,7 +412,10 @@ func _resolver_acusacion() -> void:
 	var cartas: Array = _acusacion["cartas"]
 	hud.mensaje("¡%s acusa a %s de mentiroso!" % [acusador.nombre, acusado.nombre], Color(1, 0.6, 0.45))
 	(sala.personajes[acusado.id] as Personaje).susto()
-	await _ir_camara("centro", 0.9)
+	if _humano_id >= 0:
+		_mirar(_punto_cartas(acusado.id), 0.8)                # los ojos van a las cartas del acusado
+	else:
+		_vista_normal(0.9)
 	await _pausa(1.2)
 	# Se voltean las cartas del acusado.
 	var tipos: Array = []
@@ -333,15 +423,17 @@ func _resolver_acusacion() -> void:
 	for c in cartas:
 		tipos.append((c as CartaLiar).tipo)
 		nombres.append(CartaLiar.nombre((c as CartaLiar).tipo).to_upper())
-	sala.revelar_cartas(acusado.id, tipos, nombres)
+	var validas: Array = []                                   # verde: era lo que dijo; rojo: mentira
+	for c in cartas:
+		var tp: int = (c as CartaLiar).tipo
+		validas.append(tp == partida.tipo_mesa or tp == CartaLiar.Tipo.COMODIN)
+	sala.revelar_cartas(acusado.id, tipos, nombres, validas)
 	sonido.tocar("carta")
 	if mintio:
-		hud.destello("¡MINTIÓ!", Color(1, 0.35, 0.3), 1.8)
 		hud.mensaje("Eran: %s. %s mintió y pierde." % [", ".join(nombres), acusado.nombre], Color(1, 0.55, 0.45))
 	else:
-		hud.destello("¡DECÍA LA VERDAD!", Color(0.45, 1, 0.5), 1.8)
 		hud.mensaje("Eran: %s. %s decía la verdad: pierde %s." % [", ".join(nombres), acusado.nombre, acusador.nombre], Color(0.55, 1, 0.6))
-	await _pausa(2.6)
+	await _pausa(3.4)
 	# El ganador toma la pistola del perdedor y le apunta.
 	hud.mensaje("%s toma la pistola de %s…" % [tirador.nombre, perdedor.nombre], Color(1, 0.9, 0.5))
 	_camara_lateral(tirador.id, perdedor.id, 1.4)
@@ -359,13 +451,12 @@ func _resolver_acusacion() -> void:
 		await _pausa(0.12)
 		gastado += 0.28
 	await _pausa(maxf(0.0, 2.6 - gastado))                    # que termine el redoble
-	await _pausa(0.9)                                         # silencio antes del gatillo
+	await _pausa(0.8)                                         # silencio antes del gatillo
 	var bang := partida.disparar()                            # (esto ya reparte la siguiente ronda)
 	var victima := sala.personajes[perdedor.id] as Personaje
 	if bang:
 		sonido.tocar("bang")
 		arma.mostrar_bandera()
-		hud.destello("¡BANG!", Color(1, 0.85, 0.2), 1.3)
 		_tiembla = 0.5
 		victima.caer()
 		_marcadores[perdedor.id].fijar_disparos(perdedor.revolver.disparos)
@@ -373,7 +464,7 @@ func _resolver_acusacion() -> void:
 			sonido.tocar("silbato", -6.0))
 		get_tree().create_timer(0.8).timeout.connect(func() -> void: sonido.tocar("golpe"))
 		hud.mensaje("¡%s queda fuera de la partida!" % perdedor.nombre, Color(1, 0.5, 0.4))
-		await _pausa(1.9)
+		await _pausa(ESPERA_CAIDA)                            # se queda tendido de espaldas 3 s
 		# La victima desaparece del juego (se encoge hasta no verse).
 		(_marcadores[perdedor.id] as Marcador).visible = false
 		var sal := create_tween()
@@ -383,7 +474,6 @@ func _resolver_acusacion() -> void:
 	else:
 		sonido.tocar("clic")
 		await arma.clic().finished
-		hud.destello("¡CLIC!", Color(0.7, 0.9, 1), 1.0)
 		victima.alivio()
 		_marcadores[perdedor.id].fijar_disparos(perdedor.revolver.disparos)
 		hud.mensaje("Cámara vacía: %s se salvó." % perdedor.nombre, Color(0.6, 0.95, 1))
@@ -398,7 +488,7 @@ func _resolver_acusacion() -> void:
 		victima.normal()
 	sala.quitar_todas_las_cartas()
 	_actualizar_marcadores()
-	await _ir_camara("centro", 1.2)
+	await _vista_normal(1.2).finished
 
 
 # ---------------------------------------------------------------------------
@@ -411,7 +501,9 @@ func _final() -> void:
 	hud.mensaje("¡%s se queda con la pizza!" % g.nombre, Color(1, 0.9, 0.4))
 	(sala.personajes[g.id] as Personaje).festejar()
 	sonido.tocar("fanfarria")
-	await _ir_camara("silla_%d" % g.id, 1.8)
+	_propia_oculta = false
+	_refrescar_visibles()
+	_mover_camara(grafo_camara.posiciones["centro"], (sala.personajes[g.id] as Node3D).position + Vector3(0, 1.2, 0), 1.8)
 	await _pausa(1.6)
 	var extra := _registrar_resultado(g)
 	_mostrar_celebracion(g, extra)

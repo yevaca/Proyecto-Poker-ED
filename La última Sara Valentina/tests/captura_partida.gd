@@ -10,7 +10,7 @@ func _init() -> void:
 		Config.bots.append({"nombre": "Bot%d" % i, "nivel": 1, "estilo": "", "personaje": [0, 1, 3][i]})
 	var e: Node = load("res://UI/partida.tscn").instantiate()
 	root.add_child(e)
-	Engine.time_scale = 2.0
+	Engine.time_scale = 4.0
 	var n := 0
 	var jugo := false
 	var t := 0.0

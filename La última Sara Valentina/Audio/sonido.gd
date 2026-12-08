@@ -7,10 +7,11 @@ extends Node
 
 const TASA := 22050
 const TASA_MUSICA := 11025
-const VOL_MUSICA_DB := -17.0
+const VOL_BASE_DB := -9.0                  # con el volumen en 100 %
 
 static var instancia: Sonido = null
 static var musica_activa: bool = true       # preferencia del jugador (menu)
+static var volumen: float = 0.45            # volumen de la musica, 0..1 (menu desplegable)
 
 var _sfx: Dictionary = {}
 var _musica_stream: AudioStreamWAV
@@ -33,7 +34,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_musica = AudioStreamPlayer.new()
-	_musica.volume_db = VOL_MUSICA_DB
+	_aplicar_volumen()
 	add_child(_musica)
 	if musica_activa:
 		iniciar_musica()
@@ -51,6 +52,16 @@ func iniciar_musica() -> void:
 	_musica.stream = _musica_stream
 	if musica_activa and not _musica.playing:
 		_musica.play()
+
+
+func fijar_volumen(v: float) -> void:
+	volumen = clampf(v, 0.0, 1.0)
+	_aplicar_volumen()
+
+
+func _aplicar_volumen() -> void:
+	if _musica != null:
+		_musica.volume_db = VOL_BASE_DB + linear_to_db(maxf(volumen, 0.001)) if volumen > 0.001 else -80.0
 
 
 func fijar_musica(si: bool) -> void:
@@ -231,39 +242,43 @@ func _redoble(seg: float) -> PackedFloat32Array:
 	return d
 
 
-## Musica de fondo: ska/calipso alegre en do mayor (bajo, acordes a contratiempo y melodia
-## tipo marimba). 8 compases a 132 bpm, en bucle.
+## Musica de fondo relajada y alegre (estilo bossa/ukelele): bajo suave, rasgueo ligero a
+## contratiempo y melodia tipo marimba en do mayor. Progresion I-vi-IV-V, 8 compases a
+## 100 bpm, en bucle.
 func _crear_musica() -> AudioStreamWAV:
-	var bpm := 132.0
+	var bpm := 100.0
 	var corchea := 60.0 / bpm / 2.0
 	var compases := 8
 	var n := int(corchea * 8.0 * compases * TASA_MUSICA)
 	var d := PackedFloat32Array()
 	d.resize(n)
-	var raices := [48, 48, 53, 53, 55, 55, 48, 55]                     # do, do, fa, fa, sol, sol, do, sol
-	var acordes := [[0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]]
+	var raices := [48, 45, 53, 43, 48, 45, 53, 43]                     # do, la, fa, sol (graves)
+	var menor := [false, true, false, false, false, true, false, false]
 	var melodia := [
-		[76, 0, 79, 76, 72, 0, 74, 76],
-		[79, 0, 76, 0, 72, 0, 0, 0],
-		[81, 0, 84, 81, 77, 0, 79, 81],
-		[84, 0, 81, 0, 77, 0, 0, 0],
-		[83, 0, 86, 83, 79, 0, 81, 83],
-		[86, 0, 83, 0, 79, 0, 0, 0],
-		[76, 79, 76, 72, 74, 76, 79, 76],
-		[74, 0, 71, 0, 72, 0, 0, 0],
+		[76, 0, 79, 0, 76, 0, 74, 72],
+		[69, 0, 72, 0, 74, 0, 72, 0],
+		[72, 0, 77, 0, 76, 0, 72, 0],
+		[74, 0, 79, 0, 77, 0, 74, 0],
+		[76, 0, 79, 0, 84, 0, 79, 0],
+		[81, 0, 79, 0, 76, 0, 72, 0],
+		[77, 0, 76, 0, 72, 0, 69, 0],
+		[74, 0, 71, 0, 67, 0, 0, 0],
 	]
 	for c in compases:
+		var raiz: int = raices[c]
+		var tercera := 3 if menor[c] else 4
 		for e in 8:
 			var t0 := (c * 8 + e) * corchea
-			var raiz: int = raices[c]
-			if e == 0 or e == 4:                                          # bajo en los tiempos fuertes
-				_nota(d, t0, raiz - 12 + (7 if e == 4 else 0), corchea * 1.7, 0.30, 0.0, 9.0)
-			if e % 2 == 1:                                                # acorde corto a contratiempo
-				for iv in acordes[c]:
-					_nota(d, t0, raiz + 12 + int(iv), corchea * 0.8, 0.07, 0.0, 22.0)
+			if e == 0:                                                    # bajo suave en el primer tiempo
+				_nota(d, t0, raiz - 12 + 12 * int(raiz < 45), corchea * 2.6, 0.26, 0.0, 4.0)
+			elif e == 4:                                                  # y la quinta en el tercero
+				_nota(d, t0, raiz + 7 - 12 + 12 * int(raiz < 45), corchea * 2.2, 0.2, 0.0, 5.0)
+			if e == 3 or e == 7:                                          # rasgueo ligero en 2 y 4
+				for iv in [0, tercera, 7]:
+					_nota(d, t0, raiz + 12 + iv, corchea * 1.2, 0.06, 0.0, 12.0)
 			var m: int = melodia[c][e]
 			if m > 0:
-				_nota(d, t0, m, corchea * 1.9, 0.16, 0.35, 5.0)
+				_nota(d, t0, m - 12 if m > 80 else m, corchea * 2.2, 0.14, 0.3, 4.2)
 	return _a_stream(d, TASA_MUSICA, true)
 
 

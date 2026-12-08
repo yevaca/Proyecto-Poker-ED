@@ -133,12 +133,76 @@ func girar_tambor(camaras: int = 1, duracion: float = 0.12) -> Tween:
 	return t
 
 
-## Sale la banderita "¡BANG!" por el canon (con un pequeno rebote).
+## El disparo (inofensivo): fogonazo y humo en la boca del canon, retroceso del arma y
+## la banderita "¡BANG!" que sale por el canon con un rebote.
 func mostrar_bandera() -> Tween:
+	_fogonazo()
 	var t := create_tween()
-	t.tween_property(bandera, "scale", Vector3.ONE * 1.15, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.tween_property(bandera, "scale", Vector3.ONE, 0.08)
+	t.tween_property(bandera, "scale", Vector3.ONE * 2.1, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(bandera, "scale", Vector3.ONE * 1.8, 0.1)
 	return t
+
+
+## Destello, luz y bocanadas de humo en la boca del canon, y un pequeno retroceso.
+func _fogonazo() -> void:
+	var boca := Node3D.new()
+	boca.position = Vector3(0, 0, -0.39)
+	add_child(boca)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1, 0.8, 0.3)
+	m.emission_enabled = true
+	m.emission = Color(1, 0.7, 0.2)
+	m.emission_energy_multiplier = 6.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for k in range(3):                                           # estrella de 3 conos
+		var cono := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.045
+		cm.height = 0.22 - 0.05 * k
+		cono.mesh = cm
+		cono.material_override = m
+		cono.rotation_degrees = Vector3(-90, 0, k * 60.0)
+		cono.position = Vector3(0, 0, -cm.height / 2.0)
+		cono.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		boca.add_child(cono)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1, 0.75, 0.35)
+	luz.light_energy = 6.0
+	luz.omni_range = 4.0
+	boca.add_child(luz)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(boca, "scale", Vector3.ONE * 1.6, 0.14)
+	tw.tween_property(luz, "light_energy", 0.0, 0.18)
+	tw.chain().tween_callback(func() -> void:
+		for h in boca.get_children():
+			if h is MeshInstance3D:
+				h.queue_free())
+	# humo: esferas grises que suben, crecen y se desvanecen
+	var gris := StandardMaterial3D.new()
+	gris.albedo_color = Color(0.85, 0.85, 0.88, 0.55)
+	gris.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gris.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for k in range(5):
+		var pu := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.035
+		sm.height = 0.07
+		pu.mesh = sm
+		pu.material_override = gris.duplicate()
+		pu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pu.position = Vector3(randf_range(-0.01, 0.01), 0, -0.03 * k)
+		boca.add_child(pu)
+		var tp := create_tween().set_parallel(true)
+		tp.tween_property(pu, "position", pu.position + Vector3(randf_range(-0.05, 0.05), 0.2 + 0.05 * k, -0.15), 1.1)
+		tp.tween_property(pu, "scale", Vector3.ONE * (2.5 + k * 0.4), 1.1)
+		tp.tween_property(pu.material_override, "albedo_color:a", 0.0, 1.1)
+	get_tree().create_timer(1.4).timeout.connect(boca.queue_free)
+	# retroceso
+	var base := rotation_degrees.x
+	var tr := create_tween()
+	tr.tween_property(self, "rotation_degrees:x", base + 14.0, 0.05)
+	tr.tween_property(self, "rotation_degrees:x", base, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func ocultar_bandera() -> void:

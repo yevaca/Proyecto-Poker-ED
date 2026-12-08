@@ -11,6 +11,8 @@ var nombres: Array = []
 var disenos: Array = []               # diseno de cada jugador
 var enfocado := 0
 var _lbl_diseno: Array = []
+var _lbl_nombre: Array = []
+var bots_desde := 1000000            # a partir de este indice los jugadores son bots (se llaman "Bot <personaje>")
 var _filas: Array = []
 var _preview_vp: SubViewport
 var _modelo: Personaje
@@ -18,8 +20,9 @@ var _giro := 0.0
 
 
 ## `nombres_`: nombre de cada jugador; `previos`: disenos ya elegidos (opcional).
-func configurar(nombres_: Array, previos: Array = []) -> void:
+func configurar(nombres_: Array, previos: Array = [], p_bots_desde: int = 1000000) -> void:
 	nombres = nombres_
+	bots_desde = p_bots_desde
 	var n_dis := Personaje.DISENOS.size()
 	var libres: Array = range(n_dis)
 	libres.shuffle()
@@ -57,6 +60,7 @@ func _construir() -> void:
 		nom.text = String(nombres[i])
 		nom.custom_minimum_size.x = 150
 		nom.clip_text = true
+		_lbl_nombre.append(nom)
 		fila.add_child(nom)
 		var izq := EstiloUI.boton("◀", Color(0.25, 0.25, 0.3))
 		izq.custom_minimum_size = Vector2(44, 40)
@@ -142,6 +146,8 @@ func _cambiar(i: int, paso: int) -> void:
 func _refrescar() -> void:
 	for i in range(_lbl_diseno.size()):
 		(_lbl_diseno[i] as Label).text = Config.NOMBRES_PERSONAJES[disenos[i]]
+		if i >= bots_desde:
+			(_lbl_nombre[i] as Label).text = Config.nombre_bot_de(disenos[i])
 
 
 func _process(dt: float) -> void:

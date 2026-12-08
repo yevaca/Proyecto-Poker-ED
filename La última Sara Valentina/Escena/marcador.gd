@@ -88,8 +88,6 @@ static func _textura(disparos: int) -> ImageTexture:
 				col = Color(0.16, 0.17, 0.2, 0.78 * borde)
 				if d > r - 8.0:
 					col = Color(0.85, 0.7, 0.3, 0.95 * borde)
-				if d < 18.0:
-					col = Color(0.85, 0.7, 0.3, 0.95)
 			img.set_pixel(x, y, col)
 	for k in 6:
 		var ang := -PI / 2.0 + k * TAU / 6.0

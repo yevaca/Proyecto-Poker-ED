@@ -31,6 +31,7 @@ var _lbl_pasar: Label
 var _panel_fin: ColorRect
 var _confirmar: ColorRect
 var _lbl_confirmar: Label
+var _lbl_propio: Label
 var _mano_actual: Array = []
 var ayuda: AyudaUI
 
@@ -154,6 +155,18 @@ func _mensajes() -> void:
 	_bitacora.offset_top = 16
 	_bitacora.offset_right = 380
 	_bitacora.offset_bottom = 150
+	_lbl_propio = Label.new()                                 # tu revolver (tu propio marcador no se ve en primera persona)
+	_lbl_propio.visible = false
+	_lbl_propio.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lbl_propio.add_theme_font_override("font", Fuentes.negrita())
+	_lbl_propio.add_theme_font_size_override("font_size", 15)
+	_lbl_propio.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	_lbl_propio.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_lbl_propio.add_theme_constant_override("outline_size", 6)
+	add_child(_lbl_propio)
+	_lbl_propio.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_lbl_propio.offset_left = 16
+	_lbl_propio.offset_top = 160
 
 
 func _velo_de_pasar() -> void:
@@ -212,6 +225,11 @@ func _dialogo_confirmar() -> void:
 
 
 ## Pide confirmacion para salir. El aviso de derrota solo aparece en el clasificatorio.
+func info_propia(nombre: String, disparos: int, camaras: int) -> void:
+	_lbl_propio.text = "Tu revólver, %s:\n%d disparo%s · quedan %d cámara%s" % [nombre, disparos, "" if disparos == 1 else "s", camaras, "" if camaras == 1 else "s"]
+	_lbl_propio.visible = true
+
+
 func pedir_salir() -> void:
 	if Config.modo == Config.Modo.CLASIFICATORIO:
 		_lbl_confirmar.text = "En el modo clasificatorio, abandonar cuenta como una derrota."
