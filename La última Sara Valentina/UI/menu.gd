@@ -1,9 +1,10 @@
 extends Node3D
 ## Menu principal de "La última Sara Valentina". De fondo, el escenario real del juego
 ## visto en camara lenta (nunca aparecen los personajes). Opciones: Modo libre, Modo
-## clasificatorio (usuario y clave), Salón de la Fama y Salir. "Cómo se juega" va de primero.
+## clasificatorio (usuario y clave), Salón de la Fama y Salir. "Cómo se juega" y "Música"
+## están en el menu desplegable de la esquina superior derecha (igual que en la partida).
 
-const CANT_BOTS_CLASIFICATORIO := 4
+const CANT_BOTS_CLASIFICATORIO := 3     # 1 humano + 3 bots = 4 jugadores en total
 const SEG_PLANO := 11.0          # duracion de cada plano de la camara
 const SEG_FUNDIDO := 0.9
 
@@ -134,6 +135,8 @@ func _crear_ui() -> void:
 	ui.add_child(velo_total)
 	velo_total.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ayuda = AyudaUI.new()
+	ayuda.con_menu = true
+	ayuda.con_salir = false                                  # el menu principal ya tiene su "Salir"
 	ui.add_child(ayuda)                                      # el panel de ayuda queda encima de todo
 
 
@@ -197,17 +200,9 @@ func _mostrar_principal() -> void:
 	var sep := Control.new()
 	sep.custom_minimum_size = Vector2(0, 30)
 	col.add_child(sep)
-	_opcion(col, "Cómo se juega", ayuda.abrir)
 	_opcion(col, "Modo libre", _mostrar_libre)
 	_opcion(col, "Modo clasificatorio", _mostrar_login)
 	_opcion(col, "Salón de la Fama", _mostrar_salon)
-	var b_musica := EstiloUI.boton_menu("")
-	var texto_musica := func(): b_musica.text = "Música: " + ("sí" if Sonido.musica_activa else "no")
-	texto_musica.call()
-	b_musica.pressed.connect(func():
-		Sonido.obtener(get_tree()).fijar_musica(not Sonido.musica_activa)
-		texto_musica.call())
-	col.add_child(b_musica)
 	_opcion(col, "Salir", func(): get_tree().quit())
 
 
@@ -310,14 +305,14 @@ func _estilo_al_azar() -> String:
 
 
 # ---------------------------------------------------------------------------
-#  Modo clasificatorio: usuario y contrasena, 1 contra 4 bots dificiles
+#  Modo clasificatorio: usuario y contrasena, 1 contra 3 bots dificiles (4 jugadores)
 # ---------------------------------------------------------------------------
 
 func _mostrar_login() -> void:
 	var caja := _tarjeta(460)
 	caja.add_child(EstiloUI.titulo("Clasificatorio", 30))
 	var info := Label.new()
-	info.text = "1 jugador contra %d bots difíciles.\nInicia sesión o crea tu usuario para que cuente en el Salón de la Fama." % CANT_BOTS_CLASIFICATORIO
+	info.text = "4 jugadores: tú contra %d bots difíciles.\nInicia sesión o crea tu usuario para que cuente en el Salón de la Fama." % CANT_BOTS_CLASIFICATORIO
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(info)

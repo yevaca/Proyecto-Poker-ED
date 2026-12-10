@@ -10,8 +10,8 @@ func _init() -> void:
 	root.add_child(cam)
 	cam.current = true
 	var p := Sala.pos_asiento(0, 4)
-	sala.revelar_cartas(2, [0, 3, 1], ["REY", "COMODÍN", "REINA"], [true, true, false])
-	sala.revelar_cartas(1, [2, 3], ["AS", "COMODÍN"], [true, true])
+	sala.revelar_cartas(2, [0, 2, 1], ["REY", "AS", "REINA"], [true, false, true])
+	sala.revelar_cartas(1, [1, 2], ["REINA", "AS"], [true, true])
 	sala.personajes[0].visible = false
 	cam.look_at_from_position(p + Vector3(0, 1.5, -0.1), Vector3(0, 0.6, -1.0))
 	await create_timer(1.2).timeout

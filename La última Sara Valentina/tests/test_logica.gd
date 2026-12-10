@@ -12,6 +12,7 @@ func _init() -> void:
 	test_probabilidad()
 	test_arboles()
 	test_partida_reglas()
+	test_ronda_por_eliminacion()
 	test_partidas_simuladas()
 	test_estilos()
 	print("")
@@ -30,14 +31,15 @@ func test_mazo_revolver() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var m := MazoLiar.new()
-	m.llenar(6, 2)
-	check(m.cantidad() == 20, "mazo de 20")
+	m.llenar(6)
+	check(m.cantidad() == 18, "mazo de 18 (6 reyes, 6 reinas, 6 ases)")
 	m.barajar(rng)
 	var cuenta := {}
 	while not m.esta_vacio():
 		var t: int = m.pop().tipo
 		cuenta[t] = int(cuenta.get(t, 0)) + 1
-	check(cuenta[CartaLiar.Tipo.REY] == 6 and cuenta[CartaLiar.Tipo.COMODIN] == 2, "composicion del mazo")
+	check(cuenta[CartaLiar.Tipo.REY] == 6 and cuenta[CartaLiar.Tipo.REINA] == 6 and cuenta[CartaLiar.Tipo.AS] == 6, "composicion del mazo")
+	check(cuenta.size() == 3, "el mazo solo tiene reyes, reinas y ases (sin comodines)")
 	check(m.pop() == null, "pop vacio")
 	for i in range(50):
 		var r := Revolver.new()
@@ -50,9 +52,9 @@ func test_mazo_revolver() -> void:
 				bangs += 1
 				pos = k
 		check(bangs == 1 and pos >= 0, "exactamente 1 bang en 6 disparos")
-	var c := CartaLiar.new(CartaLiar.Tipo.COMODIN)
-	check(c.vale_como(CartaLiar.Tipo.AS), "comodin vale como todo")
-	check(not CartaLiar.new(CartaLiar.Tipo.REY).vale_como(CartaLiar.Tipo.AS), "rey no vale como as")
+	var c := CartaLiar.new(CartaLiar.Tipo.REY)
+	check(c.vale_como(CartaLiar.Tipo.REY), "un rey vale como rey")
+	check(not c.vale_como(CartaLiar.Tipo.REINA) and not c.vale_como(CartaLiar.Tipo.AS), "una carta solo vale como su propio tipo")
 
 
 func test_grafos() -> void:
@@ -134,18 +136,46 @@ func _jugadores(n: int, nivel: int, semilla: int) -> Array:
 	return js
 
 
+## La ronda solo sube al eliminar a alguien y el mazo se ajusta a los jugadores que quedan.
+func test_ronda_por_eliminacion() -> void:
+	for semilla in range(20):
+		var p := PartidaLiar.new(_jugadores(6, DificultadLiar.Nivel.FACIL, semilla), 500 + semilla)
+		p.iniciar()
+		var eliminados := 0
+		var pasos := 0
+		while p.fase != GrafoEstados.Fase.FIN and pasos < 2000:
+			pasos += 1
+			var vivos_antes: int = p.vivos().size()
+			if p.fase == GrafoEstados.Fase.TURNO:
+				check(p.ronda == 1 + eliminados, "la ronda es 1 + eliminados")
+				check(p.total_cartas() == PartidaLiar.CONFIG_MAZO[p.vivos().size()][1] * 3, "el mazo corresponde a los vivos")
+				check(p.contar_cartas() == p.total_cartas(), "no se pierden cartas")
+				for j in p.vivos():
+					check(j.mano.size() <= p.cartas_por_mano, "mano dentro del limite")
+				p.turno_bot()
+			if p.fase == GrafoEstados.Fase.DISPARO:
+				p.disparar()
+				if p.vivos().size() < vivos_antes:
+					eliminados += 1
+		check(p.fase == GrafoEstados.Fase.FIN and eliminados == 5, "la partida termina con 5 eliminados")
+	# Se puede jugar de 1 hasta todas las cartas de la mano.
+	var q := PartidaLiar.new(_jugadores(4, DificultadLiar.Nivel.FACIL, 9), 77)
+	q.iniciar()
+	check(q.jugar_cartas(range(q.actual().mano.size())) == "" and q.jugadas[0]["cartas"].size() == 5, "se pueden jugar las 5 cartas")
+
+
 func test_partida_reglas() -> void:
 	var p := PartidaLiar.new(_jugadores(4, DificultadLiar.Nivel.INTERMEDIO, 3), 11)
 	p.iniciar()
-	check(p.contar_cartas() == 20, "20 cartas")
+	check(p.contar_cartas() == 21, "21 cartas con 4 jugadores")
 	for j in p.jugadores:
 		check(j.mano.size() == 5, "5 cartas c/u")
 	check(p.actual().id == 0 and not p.puede_acusar(), "primer turno sin jugada previa")
-	check(p.jugar_cartas([]) != "" and p.jugar_cartas([0, 1, 2, 3]) != "", "jugadas invalidas")
+	check(p.jugar_cartas([]) != "" and p.jugar_cartas([0, 0]) != "" and p.jugar_cartas([0, 99]) != "", "jugadas invalidas")
 	check(p.jugar_cartas([0, 0]) != "", "indices repetidos")
 	check(p.jugar_cartas([4, 1]) == "", "jugada valida")
 	check(p.actual().id == 1 and p.puede_acusar() and p.anterior().id == 0, "pasa el turno")
-	check(p.contar_cartas() == 20, "cartas conservadas")
+	check(p.contar_cartas() == 21, "cartas conservadas")
 	var cartas_p0: Array = p.jugadas[0]["cartas"]
 	var miente := false
 	for c in cartas_p0:
@@ -157,13 +187,24 @@ func test_partida_reglas() -> void:
 	check(r["tirador"] == (p.jugadores[1] if miente else p.jugadores[0]), "dispara quien gano la acusacion")
 	check(r["tirador"] != r["perdedor"], "nadie se dispara a si mismo")
 	check(p.fase == GrafoEstados.Fase.DISPARO, "fase disparo")
-	p.disparar()
-	check(p.fase == GrafoEstados.Fase.TURNO and p.ronda == 2, "nueva ronda")
-	check(p.contar_cartas() == 20, "cartas conservadas tras la ronda")
+	var hubo_bang := p.disparar()
+	check(p.fase == GrafoEstados.Fase.TURNO and p.manos == 2, "se reparte de nuevo tras el disparo")
+	check(p.ronda == (2 if hubo_bang else 1), "la ronda solo sube si alguien es eliminado")
+	check(p.contar_cartas() == p.total_cartas(), "cartas conservadas tras la ronda")
 	# Con 5 jugadores el mazo se escala.
 	var p5 := PartidaLiar.new(_jugadores(5, DificultadLiar.Nivel.FACIL, 1), 2)
 	p5.iniciar()
-	check(p5.total_cartas() == 25 and p5.contar_cartas() == 25, "mazo de 25 con 5 jugadores")
+	check(p5.total_cartas() == 27 and p5.contar_cartas() == 27, "mazo de 27 con 5 jugadores")
+	# El mazo y la mano dependen de cuantos juegan (CONFIG_MAZO) y siempre alcanzan para repartir.
+	var esperado := {2: [12, 4], 3: [15, 4], 4: [21, 5], 5: [27, 5], 6: [30, 5]}
+	for n in esperado:
+		for semilla in range(30):                # muchas partidas: nunca sale un as ni falta mazo
+			var pn := PartidaLiar.new(_jugadores(n, DificultadLiar.Nivel.FACIL, 1), 100 + semilla)
+			pn.iniciar()
+			check(pn.tipo_mesa in [CartaLiar.Tipo.REY, CartaLiar.Tipo.REINA, CartaLiar.Tipo.AS], "la mesa pide rey, reina o as")
+			for j in pn.jugadores:
+				check(j.mano.size() == esperado[n][1], "%d jugadores: %d cartas c/u" % [n, esperado[n][1]])
+			check(pn.total_cartas() == esperado[n][0] and pn.contar_cartas() == esperado[n][0], "%d jugadores: mazo de %d" % [n, esperado[n][0]])
 	var p6 := PartidaLiar.new(_jugadores(6, DificultadLiar.Nivel.FACIL, 1), 2)
 	p6.iniciar()
 	check(p6.total_cartas() == 30 and p6.contar_cartas() == 30, "mazo de 30 con 6 jugadores")
@@ -182,7 +223,7 @@ func test_partidas_simuladas() -> void:
 	var niveles := [DificultadLiar.Nivel.FACIL, DificultadLiar.Nivel.INTERMEDIO, DificultadLiar.Nivel.DIFICIL]
 	var terminaron := 0
 	var total := 0
-	for n in [2, 3, 4, 5]:
+	for n in [2, 3, 4, 5, 6]:
 		for nivel in niveles:
 			for s in range(8):
 				total += 1

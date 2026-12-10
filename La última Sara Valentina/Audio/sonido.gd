@@ -7,11 +7,11 @@ extends Node
 
 const TASA := 22050
 const TASA_MUSICA := 11025
-const VOL_BASE_DB := -3.0                  # con el volumen en 100 %
+const VOL_BASE_DB := -9.0                  # nivel de la musica respecto a los efectos (con el volumen general al 100 %)
 
 static var instancia: Sonido = null
 static var musica_activa: bool = true       # preferencia del jugador (menu)
-static var volumen: float = 0.5             # volumen de la musica, 0..1 (menu desplegable)
+static var volumen: float = 1.0             # volumen GENERAL (musica y efectos a la vez), 0..1 (menu desplegable)
 
 var _sfx: Dictionary = {}
 var _musica_stream: AudioStreamWAV
@@ -60,9 +60,14 @@ func fijar_volumen(v: float) -> void:
 	_aplicar_volumen()
 
 
+## El volumen general se aplica al bus Master: baja a la vez la musica, el redoble, el
+## disparo y todos los demas efectos (un solo control para todo).
 func _aplicar_volumen() -> void:
 	if _musica != null:
-		_musica.volume_db = VOL_BASE_DB + linear_to_db(maxf(volumen, 0.001)) if volumen > 0.001 else -80.0
+		_musica.volume_db = VOL_BASE_DB
+	var bus := AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_mute(bus, volumen <= 0.001)
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(volumen, 0.001)))
 
 
 func fijar_musica(si: bool) -> void:

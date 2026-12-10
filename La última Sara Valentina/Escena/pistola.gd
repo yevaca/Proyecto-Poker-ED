@@ -8,6 +8,7 @@ extends Node3D
 ## Eje del arma: el canon apunta hacia -Z y la empunadura cuelga hacia -Y.
 
 var tambor: Node3D
+var colgante: Node3D
 var bandera: Node3D
 var martillo: MeshInstance3D
 static var _madera: StandardMaterial3D
@@ -100,30 +101,67 @@ func _init() -> void:
 	_pieza(Personaje.caja(0.046, 0.012, 0.064), acero, Vector3(0, -0.175, 0.113), Vector3(-18, 0, 0))
 	_pieza(Personaje.caja(0.034, 0.02, 0.05), acero, Vector3(0, -0.04, 0.08))
 	cacha.name = "cacha"
-	# Banderita del disparo, plegada dentro del canon hasta que "dispara".
+	# Banderita del disparo, plegada dentro del canon hasta que "dispara": un palito corto que
+	# sale del canon (con una bolita negra en la punta) y de el cuelga una banderola amarilla con
+	# una explosion roja y "BANG!". Se lee en horizontal, mirando la pistola de lado.
 	bandera = Node3D.new()
 	bandera.position = Vector3(0, 0.0, -0.38)
 	bandera.scale = Vector3.ZERO
 	add_child(bandera)
-	var palo := _pieza(_cil(0.004, 0.2), _acero(Color("dddddd")), Vector3(0, 0, -0.1), Vector3(90, 0, 0), bandera)
-	var tela := Personaje.caja(0.32, 0.18, 0.004)
-	var mt := Personaje._mat(Color("ff2e63"), 0.4)
-	mt.emission_enabled = true
-	mt.emission = Color("ff2e63")
-	mt.emission_energy_multiplier = 0.8
-	var tl := _pieza(tela, mt, Vector3(0.0, 0.1, -0.2), Vector3.ZERO, bandera)
-	var lb := Label3D.new()
-	lb.text = "¡BANG!"
-	lb.font = load("res://fuentes/carteles/bangers.woff2")
-	lb.font_size = 96
-	lb.pixel_size = 0.0016
-	lb.modulate = Color("fff200")
-	lb.outline_size = 14
-	lb.position = Vector3(0, 0.1, -0.2 + 0.004)
-	lb.rotation_degrees.y = 180
-	bandera.add_child(lb)
+	var palo := _pieza(_cil(0.005, 0.18), negro, Vector3(0, 0, -0.09), Vector3(90, 0, 0), bandera)
+	var bolita := _pieza(Personaje.esfera(0.014), negro, Vector3(0, 0, -0.185), Vector3.ZERO, bandera)
+	colgante = Node3D.new()                                   # cuelga del palo y se bambolea
+	colgante.position = Vector3(0, -0.006, -0.095)
+	bandera.add_child(colgante)
+	var amarillo := Personaje._mat(Color("f2c200"), 0.5)
+	amarillo.emission_enabled = true
+	amarillo.emission = Color("f2c200")
+	amarillo.emission_energy_multiplier = 0.35
+	var rojo := Personaje._mat(Color("e0201b"), 0.45)
+	rojo.emission_enabled = true
+	rojo.emission = Color("e0201b")
+	rojo.emission_energy_multiplier = 0.7
+	rojo.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tela := _pieza(Personaje.caja(0.004, 0.13, 0.17), amarillo, Vector3(0, -0.065, 0), Vector3.ZERO, colgante)
+	for lado in [-1, 1]:
+		var est := _pieza(_estrella(0.095, 0.058, 11, 0.0035 * lado), rojo, Vector3(0, -0.07, 0), Vector3.ZERO, colgante)
+		est.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# El texto va de izquierda a derecha visto de lado: mira al +x o al -x segun el lado.
+		var lb := Label3D.new()
+		lb.text = "BANG!"
+		lb.font = load("res://fuentes/carteles/bangers.woff2")
+		lb.font_size = 64
+		lb.pixel_size = 0.0014
+		lb.modulate = Color("ffffff")
+		lb.outline_modulate = Color("111111")
+		lb.outline_size = 12
+		lb.double_sided = false
+		lb.position = Vector3(0.0062 * lado, -0.07, 0)
+		lb.rotation_degrees.y = 90.0 * lado
+		colgante.add_child(lb)
 	palo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	tl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bolita.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tela.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Estrella plana de `puntas` picos (la "explosion" del cartel), en el plano YZ, en x = `x`.
+## Normal hacia +x si x > 0 y hacia -x si x < 0.
+static func _estrella(r_ext: float, r_int: float, puntas: int, x: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := puntas * 2
+	var nrm := Vector3(signf(x), 0, 0)
+	for k in range(n):
+		var a0 := TAU * k / n
+		var a1 := TAU * (k + 1) / n
+		var r0 := r_ext if k % 2 == 0 else r_int
+		var r1 := r_ext if (k + 1) % 2 == 0 else r_int
+		var p0 := Vector3(x, r0 * sin(a0), -r0 * cos(a0))
+		var p1 := Vector3(x, r1 * sin(a1), -r1 * cos(a1))
+		for v in ([Vector3(x, 0, 0), p0, p1] if x > 0.0 else [Vector3(x, 0, 0), p1, p0]):
+			st.set_normal(nrm)
+			st.add_vertex(v)
+	return st.commit()
 
 
 ## Gira el tambor una camara (suspenso del redoble).
@@ -140,6 +178,9 @@ func mostrar_bandera() -> Tween:
 	var t := create_tween()
 	t.tween_property(bandera, "scale", Vector3.ONE * 2.1, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(bandera, "scale", Vector3.ONE * 1.8, 0.1)
+	var sw := create_tween()                              # la banderola se bambolea y se aquieta
+	for g in [14.0, -10.0, 6.0, -3.0, 0.0]:
+		sw.tween_property(colgante, "rotation_degrees:z", g, 0.16).set_trans(Tween.TRANS_SINE)
 	return t
 
 
@@ -207,6 +248,7 @@ func _fogonazo() -> void:
 
 func ocultar_bandera() -> void:
 	bandera.scale = Vector3.ZERO
+	colgante.rotation_degrees = Vector3.ZERO
 
 
 ## Baja el martillo y lo suelta (el "clic" de la camara vacia).
