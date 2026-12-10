@@ -1,0 +1,229 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\sloppy
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs,array,enumitem,hyperref}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,bending}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\hypersetup{hidelinks}
+\setlength{\parskip}{0.6em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\large Universidad Nacional de Colombia\\Estructuras de Datos\par}
+\vspace{2cm}
+{\LARGE\bfseries Uso de grafos en un juego de mentiras\\y revólver en 3D\par}
+\vspace{0.6cm}
+{\large Documento explicativo -- Tercera entrega\par}
+\vspace{0.3cm}
+{\large\textit{La última Sara Valentina}\par}
+\vspace{2cm}
+{\large\textbf{Integrantes}\\[4pt] David Santiago Montiel Rodríguez\\David Santiago Toro Arias\\Jean Carlo Triana Guzmán\par}
+\vspace{1cm}
+{\large\textbf{Docente}\\[4pt] Jonatan Gómez Perdomo\par}
+\vfill
+{\large 9 de diciembre de 2026\par}
+\end{titlepage}
+
+\section{Introducción}
+\emph{La última Sara Valentina} es el juego final del proyecto: un juego de mentiras y revólver en 3D para hasta seis jugadores (humanos y bots) en un mismo dispositivo, hecho en Godot con GDScript y con una presentación no violenta. En cada turno un jugador baja cartas boca abajo diciendo que son del tipo que pide la mesa (reyes, reinas o ases); el siguiente puede creerle y jugar, o acusarlo de mentiroso. Se revela la jugada y quien pierde la acusación aprieta el gatillo de un revólver con una sola bala escondida en sus seis cámaras. Gana el último jugador que sigue en pie.
+
+La primera entrega usó estructuras lineales (cola circular, pila y cola con prioridad) y la segunda, estructuras no lineales (árboles de decisión, diccionarios y un árbol AVL). En esta tercera entrega se agregaron \textbf{grafos} y se llevó el juego a un escenario 3D. Las estructuras anteriores no se tiraron: se reutilizaron y se adaptaron a las reglas del nuevo juego. Igual que antes, se intentó usar cada estructura solo donde resolvía un problema real, y en cada caso se explica qué es, dónde se usa, por qué encaja, qué alternativa había y cuánto cuesta. Cuando otra alternativa también habría funcionado, se dice abiertamente.
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{3.6cm}L{5.4cm}L{6.0cm}@{}}
+\toprule
+\textbf{Estructura} & \textbf{Para qué se usa} & \textbf{Archivo}\\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Nuevas en esta entrega}}\\
+Grafo dirigido y ponderado & Base común de los tres grafos del juego & \texttt{Grafos/grafo\_dirigido.gd}\\
+Grafo de sospechas & Memoria de los bots: quién desconfía de quién y cuánto & \texttt{Grafos/grafo\_sospecha.gd}\\
+Grafo de estados & Fases de una ronda y transiciones permitidas & \texttt{Grafos/grafo\_estados.gd}\\
+Grafo de la sala & Puntos de cámara y recorrido entre ellos & \texttt{Grafos/grafo\_sala.gd}\\
+\multicolumn{3}{@{}l}{\textit{Reutilizadas de las entregas anteriores}}\\
+Pila & Mazo de cartas & \texttt{Logica/mazo\_liar.gd}\\
+Cola circular & Turnos de los jugadores vivos & \texttt{Logica/partida\_liar.gd}\\
+Cola (FIFO) & Cámaras del revólver y recorrido en anchura & \texttt{Logica/revolver.gd}, \texttt{Logica/cola\_fifo.gd}\\
+Cola con prioridad & Dijkstra (camino de menor costo) & \texttt{Logica/cola\_prioridad.gd}\\
+Árbol de decisión & Cómo decide un bot (7, 13 y 25 nodos) & \texttt{Bots/arboles\_liar.gd}\\
+Diccionarios & Estilos de juego y perfiles de usuario & \texttt{Estilos/}, \texttt{SalonFama/perfiles.gd}\\
+Árbol AVL & Ranking del Salón de la Fama & \texttt{SalonFama/arbol\_avl.gd}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Grafos}
+\subsection{Qué es}
+Un grafo es un conjunto de \emph{nodos} (vértices) unidos por \emph{aristas}. Sirve para representar \emph{relaciones} entre cosas, no un orden ni una jerarquía como en las listas o los árboles. Una arista puede tener dirección (va de $a$ hacia $b$, y no necesariamente de $b$ hacia $a$) y puede llevar un número, su \emph{peso}, que mide algo de esa relación: una distancia, un costo, una probabilidad.
+
+Aquí se implementó un solo grafo general, \texttt{GrafoDirigido}, dirigido y ponderado, con \textbf{listas de adyacencia guardadas en un diccionario}: un diccionario cuyas claves son los nodos y cuyos valores son otro diccionario \{vecino: peso\}. Los tres grafos del juego son este mismo grafo con distintos nodos y distintos pesos.
+
+\subsection{Por qué una lista de adyacencia y no una matriz}
+La alternativa clásica es una matriz de adyacencia ($V\times V$), donde la casilla $(a,b)$ guarda el peso de la arista. Consultar una arista cuesta $O(1)$ en las dos, pero la matriz ocupa $O(V^2)$ aunque casi no haya aristas y quitar un nodo obliga a reacomodar la tabla. La lista ocupa $O(V+E)$ y recorrer los vecinos de un nodo cuesta solo lo que tiene. Se reconoce que los grafos del juego son muy pequeños (entre 4 y 8 nodos), así que aquí la diferencia de memoria no se nota; se eligió la lista por ser la representación más natural, por ser fácil quitar nodos (cuando un jugador es eliminado) y para tener una sola clase reutilizable por los tres grafos.
+
+\subsection{Complejidad algorítmica}
+Sea $V$ la cantidad de nodos y $E$ la de aristas.
+\begin{center}
+\begin{tabular}{@{}L{10.2cm}L{4.8cm}@{}}
+\toprule
+\textbf{Operación} & \textbf{Costo}\\
+\midrule
+Agregar nodo o arista, preguntar si existe una arista, leer un peso & $O(1)$ en promedio\\
+Vecinos de un nodo & $O(1)$ (se devuelven las claves)\\
+Quitar un nodo (y sus aristas de entrada) & $O(V)$\\
+Recorrido en anchura (BFS) & $O(V+E)$\\
+Camino de menor costo (Dijkstra) & $O((V+E)\,V)$ con nuestra cola con prioridad\\
+\bottomrule
+\end{tabular}
+\end{center}
+Nuestra cola con prioridad está hecha con una lista enlazada, así que insertar cuesta $O(n)$. Con un montículo (heap) Dijkstra costaría $O((V+E)\log V)$. Con grafos de a lo sumo 8 nodos la diferencia no existe en la práctica.
+
+\section{Grafo de sospechas: la memoria de los bots}
+\subsection{Qué es y dónde se usa}
+Es el grafo que explica cómo ``piensan'' los bots sobre los demás jugadores. Cada jugador es un nodo, y entre cada par de jugadores hay una arista en cada sentido: la arista $a\to b$ guarda un peso entre 0 y 1 que dice \textbf{cuánto desconfía $a$ de $b$}. Su complemento, $1 - \text{peso}$, es el \textbf{nivel de confianza} de $a$ en $b$: un peso de 0{,}8 significa que $a$ confía solo un 20\,\% en $b$. Que las aristas tengan dirección importa: que $a$ desconfíe de $b$ no implica que $b$ desconfíe de $a$.
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,
+  n/.style={circle,draw,thick,minimum size=1.0cm,inner sep=0pt,font=\bfseries},
+  bot/.style={n,fill=red!20},hum/.style={n,fill=blue!15},
+  e/.style={->,thick,bend left=14},lab/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[bot] (a) at (0,0) {B1};
+\node[bot] (b) at (4,0) {B2};
+\node[hum] (c) at (2,2.6) {J1};
+\draw[e] (a) to node[lab,pos=.5] {0{,}30} (b);
+\draw[e] (b) to node[lab,pos=.5] {0{,}65} (a);
+\draw[e] (a) to node[lab,pos=.5] {0{,}18} (c);
+\draw[e] (c) to node[lab,pos=.5] {0{,}65} (a);
+\draw[e] (b) to node[lab,pos=.5] {0{,}18} (c);
+\draw[e] (c) to node[lab,pos=.5] {0{,}30} (b);
+\end{tikzpicture}\\[2pt]
+{\small Ejemplo con tres jugadores (rojo: bot; azul: humano) después de que B1 mintió una vez y J1 dijo la verdad una vez. Cada flecha $a\to b$ lleva cuánto desconfía $a$ de $b$.}
+\end{center}
+
+Es la \emph{memoria} de los bots. Cada vez que una acusación revela las cartas de un jugador, todos aprenden algo de él y actualizan su arista hacia él:
+\begin{itemize}[nosep]
+\item Todas las aristas empiezan en 0{,}30 (desconfianza moderada) y se mantienen entre 0{,}05 y 0{,}95, para que nadie llegue a la certeza total.
+\item Si el jugador \textbf{mintió}, la desconfianza sube la mitad de lo que le falta para 1: $w \leftarrow w + 0{,}5\,(1-w)$. Dos mentiras seguidas llevan el peso de 0{,}30 a 0{,}65 y luego a 0{,}825.
+\item Si \textbf{dijo la verdad}, la desconfianza baja un 40\,\%: $w \leftarrow 0{,}6\,w$ (de 0{,}30 a 0{,}18).
+\end{itemize}
+Los humanos también tienen nodos y aristas, pero solo las usan los bots: un humano saca sus propias conclusiones. Cuando un jugador es eliminado, su nodo y todas sus aristas se quitan del grafo.
+
+\subsection{Sospecha directa e indirecta}
+Además de la desconfianza \emph{directa} ($a\to b$), el bot usa una \emph{indirecta}, ``el amigo de mi amigo'': recorre caminos de longitud 2, $a\to k\to b$. Si $a$ confía en $k$ y $k$ desconfía mucho de $b$, $a$ también sospecha un poco de $b$. La sospecha efectiva mezcla ambas:
+\[
+\text{efectiva}(a,b) = 0{,}75\cdot\text{directa}(a,b) + 0{,}25\cdot
+\frac{\sum_{k}\,\bigl(1-\text{directa}(a,k)\bigr)\,\text{directa}(k,b)}{\sum_{k}\,\bigl(1-\text{directa}(a,k)\bigr)}
+\]
+es decir, el promedio de lo que los demás desconfían de $b$, donde cuenta más la opinión de aquellos en quienes $a$ confía más.
+
+\subsection{Cómo la usa un bot}
+Antes de decidir, el juego le entrega al bot la sospecha efectiva que tiene sobre el jugador que jugó justo antes. Esa cifra se usa de dos maneras. Primero, el bot estima la probabilidad de que el rival esté \emph{faroleando} (mintiendo aunque pudiera jugar honesto) como $f=\min(0{,}5\cdot\text{sospecha},\,0{,}5)$, y esa estimación entra en la probabilidad de que la jugada sea mentira. Segundo, el árbol de decisión del nivel \emph{difícil} tiene una pregunta explícita (``¿la sospecha del grafo sobre el rival es mayor o igual que el umbral?'') que lo inclina a acusar. Los niveles fácil e intermedio no usan el grafo: así la dificultad también depende de qué tan bien recuerda el bot.
+
+\subsection{Por qué encaja}
+La información que guarda el bot es, por naturaleza, un conjunto de \emph{relaciones entre pares} con un valor numérico y con dirección: eso es un grafo dirigido y ponderado. Además:
+\begin{itemize}[nosep]
+\item La relación no es simétrica, y una arista dirigida lo representa sin trucos.
+\item La sospecha indirecta es, literalmente, un recorrido de caminos de longitud 2. Con otra estructura habría que recorrer varias tablas a mano.
+\item Eliminar a un jugador es quitar un nodo, y el grafo queda coherente.
+\item Se puede explicar: dado el grafo, se ve por qué un bot desconfía de alguien.
+\end{itemize}
+
+\subsection{Qué alternativa había}
+Una \textbf{matriz $n\times n$} de números habría servido igual: el grafo es completo (todos con todos), así que una matriz no desperdicia memoria, y consultar sería $O(1)$ también. Otra opción era que cada bot guardara su propio diccionario \{rival: sospecha\}; la sospecha directa quedaría igual de bien, pero la indirecta obligaría a consultar los diccionarios de los demás, y entonces ya se está armando un grafo. Se prefirió el grafo por claridad del modelo y porque reutiliza la clase común; se reconoce que, con a lo sumo 6 jugadores, ninguna de las alternativas sería notablemente más lenta.
+
+\subsection{Complejidad algorítmica}
+Con $V\le 6$ jugadores. Armar el grafo completo cuesta $O(V^2)$: 12 aristas con 4 jugadores y 30 con 6.
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Operación} & \textbf{Costo}\\
+\midrule
+Sospecha directa de $a$ hacia $b$ & $O(1)$\\
+Actualizar tras una jugada revelada (\texttt{observar}) & $O(V)$\\
+Sospecha efectiva de $a$ hacia $b$ & $O(V)$\\
+Jugador más sospechoso para $a$ & $O(V^2)$\\
+Quitar un jugador & $O(V)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+La sospecha efectiva recorre los vecinos de $a$, de ahí el $O(V)$; buscar al más sospechoso la calcula para cada vecino. En la práctica son a lo sumo unas pocas decenas de operaciones por decisión de un bot.
+
+\section{Grafo de estados: las fases de una ronda}
+\subsection{Qué es y dónde se usa}
+Una ronda del juego pasa por fases y solo algunos pasos tienen sentido. Cada fase es un nodo y cada transición permitida es una arista: \emph{reparto}, \emph{turno}, \emph{revelación}, \emph{disparo} y \emph{fin}. Son 5 nodos y 6 aristas, incluida una que va del turno al turno (cuando alguien juega y pasa al siguiente jugador).
+
+\begin{center}
+\begin{tikzpicture}[>=Stealth,node distance=1.9cm,
+  f/.style={rectangle,rounded corners,draw,thick,minimum width=2.1cm,minimum height=0.8cm,font=\small}]
+\node[f] (r) {Reparto};
+\node[f,right=of r] (t) {Turno};
+\node[f,right=of t] (v) {Revelación};
+\node[f,below=1.4cm of v] (d) {Disparo};
+\node[f,left=of d] (fin) {Fin};
+\draw[->,thick] (r) -- (t);
+\draw[->,thick] (t) -- (v);
+\draw[->,thick] (v) -- (d);
+\draw[->,thick] (d) -- (fin);
+\draw[->,thick] (d.south) .. controls +(0,-1.3) and +(0,-1.3) .. (r.south);
+\draw[->,thick] (t.north) .. controls +(-0.7,1.1) and +(0.7,1.1) .. (t.north east);
+\end{tikzpicture}\\[2pt]
+{\small Fases de una ronda. Desde el disparo se vuelve al reparto (queda más de un jugador) o se pasa al fin (queda uno).}
+\end{center}
+
+Cada vez que la partida cambia de fase, comprueba que exista la arista; si no existe, la transición es inválida y el programa se detiene. Así es imposible, por ejemplo, disparar sin haber acusado antes, o repartir cartas en medio de un turno.
+
+\subsection{Por qué encaja}
+Un conjunto de estados con las transiciones permitidas entre ellos es, formalmente, un grafo dirigido (una máquina de estados). Las reglas del juego quedan escritas como \emph{datos} (las aristas) y no repartidas en muchas condiciones. Si se quisiera agregar una fase, se agrega un nodo y sus flechas.
+
+\subsection{Qué alternativa había}
+Un enumerado con una variable de fase y un bloque \texttt{match} o varios \texttt{if} habría bastado, y para cinco fases es más corto. Se reconoce que aquí el grafo se eligió más por modelar con claridad y por poder verificar cada transición de forma uniforme que por rendimiento.
+
+\subsection{Complejidad algorítmica}
+Comprobar una transición es preguntar si existe una arista: $O(1)$. Listar las fases siguientes es $O(1)$ (se devuelven las claves del nodo).
+
+\section{Grafo de la sala: el recorrido de la cámara}
+\subsection{Qué es y dónde se usa}
+La cámara siempre muestra el juego desde los ojos de un jugador, y también hace planos del revólver o de la mesa. Los puntos donde puede estar son los nodos de un grafo: \emph{centro} (vista sobre la mesa), \emph{revólver} (primer plano del arma) y una \emph{silla} por jugador. Las aristas unen cada silla con sus dos vecinas y con el centro, y el centro con el revólver. Se guardan en los dos sentidos y el \textbf{peso es la distancia en metros} entre los puntos. Con 6 jugadores son 8 nodos y 26 aristas dirigidas (13 conexiones en ambos sentidos).
+
+Cuando la cámara tiene que ir de un punto a otro, no se desliza en línea recta atravesando la mesa y los personajes: viaja por el \textbf{camino de menor costo} (algoritmo de Dijkstra) y pasa por los puntos intermedios. Por ejemplo, de la silla 0 a la silla 3 (la de enfrente) el camino mínimo es silla 0, centro, silla 3, es decir, sube a la vista sobre la mesa y baja al otro lado, en vez de rodear la mesa pasando silla por silla.
+
+\subsection{Por qué encaja}
+Los puntos de cámara y las conexiones entre ellos son un mapa, y encontrar el camino más barato entre dos puntos de un mapa es el problema clásico de los grafos ponderados. Dijkstra necesita una cola con prioridad que entregue siempre el punto de menor costo acumulado; ahí se reutiliza la cola con prioridad de la primera entrega, ahora con otro propósito (en el juego anterior decidía el ganador de un \emph{showdown}).
+
+\subsection{Qué alternativa había}
+Interpolar directamente de la posición actual a la nueva habría funcionado y sería más corto. Se descartó porque la cámara atravesaría la mesa o a los personajes. También se pudo guardar una tabla fija de recorridos (silla $i$ a silla $j$), pero cambia con la cantidad de jugadores y cuando alguien es eliminado; con el grafo el recorrido se calcula solo. Se reconoce que con 8 nodos incluso un camino a mano habría sido suficiente: el grafo se justifica por el modelo y por no tener que escribir cada caso, no por rendimiento.
+
+\subsection{Complejidad algorítmica}
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Operación} & \textbf{Costo}\\
+\midrule
+Camino de menor costo (Dijkstra, cola con lista enlazada) & $O((V+E)\,V)$\\
+Con un montículo & $O((V+E)\log V)$\\
+Construir el grafo para $n$ jugadores & $O(n)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Con $V=8$ y $E=26$ el cálculo es instantáneo y solo se hace cuando cambia el protagonista de la cámara.
+
+\section{Cómo trabajan juntas}
+Una ronda reúne casi todas las estructuras del proyecto. Se reparte desde la \textbf{pila} (el mazo) y los turnos los marca la \textbf{cola circular} de jugadores vivos. En el turno de un bot, el \textbf{diccionario de estilos} le da su personalidad, el \textbf{árbol de decisión} de su dificultad le hace las preguntas y, si es difícil, una de ellas consulta el \textbf{grafo de sospechas}. Si alguien acusa, el \textbf{grafo de estados} pasa de turno a revelación y a disparo; al revelar las cartas, el grafo de sospechas se actualiza para todos. Quien pierde dispara el revólver, cuyas cámaras están en una \textbf{cola FIFO}. Si sale la bala, el jugador sale de la cola circular y de la red de sospechas, la ronda sube y el mazo se ajusta a los jugadores que quedan. Mientras tanto, la cámara viaja por el \textbf{grafo de la sala} con Dijkstra y su \textbf{cola con prioridad}. Al terminar una partida clasificatoria, los \textbf{diccionarios de perfiles} y el \textbf{árbol AVL} actualizan el Salón de la Fama.
+
+\section{Conclusión}
+Los grafos resolvieron tres problemas distintos con una sola clase: la memoria de los bots (relaciones dirigidas con un peso de confianza, y con inferencia indirecta), las reglas de una ronda (estados y transiciones permitidas) y el movimiento de la cámara (caminos de menor costo). El caso más claro, donde el grafo es el modelo natural del problema, es el de las sospechas. En los otros dos se reconoce abiertamente que habría bastado una solución más simple, y que el grafo se eligió por claridad y por no escribir cada caso a mano; como los grafos del juego tienen menos de diez nodos, no se justifican por rendimiento, sino por el modelo. Al combinarlos con las estructuras lineales y no lineales de las entregas anteriores, cada una quedó en el lugar donde su costo y su forma encajan con lo que el juego necesita.
+
+\section{Uso de inteligencia artificial}
+Igual que en las entregas anteriores, se usó ampliamente una herramienta de inteligencia artificial (Claude, de Anthropic), y es importante decirlo con honestidad. Se usó para escribir buena parte del código en GDScript del juego en 3D (escenario, personajes, cámara, interfaz, sonido, bots y grafos), para crear las pruebas automáticas, para resolver dudas de Git y GitHub, para generar videos explicativos y para ayudar con la redacción de la documentación.
+
+El uso no consistió en pedir que se hiciera todo sin más. El equipo decidió qué construir y cómo debía verse y jugarse, probó el juego y pidió cambios concretos (por ejemplo, cómo se cuentan las rondas, cuántas cartas se pueden jugar, la perspectiva de la cámara y qué debía recordar cada bot), cuestionó propuestas y pidió que cada concepto se explicara hasta entenderlo. También hay que reconocer lo que no se hizo: no se escribió a mano la implementación completa ni se aprendió a fondo la sintaxis de GDScript. Lo que sí se buscó fue entender el diseño y poder justificar por qué cada estructura se usa donde se usa, responsabilidad que sigue siendo de quienes entregan el trabajo.
+\end{document}

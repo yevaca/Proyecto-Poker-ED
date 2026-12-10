@@ -1,18 +1,28 @@
 class_name AyudaUI
 extends Control
-## Panel de ayuda "¿Cómo se juega?" y, en la partida, el menu desplegable de la esquina
-## superior derecha. Por ahora solo esta el marco: el texto de las reglas se agrega
-## despues (basta con llenar TEXTO_AYUDA).
+## Panel de ayuda "¿Cómo se juega?" y el menu desplegable de la esquina superior derecha
+## ("Cómo se juega", "Música", volumen y, en la partida, "Salir"). El menu desplegable es el
+## mismo en el menu principal y durante la partida.
 
 const TITULO := "¿Cómo se juega?"
-const TEXTO_AYUDA := "Aquí irá la explicación del juego.\n\n(Próximamente)"
+## Secciones de la ayuda: [titulo, texto].
+const SECCIONES_AYUDA := [
+	["El objetivo", "Sara Valentina vendió su última pizza y solo una persona se la va a quedar: el último que quede en pie. Para ganarla hay que sobrevivir a una ruleta rusa, y las cartas deciden quién le dispara a quién."],
+	["La mesa y las cartas", "En cada ronda la mesa pide REYES, REINAS o ASES. No hay comodines: cada carta solo vale como lo que es. Cada jugador recibe su mano y nadie ve la de los demás. Mientras más jugadores hay, más grande es el mazo y más cartas se reparten."],
+	["Tu turno", "Juega de 1 hasta todas tus cartas boca abajo (mínimo una) y di que son del tipo que pide la mesa. Puedes decir la verdad… o mentir. Si prefieres no creerle al jugador anterior, acúsalo de mentiroso. Si te quedas sin cartas, estás obligado a acusar."],
+	["La acusación", "Se voltean las cartas que jugó el acusado. Si alguna no era del tipo pedido, mintió y pierde. Si todas valían, el acusador se equivocó y pierde él."],
+	["La ruleta rusa", "Quien gana la acusación toma el revólver del perdedor y le dispara. Cada revólver tiene 6 cámaras y una sola bala. Cada disparo que se sobrevive deja menos cámaras vacías y vuelve más peligroso el siguiente. Si sale el BANG, el jugador queda fuera; si no, se salva y empieza otra ronda."],
+	["Cómo se gana", "El último jugador que siga en pie se queda con la última pizza de Sara Valentina."],
+]
 
 signal salir_pedido                      # el jugador eligio "Salir" en el menu desplegable
 
-## Si es true se dibuja el boton de menu (dos/tres lineas) arriba a la derecha, con
-## "Cómo se juega", "Música" y "Salir". En el menu principal va en false: la ayuda se
-## abre desde la opcion "Cómo se juega" con abrir().
-var con_menu: bool = false
+## Si es true se dibuja el boton de menu (tres lineas) arriba a la derecha, con
+## "Cómo se juega", "Música" y volumen. Va en true tanto en la partida como en el menu principal.
+var con_menu: bool = true
+## Si es true el menu desplegable incluye "Salir" (solo tiene sentido en la partida; el
+## menu principal ya tiene su propia opcion "Salir").
+var con_salir: bool = true
 
 var _boton: Button
 var _lista: PanelContainer
@@ -82,7 +92,7 @@ func _crear_boton_menu() -> void:
 	caja.add_child(_btn_musica)
 	_texto_musica()
 	var l_vol := Label.new()
-	l_vol.text = "Volumen"
+	l_vol.text = "Volumen general"
 	l_vol.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
 	caja.add_child(l_vol)
 	var vol := HSlider.new()
@@ -93,11 +103,12 @@ func _crear_boton_menu() -> void:
 	vol.custom_minimum_size = Vector2(200, 24)
 	vol.value_changed.connect(func(v: float): Sonido.obtener(get_tree()).fijar_volumen(v))
 	caja.add_child(vol)
-	var b3 := EstiloUI.boton("Salir", Color(0.6, 0.2, 0.2))
-	b3.pressed.connect(func():
-		_lista.visible = false
-		salir_pedido.emit())
-	caja.add_child(b3)
+	if con_salir:
+		var b3 := EstiloUI.boton("Salir", Color(0.6, 0.2, 0.2))
+		b3.pressed.connect(func():
+			_lista.visible = false
+			salir_pedido.emit())
+		caja.add_child(b3)
 
 
 func _texto_musica() -> void:
@@ -129,11 +140,29 @@ func _crear_panel() -> void:
 	caja.add_theme_constant_override("separation", 14)
 	_panel.add_child(caja)
 	caja.add_child(EstiloUI.titulo(TITULO, 34))
-	var texto := Label.new()
-	texto.text = TEXTO_AYUDA
-	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto.custom_minimum_size = Vector2(0, 220)
-	caja.add_child(texto)
+	var scroll := ScrollContainer.new()                           # el texto es largo: se desplaza
+	scroll.custom_minimum_size = Vector2(620, 390)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	caja.add_child(scroll)
+	var texto := VBoxContainer.new()
+	texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texto.add_theme_constant_override("separation", 6)
+	scroll.add_child(texto)
+	for sec in SECCIONES_AYUDA:
+		var t := Label.new()
+		t.text = String(sec[0])
+		t.add_theme_font_override("font", Fuentes.negrita())
+		t.add_theme_font_size_override("font_size", 19)
+		t.add_theme_color_override("font_color", Color(1, 0.85, 0.35))
+		texto.add_child(t)
+		var c := Label.new()
+		c.text = String(sec[1])
+		c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.custom_minimum_size = Vector2(590, 0)
+		texto.add_child(c)
+		var sep := Control.new()
+		sep.custom_minimum_size = Vector2(0, 6)
+		texto.add_child(sep)
 	var cerrar := EstiloUI.boton("Cerrar", Color(0.3, 0.3, 0.3))
 	cerrar.pressed.connect(cerrar_panel)
 	caja.add_child(cerrar)

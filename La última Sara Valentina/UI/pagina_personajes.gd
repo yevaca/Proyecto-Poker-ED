@@ -12,7 +12,7 @@ var disenos: Array = []               # diseno de cada jugador
 var enfocado := 0
 var _lbl_diseno: Array = []
 var _lbl_nombre: Array = []
-var bots_desde := 1000000            # a partir de este indice los jugadores son bots (se llaman "Bot <personaje>")
+var bots_desde := 1000000            # a partir de este indice los jugadores son bots (se llaman como su personaje)
 var _filas: Array = []
 var _preview_vp: SubViewport
 var _modelo: Personaje

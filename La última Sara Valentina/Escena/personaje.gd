@@ -10,6 +10,8 @@ extends Node3D
 ##   0 el metachero de la cresta     3 la alterna de sociologia
 ##   1 el nerd de ingenieria         4 la chica tierna de economia
 ##   2 la gomela de medicina         5 el de artes (hombre performativo)
+## (Nombres en pantalla, ver Config.NOMBRES_PERSONAJES: Metacho, Nerd, Gomela, Alterna,
+## Otaku y Hippie. Los "id" de abajo son internos y no cambian.)
 ##
 ## Animaciones (Tween): susto, alivio, caida de la silla, festejo y parpadeo.
 
@@ -71,6 +73,7 @@ var _boca_c := Vector2(0.0, -0.15) # centro de la boca sobre la cara
 var _boca_rot := 0.0
 var dientes: MeshInstance3D
 var _cab_base := Vector3.ZERO   # inclinacion natural de la cabeza (actitud)
+var _yaw_silla := 0.0           # giro (rad) del tronco y las piernas sobre el butaco; 0 = mirando al centro
 
 
 func _init(p_diseno: int = 0, p_parado: bool = false) -> void:
@@ -408,19 +411,23 @@ func _cabeza_y_cara() -> void:
 		var ojo := _m(esfera(0.035), Color("111111"), Vector3(ox, oy, _sz(rad, ox, oy) - 0.004), cabeza, 0.2)
 		ojo.scale = Vector3(ojo_t.x, ojo_t.y, 0.5)
 		ojo.rotation_degrees.z = _d["ojo_inc"] * lado
+		var br_ojo: MeshInstance3D = null
 		if _d.get("brillo", false):                  # brillito en el ojo (cara tierna)
 			var br := _m(esfera(0.011), Color.WHITE, Vector3(ox + 0.012 * lado, oy + 0.02, _sz(rad, ox, oy) - 0.03), cabeza, 0.1)
 			br.scale = Vector3(1, 1, 0.5)
-		var med: float = _d.get("parpado", 0.0)     # 0 = ojo abierto, 0.5 = mirada entornada
-		var ya := oy + 0.075 - med * 0.04
-		var pa := _m(esfera(0.05 * maxf(ojo_t.x, maxf(ojo_t.y * 0.67, 1.0))), _d["piel"],
-				Vector3(ox, ya, _sz(rad, ox, ya) - 0.003), cabeza, 0.4)
-		orientar_a_cara(pa, rad, ox, ya)
-		pa.scale = Vector3(1, 0.05 + med, 0.3)       # parpado: abierto = aplastado, acostado sobre la piel
-		pa.set_meta("sy_abierto", 0.05 + med)
-		pa.set_meta("y_abierto", ya)
-		pa.set_meta("y_cerrado", oy + 0.01)
-		pa.visible = false                           # solo se ven al cerrar los ojos (parpadeo / apuntarle)
+			br_ojo = br
+		# Ojo cerrado: al cerrar, el ojo se esconde y se ve una linea curva ("‿") apoyada en la
+		# cara, del ancho del ojo. (Antes era un parpado plano que no tapaba bien el ojo.)
+		var pa := MeshInstance3D.new()
+		var ancho_ojo: float = 0.07 * ojo_t.x
+		pa.mesh = arco_sobre(rad, ox, oy - 0.004, ancho_ojo * 1.05, 0.014 + 0.006 * (ojo_t.x - 1.0), 0.012 + 0.004 * (ojo_t.x - 1.0), -_d["ojo_inc"] * lado, 0.006)
+		pa.material_override = _mat(Color("141414"), 0.4)
+		pa.visible = false                           # solo se ve al cerrar los ojos (parpadeo / apuntarle)
+		cabeza.add_child(pa)
+		var propios: Array = [ojo]
+		if br_ojo != null:
+			propios.append(br_ojo)
+		pa.set_meta("ojo", propios)
 		parpados.append(pa)
 		var cy: float = oy + 0.035 * ojo_t.y + 0.045 + _d.get("ceja_alt", 0.0)
 		if lado == 1:
@@ -640,12 +647,8 @@ func _vestir() -> void:
 			cintura.height = 0.1
 			cintura.radial_segments = 28
 			_prenda(cintura, c1, Vector3(0, 0.0, 0.005), Vector3.ZERO, 0.3).scale = Vector3(_w * 1.03, 1, 1.04)   # banda inferior
-			# tote bag de tela colgada de la silla
-			if not parado: _m(caja(0.3, 0.34, 0.1), Color("efe6cf"), Vector3(0.5, 0.17, 0.1), silla, 0.9)           # tote en el piso, junto al butaco
-			if not parado: _m(caja(0.03, 0.3, 0.02), Color("efe6cf"), Vector3(0.5, 0.45, 0.1), silla, 0.9)
-			if not parado: _m(esfera(0.07), Color("c0392b"), Vector3(0.5, 0.17, -0.055), silla, 0.7).scale = Vector3(1, 1, 0.12)
 		"artes":
-			# cuello alto oversize verde oliva, collar largo con dije y tote con libro
+			# cuello alto oversize verde oliva y collar largo con dije
 			var rollo := TorusMesh.new()
 			rollo.inner_radius = 0.1
 			rollo.outer_radius = 0.17
@@ -661,9 +664,6 @@ func _vestir() -> void:
 			for sgn in [-1, 1]:
 				_prenda(capsula(0.008, 0.28), Color("d9b44a"), Vector3(0.07 * sgn * _w, 0.58, _zt(0.07, 0.58, 0.272) - 0.012), Vector3(0, 0, -16 * sgn), 0.2)   # cadena en V
 			_prenda(esfera(0.034), Color("d9b44a"), Vector3(0, 0.44, _zt(0, 0.44, 0.272) - 0.016), Vector3.ZERO, 0.2).scale = Vector3(1, 1.2, 0.5)
-			if not parado: _m(caja(0.3, 0.34, 0.1), c2, Vector3(-0.5, 0.17, 0.1), silla, 0.9)                       # tote en el piso, junto al butaco
-			if not parado: _m(caja(0.03, 0.3, 0.02), c2, Vector3(-0.5, 0.45, 0.1), silla, 0.9)
-			if not parado: _m(caja(0.12, 0.05, 0.06), Color("b3392b"), Vector3(-0.5, 0.36, 0.1), silla, 0.7)       # libro asomando
 		"tierna":
 			# sueter pastel con cuello bobo, botones, corazon y falda plisada
 			for sgn in [-1, 1]:
@@ -936,6 +936,7 @@ func _nuevo_tween() -> Tween:
 ## Sorpresa exagerada: boca en "o" y temblor de cabeza.
 func susto() -> void:
 	_quitar_dientes()
+	cabeza.rotation_degrees = _cab_base                 # parte siempre de la pose base (no acumula giros)
 	boca.mesh = disco_sobre(_rad, _boca_c.x, _boca_c.y - 0.01, 0.042, 0.055)         # boca abierta en "o"
 	var t := _nuevo_tween()
 	for i in range(8):
@@ -946,6 +947,7 @@ func susto() -> void:
 ## Alivio (click sin bala): suspiro con la cabeza hacia abajo.
 func alivio() -> void:
 	_quitar_dientes()
+	cabeza.rotation_degrees = _cab_base
 	_poner_boca(_d["boca"].x * 1.2, 0.04, 0.03)
 	var t := _nuevo_tween()
 	t.tween_property(cabeza, "rotation_degrees:x", 22.0, 0.3)
@@ -969,9 +971,15 @@ func _boca_normal() -> void:
 	_poner_boca(bo.x, bo.y, bo.z)
 
 
+## Devuelve la cara a su estado de siempre despues de cualquier animacion: corta el tween
+## en curso, boca y cabeza en su sitio, sin dientes, y los ojos abiertos.
 func normal() -> void:
+	if _tween and _tween.is_valid():
+		_tween.kill()
 	_boca_normal()
+	boca.visible = true
 	cabeza.rotation_degrees = _cab_base
+	cerrar_ojos(false)
 
 
 ## Se cae de espaldas con la silla (la bandera de "BANG", nada de sangre).
@@ -1018,17 +1026,42 @@ func apuntar_brazo(si: bool, dur: float = 0.4) -> void:
 	t.tween_property(brazos[1], "quaternion", q, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+## Gira el cuerpo entero (tronco y piernas, sobre el butaco) para quedar de frente a un
+## punto del mundo, y no solo el brazo. Llamarlo ANTES de apuntar_brazo_hacia.
+func girar_hacia(p_mundo: Vector3, dur: float = 0.6) -> void:
+	var d := p_mundo - global_position
+	d.y = 0.0
+	if d.length() < 0.01:
+		return
+	# Su frente normal es -z local; el yaw global que mira en la direccion d es atan2(-d.x, -d.z).
+	_yaw_silla = wrapf(atan2(-d.x, -d.z) - rotation.y, -PI, PI)
+	create_tween().tween_property(silla, "rotation:y", _yaw_silla, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+## Vuelve el cuerpo a mirar al centro de la mesa (tras apuntar).
+func girar_al_frente(dur: float = 0.6) -> void:
+	_yaw_silla = 0.0
+	create_tween().tween_property(silla, "rotation:y", 0.0, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+## Transformacion global del torso con el giro final ya aplicado (el giro se anima, pero
+## el brazo debe apuntar calculando desde donde va a quedar el cuerpo).
+func _cuerpo_final() -> Transform3D:
+	return global_transform * Transform3D(Basis(Vector3.UP, _yaw_silla), silla.position) * cuerpo.transform
+
+
 ## Gira el brazo derecho para que la mano apunte hacia `p_mundo` (el brazo es rigido:
 ## la mano queda a 0.56 del hombro, en esa direccion). Devuelve la transformacion
 ## GLOBAL final del brazo, para colocar lo que sostiene en la mano.
 func apuntar_brazo_hacia(p_mundo: Vector3, dur: float = 0.8) -> Transform3D:
 	var b: Node3D = brazos[1]
-	var hombro: Vector3 = cuerpo.global_transform * b.position
-	var d_local: Vector3 = cuerpo.global_basis.orthonormalized().inverse() * (p_mundo - hombro).normalized()
+	var torso := _cuerpo_final()
+	var hombro: Vector3 = torso * b.position
+	var d_local: Vector3 = torso.basis.orthonormalized().inverse() * (p_mundo - hombro).normalized()
 	var q := Quaternion(Vector3.DOWN, d_local)
 	var t := create_tween()
 	t.tween_property(b, "quaternion", q, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	return cuerpo.global_transform * Transform3D(Basis(q), b.position)
+	return torso * Transform3D(Basis(q), b.position)
 
 
 ## Cara de felicidad total: sonrisa enorme (pantalla del ganador).
@@ -1044,26 +1077,20 @@ func feliz() -> void:
 	cabeza.rotation_degrees = _cab_base + Vector3(-6, 0, 0)
 
 
-## Cierra (o abre) los ojos del todo, p. ej. cuando le apuntan.
+## Cierra (o abre) los ojos del todo, p. ej. cuando le apuntan: el ojo se esconde y aparece
+## la linea del ojo cerrado.
 func cerrar_ojos(si: bool) -> void:
 	for pa in parpados:
 		pa.visible = si
-		pa.scale.y = 1.0 if si else float(pa.get_meta("sy_abierto"))
-		pa.position.y = pa.get_meta("y_cerrado") if si else pa.get_meta("y_abierto")
+		for o in pa.get_meta("ojo"):
+			(o as Node3D).visible = not si
 
 
 func parpadear() -> void:
+	cerrar_ojos(true)
 	var t := create_tween()
-	for p in parpados:
-		p.position.y = p.get_meta("y_cerrado")
-		p.visible = true
-		t.parallel().tween_property(p, "scale:y", 1.0, 0.06)
-	t.tween_interval(0.02)
-	t.tween_callback(func() -> void:
-		for p in parpados:
-			p.visible = false
-			p.scale.y = float(p.get_meta("sy_abierto"))
-			p.position.y = p.get_meta("y_abierto"))
+	t.tween_interval(0.08)
+	t.tween_callback(func() -> void: cerrar_ojos(false))
 
 
 ## Resalta al jugador con el turno.

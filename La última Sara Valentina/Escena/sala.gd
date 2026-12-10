@@ -52,7 +52,6 @@ static func reja_ang(x: float) -> float:
 var personajes: Array = []     # Personaje por asiento
 var n_asientos := 0
 var _cartas_suelo: Array = []  # nodos de las cartas jugadas (por asiento)
-var foco_suspenso: SpotLight3D  # luz dramatica sobre quien va a disparar
 var _tirador := -1
 var _arma_oculta := -1          # arma propia del tirador, guardada mientras empuña la del perdedor
 var pizza: Node3D              # la rebanada del centro (el premio)
@@ -694,6 +693,8 @@ func apuntar_a_cabeza(victima: int, tirador: int = -1, duracion: float = 0.9) ->
 		(armas[_arma_oculta] as Node3D).visible = true
 		_arma_oculta = -1
 	var pt: Personaje = personajes[quien]
+	if quien != victima:
+		pt.girar_hacia(cabeza_v, duracion)  # el cuerpo entero se voltea hacia el perdedor, no solo el brazo
 	var blanco: Vector3 = cabeza_v          # hacia donde mira el canon
 	var alcance: Vector3 = cabeza_v         # hacia donde estira el brazo
 	if quien == victima:
@@ -709,7 +710,6 @@ func apuntar_a_cabeza(victima: int, tirador: int = -1, duracion: float = 0.9) ->
 	if quien != victima:                       # una sola arma por jugador: la suya desaparece de la mesita
 		_arma_oculta = quien
 		(armas[quien] as Node3D).visible = false
-	_iluminar(victima)
 	var t := create_tween().set_parallel(true)
 	t.tween_property(arma, "position", pos, duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(arma, "quaternion", base.get_rotation_quaternion(), duracion).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -719,21 +719,6 @@ func apuntar_a_cabeza(victima: int, tirador: int = -1, duracion: float = 0.9) ->
 			arma.reparent((pt.brazos[1] as Node3D), true))     # ya en la mano: se mueve con el brazo
 	(personajes[victima] as Personaje).cerrar_ojos(true)
 	return t
-
-
-## Foco de teatro sobre el jugador que se va a disparar.
-func _iluminar(i: int) -> void:
-	if foco_suspenso == null:
-		foco_suspenso = SpotLight3D.new()
-		foco_suspenso.spot_range = 9.0
-		foco_suspenso.spot_angle = 16.0
-		foco_suspenso.light_energy = 14.0
-		foco_suspenso.light_color = Color("fff0d0")
-		add_child(foco_suspenso)
-	var p: Node3D = personajes[i]
-	var u := Vector3(p.position.x, 0, p.position.z).normalized()
-	foco_suspenso.look_at_from_position(Vector3(0, 3.6, 0) + u * 0.4, p.position + Vector3(0, 1.7, 0) - u * 0.1, Vector3.UP)
-	foco_suspenso.visible = true
 
 
 ## Vuelve el arma a su lugar sobre la mesa (la suelta de la mano y baja el brazo).
@@ -746,13 +731,12 @@ func bajar_arma(i: int, duracion: float = 0.6) -> Tween:
 	t.tween_property(arma, "quaternion", (_rot_reposo[i] as Basis).get_rotation_quaternion(), duracion)
 	t.tween_property(arma, "scale", Vector3.ONE * ESC_ARMA, duracion)
 	arma.ocultar_bandera()
-	if foco_suspenso:
-		foco_suspenso.visible = false
 	if _arma_oculta >= 0:                      # reaparece el arma propia del tirador
 		(armas[_arma_oculta] as Node3D).visible = true
 		_arma_oculta = -1
 	if _tirador >= 0:
 		(personajes[_tirador] as Personaje).apuntar_brazo(false, duracion)
+		(personajes[_tirador] as Personaje).girar_al_frente(duracion)
 		_tirador = -1
 	(personajes[i] as Personaje).cerrar_ojos(false)
 	return t
@@ -853,21 +837,26 @@ func _armas(n: int) -> void:
 #  Cartas jugadas, en el suelo entre el butaco y el centro
 # ---------------------------------------------------------------------------
 
-const COLOR_TIPO := {0: Color("e8c23a"), 1: Color("e86a9a"), 2: Color("4a8ae8"), 3: Color("a05ae0")}
+const COLOR_TIPO := {0: Color("e8c23a"), 1: Color("e86a9a"), 2: Color("4a8ae8")}
 const R_CARTAS := 1.15
 
 
-## Carta boca abajo (cantidad) del jugador `i`: pila de cartas con el reverso rojo.
+## Cartas boca abajo del jugador `i` en la ronda: `cantidad` es el TOTAL que lleva en la mesa
+## (las de jugadas anteriores mas las nuevas); se redibujan todas, en filas de 6.
 func poner_cartas(i: int, cantidad: int) -> void:
 	quitar_cartas(i)
 	var u := Vector3(pos_asiento(i, n_asientos).x, 0, pos_asiento(i, n_asientos).z).normalized()
 	var base := (_cartas_suelo[i] as Node3D)
 	base.position = u * R_CARTAS
 	base.rotation.y = atan2(u.x, u.z)
+	var por_fila := 6
 	for k in range(cantidad):
+		var fila := k / por_fila
+		var en_fila := mini(por_fila, cantidad - fila * por_fila)
+		var col := k % por_fila
 		var c := Node3D.new()
-		c.position = Vector3(0.2 * (k - (cantidad - 1) * 0.5), 0.012 + 0.004 * k, 0)
-		c.rotation.y = deg_to_rad(-8.0 + 8.0 * k)
+		c.position = Vector3(0.2 * (col - (en_fila - 1) * 0.5), 0.012 + 0.004 * k, 0.28 * fila)
+		c.rotation.y = deg_to_rad(-8.0 + 8.0 * (col % 3))
 		base.add_child(c)
 		_bx(c, Vector3(0.17, 0.006, 0.24), Color("f4efe2"), Vector3.ZERO, 0.6)
 		_bx(c, Vector3(0.145, 0.008, 0.21), Color("a3262a"), Vector3.ZERO, 0.6)
@@ -879,7 +868,9 @@ const ROJO := Color("d4231a")
 
 ## Voltea las cartas del jugador `i` (tipos de CartaLiar) con su nombre encima.
 ## `validas[k]` dice si la carta k era lo que se afirmo (verde) o una mentira (roja).
-func revelar_cartas(i: int, tipos: Array, nombres: Array, validas: Array = []) -> void:
+## `camara` es el punto de vista: cada carta se gira sobre su sitio para quedar derecha y de
+## cara a la camara (solo rota, no se mueve), asi se lee con cual mintio.
+func revelar_cartas(i: int, tipos: Array, nombres: Array, validas: Array = [], camara: Vector3 = Vector3(0, 3, 0)) -> void:
 	quitar_cartas(i)
 	var u := Vector3(pos_asiento(i, n_asientos).x, 0, pos_asiento(i, n_asientos).z).normalized()
 	var base := (_cartas_suelo[i] as Node3D)
@@ -890,8 +881,12 @@ func revelar_cartas(i: int, tipos: Array, nombres: Array, validas: Array = []) -
 		# Las cartas quedan de pie, flotando sobre el sitio del jugador y mirando al centro,
 		# para que se vean por encima de la canasta desde cualquier asiento.
 		var c := Node3D.new()
-		c.position = Vector3(0.56 * (k - (n - 1) * 0.5), 1.0, 0)
+		c.position = Vector3(0.62 * (k - (n - 1) * 0.5), 1.0, 0)
 		base.add_child(c)
+		var hacia: Vector3 = camara - (base.global_position + base.basis * c.position)
+		hacia.y = 0.0
+		if hacia.length() > 0.01:
+			c.rotation.y = atan2(hacia.x, hacia.z) - base.rotation.y      # su cara (+z) mira a la camara
 		_bx(c, Vector3(0.36, 0.5, 0.018), Color("f4efe2"), Vector3.ZERO, 0.5)
 		var ok: bool = validas[k] if k < validas.size() else true
 		var col := VERDE if ok else ROJO
@@ -899,7 +894,7 @@ func revelar_cartas(i: int, tipos: Array, nombres: Array, validas: Array = []) -
 		_emisivo(cara, col, 0.4)
 		c.scale = Vector3.ONE * 0.1
 		var tw := create_tween()
-		tw.tween_property(c, "scale", Vector3.ONE * 1.3, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "scale", Vector3.ONE * 1.5, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		for lado in [-1, 1]:                                # el nombre se lee por los dos lados
 			var l := Label3D.new()
 			l.text = nombres[k]

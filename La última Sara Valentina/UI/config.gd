@@ -18,21 +18,21 @@ static var auto_humanos: bool = false
 
 const MAX_JUGADORES := 6
 const NOMBRES_BOTS := ["Alfa", "Bravo", "Charlie", "Delta", "Eco", "Foxtrot"]
-## Nombre de cada personaje (en el orden de Personaje.DISENOS): metachero, nerd de
-## ingenieria, la de medicina (bata blanca), la alterna de sociologia (Humanas), la tierna
-## de economia (la gomela) y el de artes.
-const NOMBRES_PERSONAJES := ["Metacho", "Ingeniería", "Medicina", "Humanas", "Gomela", "Artes"]
+## Nombre de cada personaje (en el orden de Personaje.DISENOS): el metachero, el nerd
+## (antes "Ingenieria"), la gomela (la de la bata blanca, antes "Medicina"), la alterna
+## (antes "Humanas"), la otaku (la chica tierna, antes "Gomela") y el hippie (antes "Artes").
+const NOMBRES_PERSONAJES := ["Metacho", "Nerd", "Gomela", "Alterna", "Otaku", "Hippie"]
 ## Color de cada personaje en el HUD (tarjetas y grafo de sospechas).
 const COLORES_PERSONAJES := [Color("55e04a"), Color("86b4e6"), Color("f08cb4"), Color("2fd0c0"), Color("f6e08a"), Color("e8923a")]
 
 
-## Los bots se llaman "Bot" + el nombre de su personaje (p. ej. "Bot Gomela").
+## Los bots se llaman igual que su personaje (p. ej. "Gomela"), sin la palabra "Bot".
 static func nombre_bot_de(personaje: int) -> String:
-	return "Bot " + NOMBRES_PERSONAJES[personaje % NOMBRES_PERSONAJES.size()]
+	return NOMBRES_PERSONAJES[personaje % NOMBRES_PERSONAJES.size()]
 
 
 static func nombre_bot(indice: int) -> String:
-	return "Bot " + NOMBRES_BOTS[indice % NOMBRES_BOTS.size()]
+	return NOMBRES_BOTS[indice % NOMBRES_BOTS.size()]
 
 
 static func total_jugadores() -> int:

@@ -39,13 +39,11 @@ func pop() -> CartaLiar:
 	return c
 
 
-## Llena el mazo: `por_tipo` cartas de cada tipo (Rey, Reina, As) y `comodines`.
-func llenar(por_tipo: int, comodines: int) -> void:
+## Llena el mazo: `por_tipo` cartas de cada tipo (Rey, Reina y As). No hay comodines.
+func llenar(por_tipo: int) -> void:
 	for t in [CartaLiar.Tipo.REY, CartaLiar.Tipo.REINA, CartaLiar.Tipo.AS]:
 		for i in range(por_tipo):
 			push(CartaLiar.new(t))
-	for i in range(comodines):
-		push(CartaLiar.new(CartaLiar.Tipo.COMODIN))
 
 
 ## Baraja con Fisher-Yates. O(n).

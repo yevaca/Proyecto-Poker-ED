@@ -1,12 +1,15 @@
 class_name PartidaLiar
 extends RefCounted
 ## Motor de la partida (sin nada visual). Reglas del "juego de mentiras":
-##  - Mazo: 6 Reyes, 6 Reinas, 6 Ases y 2 comodines (con 5 jugadores, 7+7+7+4; con 6, 8+8+8+6).
-##  - Cada ronda se reparten 5 cartas y sale al azar un tipo de mesa.
-##  - En tu turno juegas 1 a 3 cartas boca abajo diciendo que son del tipo de la
+##  - Mazo: Reyes, Reinas y Ases, sin comodines. Su tamano y las cartas que recibe cada
+##    jugador dependen de cuantos juegan (ver CONFIG_MAZO).
+##  - Cada vez que se reparte (tras cada disparo) sale al azar el tipo de mesa (Rey, Reina o As).
+##    La RONDA solo sube cuando alguien es eliminado: entonces cambia el numero de jugadores
+##    y el mazo se ajusta a los que quedan (CONFIG_MAZO).
+##  - En tu turno juegas de 1 hasta todas tus cartas boca abajo diciendo que son del tipo de la
 ##    mesa, O acusas de mentiroso al jugador anterior. Con la mano vacia debes acusar.
-##  - Al acusar se revelan las ultimas cartas del acusado: si todas valen (el
-##    comodin vale siempre) pierde el acusador; si no, pierde el acusado.
+##  - Al acusar se revelan las ultimas cartas del acusado: si todas son del tipo de la
+##    mesa pierde el acusador; si no, pierde el acusado.
 ##  - El que gana la acusacion (el acusador si acerto, o el acusado si decia la
 ##    verdad) es el TIRADOR: toma la pistola del perdedor, le apunta y aprieta el
 ##    gatillo (6 camaras, 1 bang). Si sale el bang el perdedor queda eliminado. Gana el ultimo en pie.
@@ -23,8 +26,21 @@ signal jugador_eliminado(jugador: JugadorLiar)
 signal fase_cambiada(fase: int)
 signal partida_terminada(ganador: JugadorLiar)
 
-const CARTAS_POR_MANO := 5
-const MAX_JUGADAS := 3
+## Segun el numero de jugadores: [cartas por mano, cartas de CADA tipo (Rey, Reina y As)].
+## Mazo total = 3 * por_tipo. Siempre alcanza para repartir a todos.
+##   jugadores  mano  de cada tipo  mazo
+##       2        4        4         12
+##       3        4        5         15
+##       4        5        7         21
+##       5        5        9         27
+##       6        5       10         30
+const CONFIG_MAZO := {
+	2: [4, 4],
+	3: [4, 5],
+	4: [5, 7],
+	5: [5, 9],
+	6: [5, 10],
+}
 
 var jugadores: Array = []               # JugadorLiar, en orden de asiento
 var turnos: ColaCircular                # ids de los vivos; el frente es quien juega
@@ -38,9 +54,10 @@ var rng := RandomNumberGenerator.new()
 var perdedor: JugadorLiar = null        # quien recibe el disparo (su pistola y sus camaras)
 var tirador: JugadorLiar = null         # quien gano la acusacion y aprieta el gatillo
 var ganador: JugadorLiar = null
-var ronda := 0
-var por_tipo := 6
-var comodines := 2
+var ronda := 0                          # sube solo cuando alguien es eliminado (la 1 es la inicial)
+var manos := 0                          # cuantas veces se ha repartido (tras cada disparo se reparte de nuevo)
+var cartas_por_mano := 5
+var por_tipo := 6                       # cartas de cada tipo (Rey, Reina y As)
 
 
 ## `jugadores_` ya trae sus bots. Entre 2 y 6 jugadores.
@@ -57,24 +74,37 @@ func _init(jugadores_: Array, semilla: int = -1) -> void:
 		j.revolver.cargar(rng)
 		j.vivo = true
 	sospecha = GrafoSospecha.new(ids)
-	if jugadores.size() == 5:
-		por_tipo = 7
-		comodines = 4
-	elif jugadores.size() == 6:            # 6 manos de 5 cartas = 30 cartas
-		por_tipo = 8
-		comodines = 6
+	_configurar_mazo(jugadores.size())
+	assert(total_cartas() >= jugadores.size() * cartas_por_mano)
 	turnos = ColaCircular.new(jugadores.size())
 	for j in jugadores:
 		turnos.encolar(j.id)
 
 
+## Ajusta el tamano del mazo y la mano al numero de jugadores que siguen en la partida.
+func _configurar_mazo(n_jugadores: int) -> void:
+	var cfg: Array = CONFIG_MAZO[n_jugadores]
+	cartas_por_mano = cfg[0]
+	por_tipo = cfg[1]
+
+
 ## Cantidad total de cartas del mazo completo.
 func total_cartas() -> int:
-	return por_tipo * 3 + comodines
+	return por_tipo * 3
+
+
+## Cartas que el jugador `j` lleva puestas en la mesa en la ronda actual (todas sus jugadas).
+func cartas_en_mesa_de(j: JugadorLiar) -> int:
+	var n := 0
+	for jug in jugadas:
+		if jug["jugador"] == j:
+			n += (jug["cartas"] as Array).size()
+	return n
 
 
 ## Empieza la primera ronda: sale el jugador del asiento 0.
 func iniciar() -> void:
+	ronda = 1
 	_nueva_ronda()
 
 
@@ -106,11 +136,11 @@ func _ir_a(f: int) -> void:
 
 ## Junta todas las cartas, baraja y reparte; elige el tipo de mesa.
 func _nueva_ronda() -> void:
-	if ronda > 0:
+	if manos > 0:
 		_ir_a(GrafoEstados.Fase.REPARTO)
-	ronda += 1
+	manos += 1
 	mazo = MazoLiar.new()
-	mazo.llenar(por_tipo, comodines)
+	mazo.llenar(por_tipo)
 	mazo.barajar(rng)
 	jugadas.clear()
 	perdedor = null
@@ -118,7 +148,7 @@ func _nueva_ronda() -> void:
 	for j in jugadores:
 		j.mano.clear()
 	for j in vivos():
-		for i in range(CARTAS_POR_MANO):
+		for i in range(cartas_por_mano):
 			j.mano.append(mazo.pop())
 	tipo_mesa = [CartaLiar.Tipo.REY, CartaLiar.Tipo.REINA, CartaLiar.Tipo.AS][rng.randi_range(0, 2)]
 	_ir_a(GrafoEstados.Fase.TURNO)
@@ -135,13 +165,13 @@ func puede_acusar() -> bool:
 	return fase == GrafoEstados.Fase.TURNO and not jugadas.is_empty()
 
 
-## Juega las cartas de la mano en esos indices (1 a 3). Devuelve "" o el error.
+## Juega las cartas de la mano en esos indices (de 1 hasta todas las que tiene). Devuelve "" o el error.
 func jugar_cartas(indices: Array) -> String:
 	if fase != GrafoEstados.Fase.TURNO:
 		return "No es momento de jugar."
 	var j := actual()
-	if indices.is_empty() or indices.size() > MAX_JUGADAS:
-		return "Hay que jugar entre 1 y 3 cartas."
+	if indices.is_empty():
+		return "Hay que jugar al menos una carta."
 	var vistos := {}
 	for i in indices:
 		if int(i) < 0 or int(i) >= j.mano.size() or int(i) in vistos:
@@ -195,6 +225,9 @@ func disparar() -> bool:
 		sospecha.quitar_jugador(j.id)
 		jugador_eliminado.emit(j)
 		inicia = _siguiente_vivo(j)
+		if vivos().size() >= 2:
+			ronda += 1                          # nueva ronda: hay un jugador menos, el mazo se reajusta
+			_configurar_mazo(vivos().size())
 	if vivos().size() <= 1:
 		ganador = vivos()[0]
 		_ir_a(GrafoEstados.Fase.FIN)
@@ -242,7 +275,7 @@ func contexto_para(j: JugadorLiar) -> ContextoLiar:
 	for c in conocidas:
 		if (c as CartaLiar).vale_como(tipo_mesa):
 			buenas_conocidas += 1
-	var buenas_total := por_tipo + comodines
+	var buenas_total := por_tipo
 	x.cartas_desconocidas = total_cartas() - conocidas.size()
 	x.buenas_desconocidas = buenas_total - buenas_conocidas
 	var ant := anterior()
